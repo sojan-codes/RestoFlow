@@ -122,6 +122,9 @@ SPECTACULAR_SETTINGS = {
         "RestaurantStatusEnum": "apps.tenancy.models.Restaurant.Status",
         "PlatformRoleEnum": "apps.platform_admin.models.PlatformStaff.Role",
         "AppointableRoleEnum": ["admin", "support"],
+        "MembershipStatusEnum": "apps.access.models.Membership.Status",
+        "RestaurantPermissionEnum": "apps.access.serializers.PERMISSION_CHOICES",
+        "PlatformPermissionEnum": "apps.platform_admin.serializers.PERMISSION_CHOICES",
     },
 }
 

@@ -20,6 +20,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/CsrfToken'
           description: ''
+  /api/v1/auth/invitations/accept/:
+    post:
+      operationId: invitation_accept
+      description: Join the restaurant named in an invitation. Needs the invited account.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptInvitation'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinedRestaurant'
+          description: ''
   /api/v1/auth/login/:
     post:
       operationId: auth_login
@@ -350,6 +371,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformRestaurant'
           description: ''
+  /api/v1/platform/settings/:
+    get:
+      operationId: platform_settings
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+          description: ''
+    put:
+      operationId: platform_settings_change
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformSettings'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+          description: ''
   /api/v1/platform/staff/:
     get:
       operationId: platform_staff_list
@@ -439,7 +497,7 @@ paths:
     get:
       operationId: restaurant_detail
       description: Runs the whole request in the restaurant's tenant context, after
-        checking membership.
+        checking access.
       parameters:
       - in: path
         name: restaurant_id
@@ -457,6 +515,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Restaurant'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/access/:
+    get:
+      operationId: own_access
+      description: What the signed-in member may do, for deciding what to show. The
+        API still checks.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnAccess'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/audit-log/:
+    get:
+      operationId: restaurant_audit_log
+      description: This restaurant's own events. PostgreSQL shows no others here.
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: actor_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: target_id
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantAuditPage'
           description: ''
   /api/v1/restaurants/{restaurant_id}/branches/:
     get:
@@ -483,7 +613,8 @@ paths:
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/:
     get:
       operationId: branch_detail
-      description: For paths that also contain {branch_id}.
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
       parameters:
       - in: path
         name: branch_id
@@ -508,8 +639,455 @@ paths:
               schema:
                 $ref: '#/components/schemas/Branch'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/members/:
+    get:
+      operationId: member_list
+      description: Base for member pages. What may really be done is decided in management.py.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberPage'
+          description: ''
+    post:
+      operationId: member_invite
+      description: Base for member pages. What may really be done is decided in management.py.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Invite'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/members/{member_id}/:
+    get:
+      operationId: member_detail
+      description: Base for member pages. What may really be done is decided in management.py.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/members/{member_id}/overrides/:
+    post:
+      operationId: member_override_set
+      description: Base for member pages. What may really be done is decided in management.py.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OverrideInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/members/{member_id}/overrides/{override_id}/remove/:
+    post:
+      operationId: member_override_remove
+      description: Base for member pages. What may really be done is decided in management.py.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: override_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/members/{member_id}/reinstate/:
+    post:
+      operationId: member_reinstate
+      description: Base for member pages. What may really be done is decided in management.py.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/members/{member_id}/remove/:
+    post:
+      operationId: member_remove
+      description: Removes a member, or cancels an invitation.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/members/{member_id}/roles/:
+    post:
+      operationId: member_role_add
+      description: Base for member pages. What may really be done is decided in management.py.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/members/{member_id}/roles/{assignment_id}/remove/:
+    post:
+      operationId: member_role_remove
+      description: Base for member pages. What may really be done is decided in management.py.
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/members/{member_id}/suspend/:
+    post:
+      operationId: member_suspend
+      description: Base for member pages. What may really be done is decided in management.py.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/permissions/:
+    get:
+      operationId: permission_list
+      description: Every permission a role can contain, grouped by module.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/roles/:
+    get:
+      operationId: role_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleList'
+          description: ''
+    post:
+      operationId: role_create
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleCreate'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/roles/{role_id}/:
+    put:
+      operationId: role_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: role_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleChange'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/roles/{role_id}/remove/:
+    post:
+      operationId: role_remove
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: role_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
 components:
   schemas:
+    AcceptInvitation:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          maxLength: 1000
+      required:
+      - token
     AppointableRoleEnum:
       enum:
       - admin
@@ -518,6 +1096,36 @@ components:
       description: |-
         * `admin` - admin
         * `support` - support
+    Assignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/NamedRole'
+        branch:
+          allOf:
+          - $ref: '#/components/schemas/NamedBranch'
+          nullable: true
+      required:
+      - branch
+      - id
+      - role
+    AssignmentInput:
+      type: object
+      properties:
+        role_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: null means every branch
+      required:
+      - branch_id
+      - role_id
     AuditActor:
       type: object
       properties:
@@ -564,9 +1172,6 @@ components:
           type: string
           readOnly: true
           nullable: true
-        user_agent:
-          type: string
-          readOnly: true
         details:
           type: object
           additionalProperties: {}
@@ -580,7 +1185,6 @@ components:
       - source
       - target_id
       - target_type
-      - user_agent
     AuditLogPage:
       type: object
       properties:
@@ -616,6 +1220,24 @@ components:
       - id
       - name
       - timezone
+    BranchAccess:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        permissions:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - name
+      - permissions
     BranchList:
       type: object
       properties:
@@ -660,6 +1282,14 @@ components:
       - id
       - platform
       - restaurants
+    EffectEnum:
+      enum:
+      - allow
+      - deny
+      type: string
+      description: |-
+        * `allow` - Allow
+        * `deny` - Deny
     Email:
       type: object
       properties:
@@ -711,6 +1341,34 @@ components:
       description: |-
         * `ok` - ok
         * `unavailable` - unavailable
+    Invite:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignmentInput'
+      required:
+      - assignments
+      - email
+    JoinedRestaurant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - id
+      - name
+      - slug
     Login:
       type: object
       properties:
@@ -725,6 +1383,161 @@ components:
       required:
       - email
       - password
+    Member:
+      type: object
+      description: Pass context["branch_ids"], so a viewer sees only what concerns
+        their branches.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MembershipStatusEnum'
+          readOnly: true
+        is_owner:
+          type: boolean
+          readOnly: true
+        email:
+          type: string
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Assignment'
+          readOnly: true
+        overrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/Override'
+          readOnly: true
+      required:
+      - assignments
+      - email
+      - full_name
+      - id
+      - is_owner
+      - overrides
+      - status
+    MemberPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    MembershipStatusEnum:
+      enum:
+      - invited
+      - active
+      - suspended
+      - removed
+      type: string
+      description: |-
+        * `invited` - Invited
+        * `active` - Active
+        * `suspended` - Suspended
+        * `removed` - Removed
+    NamedBranch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+    NamedRole:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        tier:
+          allOf:
+          - $ref: '#/components/schemas/TierEnum'
+          readOnly: true
+      required:
+      - id
+      - name
+      - tier
+    Override:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        permission:
+          type: string
+        effect:
+          type: string
+        branch:
+          allOf:
+          - $ref: '#/components/schemas/NamedBranch'
+          nullable: true
+        set_by_owner:
+          type: boolean
+      required:
+      - branch
+      - effect
+      - id
+      - permission
+      - set_by_owner
+    OverrideInput:
+      type: object
+      properties:
+        permission:
+          $ref: '#/components/schemas/RestaurantPermissionEnum'
+        effect:
+          $ref: '#/components/schemas/EffectEnum'
+        branch_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: null means every branch
+      required:
+      - branch_id
+      - effect
+      - permission
+    OwnAccess:
+      type: object
+      properties:
+        is_owner:
+          type: boolean
+        is_manager:
+          type: boolean
+        everywhere:
+          type: array
+          items:
+            type: string
+        branches:
+          type: array
+          items:
+            $ref: '#/components/schemas/BranchAccess'
+      required:
+      - branches
+      - everywhere
+      - is_manager
+      - is_owner
     OwnPlatformAccess:
       type: object
       properties:
@@ -772,7 +1585,32 @@ components:
       required:
       - password
       - token
-    PermissionsEnum:
+    PermissionInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        module:
+          type: string
+        allowed_in:
+          type: array
+          items:
+            type: string
+          description: Role tiers that may contain it
+      required:
+      - allowed_in
+      - module
+      - name
+    PermissionList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionInfo'
+      required:
+      - results
+    PlatformPermissionEnum:
       enum:
       - platform.staff.manage
       - platform.settings.manage
@@ -845,6 +1683,15 @@ components:
         * `owner` - Owner
         * `admin` - Admin
         * `support` - Support
+    PlatformSettings:
+      type: object
+      properties:
+        audit_retention_months:
+          type: integer
+          maximum: 120
+          minimum: 24
+      required:
+      - audit_retention_months
     RegistrationConfirm:
       type: object
       properties:
@@ -890,6 +1737,155 @@ components:
       - name
       - slug
       - status
+    RestaurantAuditEntry:
+      type: object
+      description: 'Without addresses or devices: an owner does not need to know where
+        staff were.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        action:
+          type: string
+        actor:
+          type: string
+          nullable: true
+          readOnly: true
+        target_type:
+          type: string
+        target_id:
+          type: string
+          format: uuid
+          nullable: true
+        target_name:
+          type: string
+          nullable: true
+          readOnly: true
+        details:
+          type: object
+          additionalProperties: {}
+      required:
+      - action
+      - actor
+      - created_at
+      - details
+      - id
+      - target_id
+      - target_name
+      - target_type
+    RestaurantAuditPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantAuditEntry'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    RestaurantPermissionEnum:
+      enum:
+      - restaurant.settings
+      - branch.manage
+      - payment_provider.manage
+      - audit.view
+      - staff.view
+      - staff.manage
+      - role.manage
+      - shift.manage
+      - task.manage
+      - salary.manage
+      - menu.edit
+      - menu.availability
+      - table.view
+      - table.manage
+      - table.status
+      - floor.edit
+      - order.view
+      - order.create
+      - order.update
+      - order.prioritize
+      - order.cancel
+      - order.assign
+      - order.transfer
+      - kitchen.view
+      - kitchen.update
+      - bill.view
+      - bill.manage
+      - payment.record
+      - refund.create
+      - discount.apply
+      - discount.manage
+      - stock.view
+      - stock.adjust
+      - supplier.manage
+      - purchase.manage
+      - reservation.manage
+      - complaint.manage
+      - review.manage
+      - conversation.handle
+      - conversation.takeover
+      - loyalty.manage
+      - site.edit
+      - expense.manage
+      - report.shift
+      - report.finance
+      - report.staff
+      type: string
+      description: |-
+        * `restaurant.settings` - restaurant.settings
+        * `branch.manage` - branch.manage
+        * `payment_provider.manage` - payment_provider.manage
+        * `audit.view` - audit.view
+        * `staff.view` - staff.view
+        * `staff.manage` - staff.manage
+        * `role.manage` - role.manage
+        * `shift.manage` - shift.manage
+        * `task.manage` - task.manage
+        * `salary.manage` - salary.manage
+        * `menu.edit` - menu.edit
+        * `menu.availability` - menu.availability
+        * `table.view` - table.view
+        * `table.manage` - table.manage
+        * `table.status` - table.status
+        * `floor.edit` - floor.edit
+        * `order.view` - order.view
+        * `order.create` - order.create
+        * `order.update` - order.update
+        * `order.prioritize` - order.prioritize
+        * `order.cancel` - order.cancel
+        * `order.assign` - order.assign
+        * `order.transfer` - order.transfer
+        * `kitchen.view` - kitchen.view
+        * `kitchen.update` - kitchen.update
+        * `bill.view` - bill.view
+        * `bill.manage` - bill.manage
+        * `payment.record` - payment.record
+        * `refund.create` - refund.create
+        * `discount.apply` - discount.apply
+        * `discount.manage` - discount.manage
+        * `stock.view` - stock.view
+        * `stock.adjust` - stock.adjust
+        * `supplier.manage` - supplier.manage
+        * `purchase.manage` - purchase.manage
+        * `reservation.manage` - reservation.manage
+        * `complaint.manage` - complaint.manage
+        * `review.manage` - review.manage
+        * `conversation.handle` - conversation.handle
+        * `conversation.takeover` - conversation.takeover
+        * `loyalty.manage` - loyalty.manage
+        * `site.edit` - site.edit
+        * `expense.manage` - expense.manage
+        * `report.shift` - report.shift
+        * `report.finance` - report.finance
+        * `report.staff` - report.staff
     RestaurantStatusEnum:
       enum:
       - active
@@ -898,6 +1894,84 @@ components:
       description: |-
         * `active` - Active
         * `suspended` - Suspended
+    Role:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        tier:
+          allOf:
+          - $ref: '#/components/schemas/TierEnum'
+          readOnly: true
+        permissions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        may_give:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - id
+      - may_give
+      - name
+      - permissions
+      - tier
+    RoleChange:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantPermissionEnum'
+        may_give:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantPermissionEnum'
+      required:
+      - may_give
+      - name
+      - permissions
+    RoleCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantPermissionEnum'
+        may_give:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantPermissionEnum'
+        tier:
+          $ref: '#/components/schemas/TierEnum'
+      required:
+      - may_give
+      - name
+      - permissions
+      - tier
+    RoleList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+      required:
+      - results
     Staff:
       type: object
       properties:
@@ -946,7 +2020,7 @@ components:
         permissions:
           type: array
           items:
-            $ref: '#/components/schemas/PermissionsEnum'
+            $ref: '#/components/schemas/PlatformPermissionEnum'
       required:
       - email
       - permissions
@@ -959,7 +2033,7 @@ components:
         permissions:
           type: array
           items:
-            $ref: '#/components/schemas/PermissionsEnum'
+            $ref: '#/components/schemas/PlatformPermissionEnum'
       required:
       - permissions
       - role
@@ -980,6 +2054,14 @@ components:
           maxLength: 500
       required:
       - reason
+    TierEnum:
+      enum:
+      - manager
+      - employee
+      type: string
+      description: |-
+        * `manager` - Manager
+        * `employee` - Employee
   securitySchemes:
     session:
       type: apiKey

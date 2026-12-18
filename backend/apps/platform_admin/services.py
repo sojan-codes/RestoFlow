@@ -8,7 +8,7 @@ from apps.core.errors import Conflict
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Restaurant
 
-from .models import PlatformStaff, PlatformStaffPermission
+from .models import PlatformSettings, PlatformStaff, PlatformStaffPermission
 
 
 def _permissions_of(staff):
@@ -94,7 +94,7 @@ def remove_staff(*, request, staff_id):
 
 def set_restaurant_status(*, request, restaurant_id, status, action, **details):
     with transaction.atomic():
-        # The restaurant's context covers only its own row here. No tenant data is read.
+        # The restaurant's context is used only to change its row. No tenant data is read.
         with tenant_context(restaurant_id):
             restaurant = Restaurant.objects.select_for_update().filter(id=restaurant_id).first()
             if restaurant is None:
@@ -103,9 +103,37 @@ def set_restaurant_status(*, request, restaurant_id, status, action, **details):
                 raise Conflict(f"This restaurant is already {status}.", code="already_done")
             restaurant.status = status
             restaurant.save(update_fields=["status", "updated_at"])
+            # The owner's copy does not say who on the platform did it.
+            record(
+                action,
+                actor=None,
+                request=request,
+                target=restaurant,
+                restaurant_id=restaurant.id,
+                **details,
+            )
         # Outside that context, because this is a platform event.
         record(action, actor=request.user, request=request, target=restaurant, **details)
     return restaurant
+
+
+@transaction.atomic
+def change_settings(*, request, **values):
+    current, _ = PlatformSettings.objects.select_for_update().get_or_create(id=1)
+    for name, after in values.items():
+        before = getattr(current, name)
+        if before != after:
+            setattr(current, name, after)
+            record(
+                Action.SETTING_CHANGED,
+                actor=request.user,
+                request=request,
+                setting=name,
+                before=str(before),
+                after=str(after),
+            )
+    current.save()
+    return current
 
 
 @transaction.atomic

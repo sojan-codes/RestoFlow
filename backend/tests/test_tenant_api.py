@@ -144,6 +144,9 @@ class TestCarelessEndpoints:
         with tenant_context(b.id):
             assert Branch.objects.filter(name="b main").exists()
 
+    def test_endpoint_without_a_permission_refuses_even_the_owner(self, a):
+        assert get(a.owner, f"/t/{a.id}/forgotten/").status_code == 403
+
     @pytest.mark.parametrize("crash", [False, True])
     def test_failed_request_leaves_nothing_behind(self, a, crash):
         client = Client(raise_request_exception=False)

@@ -17,7 +17,7 @@ Planning documents, backend and frontend skeletons, development database.
 1. **Tenant isolation core (complete).** Restaurant, Branch, Membership and BranchAssignment tables, tenant context, row-level security, composite foreign keys, three read-only endpoints, and the tests that try to break them.
 2. **Sign-in (complete).** Registration, login, logout, current user, password reset, attempt limits, error format, and the job queue for email.
 3. **Platform staff and audit log (complete).** The three platform roles, the command that creates the first Platform Owner, the audit log, and the restaurant list with suspension, moved here from item 5.
-4. **Memberships and roles.** Permission calculation, the rules on who may grant what, and the restaurant's own audit page.
+4. **Restaurant roles and permissions (complete).** Custom roles, permissions per branch, the rules on who may give what, invitations, the restaurant's own audit log, and the retention setting.
 5. **Applications.** Public form, review, approval that creates the restaurant, and logged data export for owners.
 6. **Screens** for all of the above.
 
@@ -69,7 +69,7 @@ Revenue, expenses, profit, branch and period comparison, employee performance, p
 
 ## Phase 9: Launch readiness and independent deployment
 
-Two-factor sign-in, Content Security Policy, containers, backup and restore, monitoring, load testing, single-restaurant setup, plan limits, installation guide, external security review.
+Two-factor sign-in, Content Security Policy, archiving of old audit records, containers, backup and restore, monitoring, load testing, single-restaurant setup, plan limits, installation guide, external security review.
 
 *Done when:* someone new can install it from the guide, and the checklist in [SECURITY.md](SECURITY.md) section 6 is complete.
 
@@ -77,15 +77,15 @@ If real restaurants should try the platform earlier, the security items in Phase
 
 ## The next task
 
-**Phase 1, step 4: restaurant roles and permissions.**
+**Phase 1, step 5: restaurant applications and data export.**
 
 Build:
 
-- roles with permissions, and a role on each branch assignment;
-- the starting roles (Manager, Waiter, Cashier, Chef, Kitchen staff, Receptionist), copied into each new restaurant;
-- permission calculation per branch, including allow and deny overrides;
-- the five rules in [PERMISSIONS.md](PERMISSIONS.md) section 5 that stop managers from giving out more than they may;
-- endpoints to manage members and roles, recorded in the restaurant's own audit log, and a page of that log for the owner;
-- a permission on every tenant endpoint, with a test that fails if one is missing.
+- a public application form, with limits against abuse and the same answer whether or not an email is known;
+- review by platform staff with `platform.application.review`: list, approve, and reject with a reason;
+- approval that creates the restaurant, first branch, starting roles and owner in one step, and emails the applicant;
+- audit records for approval and rejection, whose format already exists;
+- data export for owners, which also works while the restaurant is suspended, and is recorded each time;
+- a safe way to add or replace a restaurant owner, if you want it here. Today there is none.
 
-This is the most complex permission work in the project, and everything restaurants do later depends on it.
+After this step, a restaurant can get onto the platform without anyone touching the database.

@@ -1,6 +1,7 @@
 """Base views for every endpoint under /restaurants/{restaurant_id}/.
 
-tests/test_api_defaults.py fails if such a route does not use them.
+tests/test_api_defaults.py fails if such a route does not use them, or does not say which
+permission each of its methods needs.
 """
 
 from django.db import transaction
@@ -10,11 +11,22 @@ from rest_framework.views import APIView
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch, Restaurant
 
-from .resolver import resolve_access
+from .resolver import EVERYWHERE, resolve_access
+
+ANY_MEMBER = "any member"
 
 
 class TenantAPIView(APIView):
-    """Runs the whole request in the restaurant's tenant context, after checking membership."""
+    """Runs the whole request in the restaurant's tenant context, after checking access."""
+
+    # One entry per method: a Permission, or ANY_MEMBER. A method without an entry is
+    # refused, even to the owner.
+    required_permissions = {}
+
+    # By default the permission must be held at every branch, because the endpoint is about
+    # the whole restaurant. Set this to accept it at any branch. The endpoint must then limit
+    # what it shows or changes to the branches where access.has() is true.
+    any_branch = False
 
     # Only for endpoints a suspended restaurant's owner still needs, such as data export.
     # Other members stay blocked.
@@ -37,6 +49,19 @@ class TenantAPIView(APIView):
         ):
             raise PermissionDenied("This restaurant is suspended.", code="restaurant_suspended")
         self.access = access
+        self.check_permission(request, *args, **kwargs)
+
+    def needed_permission(self, request):
+        method = "GET" if request.method == "HEAD" else request.method
+        return self.required_permissions.get(method)
+
+    def check_permission(self, request, *args, **kwargs):
+        needed = self.needed_permission(request)
+        if needed == ANY_MEMBER or self.access.has(needed, EVERYWHERE):
+            return
+        if self.any_branch and self.access.branches_with(needed):
+            return
+        raise PermissionDenied()
 
     def handle_exception(self, exc):
         response = super().handle_exception(exc)
@@ -47,13 +72,15 @@ class TenantAPIView(APIView):
 
 
 class BranchAPIView(TenantAPIView):
-    """For paths that also contain {branch_id}."""
+    """For paths that also contain {branch_id}. The permission is checked at that branch."""
 
-    def initial(self, request, *args, **kwargs):
-        super().initial(request, *args, **kwargs)
+    def check_permission(self, request, *args, **kwargs):
         branch = Branch.objects.filter(id=kwargs["branch_id"]).first()
         if branch is None:
             raise NotFound()
         if not self.access.can_access_branch(branch.id):
             raise PermissionDenied("You do not have access to this branch.")
+        needed = self.needed_permission(request)
+        if needed != ANY_MEMBER and not self.access.has(needed, branch.id):
+            raise PermissionDenied()
         self.branch = branch

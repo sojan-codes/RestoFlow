@@ -21,13 +21,27 @@ class Action(StrEnum):
     STAFF_REMOVED = "platform.staff_removed"
     RESTAURANT_SUSPENDED = "restaurant.suspended"
     RESTAURANT_REINSTATED = "restaurant.reinstated"
+    SETTING_CHANGED = "platform.setting_changed"
+    MEMBER_INVITED = "member.invited"
+    MEMBER_JOINED = "member.joined"
+    MEMBER_SUSPENDED = "member.suspended"
+    MEMBER_REINSTATED = "member.reinstated"
+    MEMBER_REMOVED = "member.removed"
+    MEMBER_ROLE_ADDED = "member.role_added"
+    MEMBER_ROLE_REMOVED = "member.role_removed"
+    MEMBER_OVERRIDE_SET = "member.override_set"
+    MEMBER_OVERRIDE_REMOVED = "member.override_removed"
+    ROLE_CREATED = "role.created"
+    ROLE_CHANGED = "role.changed"
+    ROLE_REMOVED = "role.removed"
     # Used once applications exist (Phase 1, step 5).
     APPLICATION_APPROVED = "application.approved"
     APPLICATION_REJECTED = "application.rejected"
 
 
 # The only details each action may carry. Anything else is an error, so a password, token
-# or whole request can never end up here by accident. Never add a field for a secret.
+# or whole request can never end up here by accident. Never add a field for a secret, or
+# for a person's email or name: the target's ID leads to them for as long as they exist.
 DETAILS = {
     Action.LOGIN_BLOCKED: {"limit"},
     Action.ACCESS_DENIED: {"reason", "method", "route"},
@@ -37,6 +51,23 @@ DETAILS = {
     Action.STAFF_REMOVED: {"role", "permissions"},
     Action.RESTAURANT_SUSPENDED: {"reason"},
     Action.APPLICATION_REJECTED: {"reason"},
+    Action.SETTING_CHANGED: {"setting", "before", "after"},
+    Action.MEMBER_INVITED: {"roles"},
+    Action.MEMBER_REMOVED: {"roles"},
+    Action.MEMBER_ROLE_ADDED: {"role", "branch"},
+    Action.MEMBER_ROLE_REMOVED: {"role", "branch"},
+    Action.MEMBER_OVERRIDE_SET: {"permission", "effect", "branch"},
+    Action.MEMBER_OVERRIDE_REMOVED: {"permission", "effect", "branch"},
+    Action.ROLE_CREATED: {"name", "tier", "permissions", "may_give"},
+    Action.ROLE_CHANGED: {
+        "name_before",
+        "name_after",
+        "permissions_added",
+        "permissions_removed",
+        "may_give_added",
+        "may_give_removed",
+    },
+    Action.ROLE_REMOVED: {"name"},
 }
 MAX_TEXT = 500
 
@@ -66,7 +97,6 @@ def record(action, *, actor, request=None, target=None, restaurant_id=None, **de
         target_type, target_id = target
     else:
         target_type, target_id = target._meta.model_name, target.pk
-    agent = request.META.get("HTTP_USER_AGENT", "") if request else ""
     return AuditLog.objects.create(
         action=action,
         source="api" if request else "command",
@@ -74,7 +104,6 @@ def record(action, *, actor, request=None, target=None, restaurant_id=None, **de
         target_type=target_type,
         target_id=target_id,
         restaurant_id=restaurant_id,
-        ip=client_ip(request) if request else None,
-        user_agent="".join(c for c in agent if c.isprintable())[:200],
+        ip=client_ip(request) if request and restaurant_id is None else None,
         details=details,
     )

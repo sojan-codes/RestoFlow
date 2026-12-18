@@ -39,11 +39,11 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 
 ### Known limits
 
-1. **Branches are separated by the application, not by PostgreSQL.** Row-level security covers restaurants only. An endpoint that forgets the branch filter could show one branch's data to an employee of another branch in the *same* restaurant. Each branch-level endpoint needs its own test.
+1. **Branches are separated by the application, not by PostgreSQL.** Every endpoint must name a permission, and the base views check it at the right branch, but lists across branches must limit themselves. Row-level security covers restaurants only. An endpoint that forgets the branch filter could show one branch's data to an employee of another branch in the *same* restaurant. Each branch-level endpoint needs its own test.
 2. **Links between branches are not checked.** The database stops links between restaurants, but not, for example, an order at one branch pointing to a table at another. Tables that need this should include `branch_id` in their composite keys, starting in Phase 2.
 3. **An attacker who can run any SQL is not stopped.** They could set the restaurant themselves. Queries must always use parameters. Raw SQL exists only in the tenant context and the attempt counter, and both use parameters.
 4. **The development role owns the tables**, so it could switch the protection off. Production must use the separate roles in [DEPLOYMENT.md](DEPLOYMENT.md). We tested those on 2026-12-18: the app works, and its role was refused every attempt to weaken the protection, including that of the audit log.
-5. **Suspension is enforced in the API.** Background jobs and WebSockets must check it themselves when they are built.
+5. **Suspension is enforced in the API and in the invitation job.** Other jobs and WebSockets must check it themselves when they are built.
 6. **Restaurant names, slugs, status and currency can be read by any backend code.** This is by design, but nothing private may be added to that table.
 7. **No WebSocket carries restaurant data yet**, so access over sockets is untested. The rules for them are in [PERMISSIONS.md](PERMISSIONS.md), section 8.
 
@@ -54,7 +54,11 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 | Endpoint left open by mistake | Sign-in required by default; a test lists every public route | Built |
 | Stolen password database | Argon2 hashing, common-password check, 10-character minimum | Built |
 | Two accounts for one email in different case | Database constraint | Built |
-| Managers raising their own access | Rules in [PERMISSIONS.md](PERMISSIONS.md), section 5 | Phase 1 |
+| Managers raising their own or a friend's access | Rules in [PERMISSIONS.md](PERMISSIONS.md), section 5, checked under a lock | Built |
+| Managers undoing an owner's decision | Suspensions and overrides remember that an owner made them | Built |
+| Adding someone to a restaurant without their knowledge | They must accept, from the invited account | Built |
+| Finding out who has an account by inviting them | Same answer either way | Built |
+| Using invitations to send unwanted email | 100 per restaurant a day, 3 per recipient an hour | Built |
 | Password guessing | 10 attempts per account and 100 per address every 15 minutes, counted before the password is checked | Built |
 | Locking someone out by failing on purpose | Browsers that signed in before have their own count; blocks end after 15 minutes | Built |
 | Finding out which emails are registered | Same answers and same amount of work for sign-in, registration and reset | Built |
@@ -83,7 +87,7 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 
 ### Audit log
 
-Recorded: registration, sign-in, failed and blocked sign-in, sign-out, password reset, refused access by a signed-in person, every change to platform staff, and restaurant suspension and reinstatement. Approval and rejection of applications have a defined format, but are recorded only once applications exist (step 5).
+Recorded: registration, sign-in, failed and blocked sign-in, sign-out, password reset, refused access by a signed-in person, every change to platform staff and settings, and restaurant suspension and reinstatement. Inside a restaurant: invitations, joining, every change to roles, members and overrides, and refused attempts. Approval and rejection of applications have a defined format, but are recorded only once applications exist (step 5).
 
 Never recorded: passwords, tokens, links, cookies, full web addresses, or the email typed in a failed sign-in, because people sometimes type a password there.
 
@@ -95,9 +99,18 @@ Known limits:
 4. **Visitors who are not signed in are not recorded when refused,** except for failed sign-ins.
 5. **Password reset requests are not recorded,** only completed resets.
 6. **Reading the audit log is not itself recorded.**
-7. **Restaurant owners cannot see their own events yet.** They are stored, and a page for them comes with restaurant permissions (step 4).
-8. **Free text can contain anything.** The reason for a suspension is stored as typed.
-9. **Records are kept forever.** A retention period must be decided before launch.
+7. **Free text can contain anything.** The reason for a suspension is stored as typed.
+8. **Archiving is designed but not built.** Records stay in the main log until then. See [AUDIT_RETENTION.md](AUDIT_RETENTION.md).
+
+### Roles inside a restaurant
+
+Known limits:
+
+1. **A manager can still harm their own branch.** Within their limits they can remove or suspend employees. The audit log shows it, but nobody is alerted.
+2. **Access given by a manager stays when the manager leaves.** The owner has to review it.
+3. **There is no way to add, replace or remove a restaurant owner.** If the only owner loses their account, someone has to change the database by hand.
+4. **Most permissions protect nothing yet,** because the features do not exist. Each feature must name its permission when it is built; a test fails if it does not.
+5. **Everyone with `staff.view` sees the email addresses** of staff at their branches.
 
 ## 3. Web application
 

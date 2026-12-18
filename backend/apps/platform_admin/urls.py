@@ -16,5 +16,6 @@ urlpatterns = [
         "platform/restaurants/<uuid:restaurant_id>/reinstate/",
         views.RestaurantReinstateView.as_view(),
     ),
+    path("platform/settings/", views.SettingsView.as_view()),
     path("platform/audit-log/", views.AuditLogView.as_view()),
 ]

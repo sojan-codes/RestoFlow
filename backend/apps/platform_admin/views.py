@@ -5,31 +5,27 @@ from rest_framework.response import Response
 
 from apps.audit.log import Action
 from apps.audit.models import AuditLog
+from apps.audit.serializers import AuditFilterSerializer
+from apps.core.errors import validated
 from apps.core.pagination import PageQuerySerializer, newest_first
 from apps.tenancy.models import Restaurant
 
 from . import services
 from .access import PlatformAPIView
-from .models import PlatformStaff
+from .models import PlatformSettings, PlatformStaff
 from .permissions import PlatformPermission
 from .serializers import (
-    AuditFilterSerializer,
     AuditLogPageSerializer,
     AuditLogSerializer,
     PlatformRestaurantPageSerializer,
     PlatformRestaurantSerializer,
+    PlatformSettingsSerializer,
     StaffAppointSerializer,
     StaffChangeSerializer,
     StaffListSerializer,
     StaffSerializer,
     SuspendSerializer,
 )
-
-
-def validated(serializer_class, data):
-    serializer = serializer_class(data=data)
-    serializer.is_valid(raise_exception=True)
-    return serializer.validated_data
 
 
 def staff_queryset():
@@ -167,3 +163,23 @@ class AuditLogView(PlatformAPIView):
         )
         results = AuditLogSerializer(page, many=True).data
         return Response({"results": results, "next_cursor": cursor})
+
+
+class SettingsView(PlatformAPIView):
+    required_permission = PlatformPermission.SETTINGS_MANAGE
+
+    @extend_schema(operation_id="platform_settings", responses=PlatformSettingsSerializer)
+    def get(self, request):
+        current = PlatformSettings.objects.first() or PlatformSettings()
+        return Response(PlatformSettingsSerializer(current).data)
+
+    @extend_schema(
+        operation_id="platform_settings_change",
+        request=PlatformSettingsSerializer,
+        responses=PlatformSettingsSerializer,
+    )
+    def put(self, request):
+        data = validated(PlatformSettingsSerializer, request.data)
+        return Response(
+            PlatformSettingsSerializer(services.change_settings(request=request, **data)).data
+        )

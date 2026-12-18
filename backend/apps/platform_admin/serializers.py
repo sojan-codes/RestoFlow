@@ -5,10 +5,10 @@ from apps.accounts.serializers import EmailSerializer
 from apps.audit.models import AuditLog
 from apps.tenancy.models import Restaurant
 
-from .models import PlatformStaff
+from .models import PlatformSettings, PlatformStaff
 from .permissions import ASSIGNABLE, PlatformPermission, effective_permissions
 
-PERMISSION_CHOICES = [p.value for p in PlatformPermission]
+PERMISSION_CHOICES = [(p.value, p.value) for p in PlatformPermission]
 
 
 class StaffChangeSerializer(serializers.Serializer):
@@ -93,7 +93,6 @@ class AuditLogSerializer(serializers.ModelSerializer):
             "target_type",
             "target_id",
             "ip",
-            "user_agent",
             "details",
         ]
         read_only_fields = fields
@@ -107,7 +106,8 @@ class AuditLogPageSerializer(serializers.Serializer):
     next_cursor = serializers.UUIDField(allow_null=True)
 
 
-class AuditFilterSerializer(serializers.Serializer):
-    action = serializers.CharField(required=False)
-    actor_id = serializers.UUIDField(required=False)
-    target_id = serializers.UUIDField(required=False)
+class PlatformSettingsSerializer(serializers.Serializer):
+    audit_retention_months = serializers.IntegerField(
+        min_value=PlatformSettings.MIN_RETENTION_MONTHS,
+        max_value=PlatformSettings.MAX_RETENTION_MONTHS,
+    )

@@ -12,7 +12,13 @@ from apps.tenancy import role_guard
 from apps.tenancy.context import TenantContextError, tenant_context, user_context
 from apps.tenancy.models import Branch, Restaurant
 
-TENANT_TABLES = ["tenancy_branch", "access_membership", "access_branchassignment"]
+TENANT_TABLES = [
+    "tenancy_branch",
+    "access_membership",
+    "access_branchassignment",
+    "access_role",
+    "access_rolepermission",
+]
 RLS_ERROR = "violates row-level security policy"
 
 
@@ -63,11 +69,11 @@ def test_object_loaded_earlier_cannot_be_saved_under_another_restaurant(a, b):
         assert Branch.objects.get(id=b.main.id).name == "b main"
 
 
-@pytest.mark.parametrize("field", ["branch", "membership"])
+@pytest.mark.parametrize("field", ["branch", "membership", "role"])
 def test_link_to_the_other_restaurants_row_is_refused(a, b, field):
     """Row-level security alone allows this; the composite foreign key does not."""
-    own = {"branch": a.second, "membership": a.waiter_membership}
-    foreign = {"branch": b.second, "membership": b.waiter_membership}
+    own = {"branch": a.second, "membership": a.waiter_membership, "role": a.roles["Chef"]}
+    foreign = {"branch": b.second, "membership": b.waiter_membership, "role": b.roles["Chef"]}
     with tenant_context(a.id):
         with pytest.raises(IntegrityError, match="tenant_fk"), transaction.atomic():
             BranchAssignment.objects.create(

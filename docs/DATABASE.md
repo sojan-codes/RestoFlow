@@ -100,15 +100,16 @@ erDiagram
 | Sessions and jobs **(exist)** | Managed by Django and `django-tasks-db` |
 | `platform_staff` **(exists)** | `user_id` unique, `role` (owner, admin, support), `is_active` |
 | `platform_staff_permission` **(exists)** | `staff_id`, `permission`; unique together |
-| `platform_setting` | `key`, `value`, `updated_by` |
+| `platform_settings` **(exists)** | A single row. `audit_retention_months` (24 to 120). |
 | `restaurant_application` | Applicant and restaurant details, `status` (pending, approved, rejected), `decided_by`, `decided_at`, `reason` |
 | `plan`, `plan_limit` | Plan name; limit key and value |
-| `audit_log` **(exists)** | `action`, `source` (api, command), `actor_id`, `target_type`, `target_id`, `restaurant_id` (optional), `ip`, `user_agent`, `details`, `created_at` (set by PostgreSQL). See below. |
+| `audit_log` **(exists)** | `action`, `source` (api, command), `actor_id`, `target_type`, `target_id`, `restaurant_id` (optional), `ip` (platform events only), `details`, `created_at` (set by PostgreSQL). See below. |
 
 #### The audit log
 
 - **Add-only.** A trigger refuses every `UPDATE`, `DELETE` and `TRUNCATE`, even from the table's owner. In production the app's role only has `SELECT` and `INSERT`.
 - **Two kinds of event.** An empty `restaurant_id` means a platform event, visible only outside a tenant context. Otherwise it is that restaurant's own event, visible only in its context. A platform event about a restaurant names it as the target.
+- **Retention** is at least two years. See [AUDIT_RETENTION.md](AUDIT_RETENTION.md).
 - **No foreign keys**, so deleting another row cannot change or remove a record.
 - It has a `restaurant_id` but is not a tenant table, so it has its own policies and its own tests, in `tests/test_audit_log.py`.
 
@@ -118,11 +119,11 @@ erDiagram
 |---|---|
 | `restaurant` **(exists)** | `name`, `slug` (unique), `status` (active, suspended), `currency` (default NPR). Later: `plan_id` |
 | `branch` **(exists)** | `name` (unique per restaurant), `address`, `timezone` (default Asia/Kathmandu). Later: `is_active` |
-| `membership` **(exists)** | `user_id`, `is_owner`, `status` (active, suspended); unique `(restaurant_id, user_id)` |
-| `role` | `name`, `tier` (manager, employee); unique name per restaurant |
-| `role_permission` | `role_id`, `permission`, `can_delegate` |
-| `branch_assignment` **(exists)** | `membership_id`, `branch_id` (empty means all branches). `role_id` is added with roles. |
-| `permission_override` | `membership_id`, `permission`, `effect` (allow, deny), `branch_id` (optional) |
+| `membership` **(exists)** | `user_id` (empty while invited), `invited_email` (only while invited), `is_owner`, `status` (invited, active, suspended, removed), `suspended_by_owner`. One per person and restaurant, not counting removed ones. |
+| `role` **(exists)** | `name`, `tier` (manager, employee); unique name per restaurant, ignoring case |
+| `role_permission` **(exists)** | `role_id`, `permission`, `can_delegate` |
+| `branch_assignment` **(exists)** | `membership_id`, `role_id`, `branch_id` (empty means all branches) |
+| `permission_override` **(exists)** | `membership_id`, `permission`, `effect` (allow, deny), `branch_id` (empty means all branches where they work), `set_by_owner` |
 | `support_access_grant` | `staff_id`, `scopes`, `reason`, `approved_by`, `expires_at`, `revoked_at` |
 
 A restaurant must keep at least one active owner. The service that removes owners locks the restaurant row and checks this.

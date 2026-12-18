@@ -99,7 +99,14 @@ def protection_problems():
 
 @pytest.mark.django_db
 def test_every_tenant_table_is_protected():
-    expected = {"tenancy_branch", "access_membership", "access_branchassignment"}
+    expected = {
+        "tenancy_branch",
+        "access_membership",
+        "access_branchassignment",
+        "access_role",
+        "access_rolepermission",
+        "access_permissionoverride",
+    }
     assert expected <= set(tenant_tables())
     assert protection_problems() == []
 

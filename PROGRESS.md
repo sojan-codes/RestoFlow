@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-**Current phase:** Phase 1, step 3 (platform staff and audit log) is complete. Waiting for approval to start step 4.
+**Current phase:** Phase 1, step 4 (restaurant roles and permissions) is complete. Waiting for approval to start step 5.
 
 ## Done
 
@@ -47,15 +47,27 @@ Last updated: 2026-12-18
 - Endpoints for staff, restaurant accounts, suspension and the audit log.
 - 246 backend tests. We also removed or weakened 45 protections one at a time. The tests caught 44; a test was added for the last one and now catches it too.
 
+### Phase 1, step 4: restaurant roles and permissions
+
+- Custom roles made of 43 named permissions, with six starting roles in every new restaurant.
+- Permissions per branch, with exceptions for one person. A denial always wins.
+- Six rules that stop managers from gaining or giving more than an owner allows, checked under a lock.
+- Staff join by accepting an invitation from their own account.
+- Every tenant endpoint must name the permission it needs, or it refuses everyone.
+- Audit log page for each restaurant.
+- Audit retention setting with a two-year minimum, less personal data in records, and a design for archiving.
+- Upgrade tested with existing restaurants: staff keep their branches but get no permissions until an owner decides.
+- 329 backend tests. We also removed or weakened 51 protections one at a time. The tests caught 48; they were then improved and now catch the other three too.
+
 ## Not built yet
 
-Everything a restaurant or customer would use. There are no screens, no roles or permissions inside restaurants, no applications or approval, no data export, and no menu, order or payment code. The only page is the status page.
+Everything a restaurant or customer would use. There are no screens, no applications or approval, no data export, no way to add or replace a restaurant owner, and no menu, order or payment code. The only page is the status page.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task (needs approval)
 
-Phase 1, step 4: restaurant roles and permissions. See `docs/ROADMAP.md`.
+Phase 1, step 5: restaurant applications and data export. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -76,6 +88,9 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D13: The audit log is protected in PostgreSQL, not only in code.
 - D14: Platform events and restaurant events are kept apart in the same log.
 - D15: Platform Owners are created only on the server.
+- D16: Changes to access in one restaurant happen one at a time.
+- D17: Staff join by invitation.
+- D18: No endpoint changes a restaurant owner's access.
 
 Made by the project owner on 2026-12-18:
 
@@ -83,6 +98,8 @@ Made by the project owner on 2026-12-18:
 - Launch market Nepal, with NPR and Asia/Kathmandu as defaults.
 - Tax and invoice rules are settled before billing is built (Phase 4). The billing design stays flexible until then.
 - Suspension blocks normal access for everyone at the restaurant. Records are kept, and authorized owners can export them. The access rule for this is built and tested; the export itself comes in step 5, with the audit log.
+
+- Audit records are kept for at least two years. The Platform Owner can set a longer period. Older records will be archived securely, and personal data in records is kept to a minimum.
 
 Made while building step 1:
 
@@ -99,4 +116,5 @@ Made while building step 1:
 ## Open questions
 
 1. Which tax and invoice rules must bills follow (VAT, service charge, numbering)? Needed before Phase 4, ideally from an accountant.
-2. How long should audit records, which include IP addresses, be kept? Needed before launch.
+2. What does the law in Nepal require for keeping audit records? Needed before launch. Other open points are in `docs/AUDIT_RETENTION.md`, section 4.
+3. How should a restaurant owner be added or replaced, for example when a restaurant is sold?

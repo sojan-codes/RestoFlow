@@ -116,8 +116,8 @@ class TestRestaurantEventsStaySeparate:
     def test_plain_sql_cannot_misfile_records_either(self, a, b):
         """Django reads each new row back, so the reading rule alone would stop it above."""
         insert = (
-            "INSERT INTO audit_auditlog (id, action, source, target_type, user_agent, details,"
-            " restaurant_id) VALUES (%s, 'x', 'api', '', '', '{}', %s)"
+            "INSERT INTO audit_auditlog (id, action, source, target_type, details,"
+            " restaurant_id) VALUES (%s, 'x', 'api', '', '{}', %s)"
         )
         with pytest.raises(DatabaseError, match="row-level"):
             run(insert, [uuid.uuid7(), a.id])
@@ -162,8 +162,8 @@ class TestDetailsAreLimited:
 
     def test_no_planned_detail_is_named_like_a_secret(self):
         names = {name for allowed in DETAILS.values() for name in allowed}
-        for word in ("password", "token", "secret", "cookie", "session", "email", "key", "link"):
-            assert not [n for n in names if word in n]
+        words = "password token secret cookie session email key link person".split()
+        assert not [n for n in names if any(word in n for word in words)]
 
     def test_application_decisions_can_be_recorded(self, db):
         """Nothing produces these until applications exist (Phase 1, step 5)."""
@@ -175,9 +175,7 @@ class TestDetailsAreLimited:
 
 class TestAuthenticationEvents:
     def test_sign_in_and_out(self, user):
-        browser = Browser(
-            REMOTE_ADDR="203.0.113.9", HTTP_USER_AGENT="Test\x00 Browser\n" + "x" * 300
-        )
+        browser = Browser(REMOTE_ADDR="203.0.113.9")
         browser.login(user.email)
         browser.post("/auth/logout/")
         login, logout = AuditLog.objects.order_by("id")
@@ -185,8 +183,6 @@ class TestAuthenticationEvents:
             assert (entry.action, entry.source) == (action, "api")
             assert entry.actor_id == entry.target_id == user.id
             assert (entry.target_type, entry.ip) == ("user", "203.0.113.9")
-            assert entry.user_agent.startswith("Test Browserxxx")
-            assert len(entry.user_agent) == 200
 
     def test_failures_name_the_account_but_nobody_as_actor(self, user):
         Browser().login(user.email, "wrong")
@@ -293,6 +289,7 @@ class TestDeniedAccess:
             entry = AuditLog.objects.get()
         assert (entry.actor_id, entry.restaurant_id) == (a.waiter.id, a.id)
         assert entry.details["reason"] == "permission_denied"
+        assert entry.ip is None  # An owner need not know where their staff are.
 
     def test_platform_endpoint_and_csrf(self, user):
         browser = self.sign_in(user)

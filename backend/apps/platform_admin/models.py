@@ -4,6 +4,32 @@ from django.conf import settings
 from django.db import models
 
 
+class PlatformSettings(models.Model):
+    """A single row, created when first needed."""
+
+    MIN_RETENTION_MONTHS = 24
+    MAX_RETENTION_MONTHS = 120
+
+    id = models.SmallIntegerField(primary_key=True, default=1, editable=False)
+    # How long audit records stay in the main log. Nothing is archived automatically yet;
+    # docs/AUDIT_RETENTION.md has the design.
+    audit_retention_months = models.PositiveSmallIntegerField(default=MIN_RETENTION_MONTHS)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(id=1), name="platform_settings_single_row"),
+            # Also in the database, so no code path can shorten it below the minimum.
+            models.CheckConstraint(
+                condition=models.Q(audit_retention_months__gte=24, audit_retention_months__lte=120),
+                name="platform_settings_audit_retention",
+            ),
+        ]
+
+    def __str__(self):
+        return "Platform settings"
+
+
 class PlatformStaff(models.Model):
     """Someone who works for the platform. Gives nothing inside any restaurant."""
 

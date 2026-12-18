@@ -6,6 +6,7 @@ api_v1 = [
     path("", include("apps.core.urls")),
     path("", include("apps.accounts.urls")),
     path("", include("apps.tenancy.urls")),
+    path("", include("apps.access.urls")),
     path("", include("apps.platform_admin.urls")),
 ]
 

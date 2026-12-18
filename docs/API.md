@@ -28,6 +28,10 @@ Someone at a suspended restaurant gets 403 with a message saying so. Outsiders s
 
 A failed CSRF check gives 403 with the code `csrf_failed`. The frontend should get a new token and try once more.
 
+Where a `branch_id` is asked for, `null` means every branch. Leaving it out is an error, so that this is always a deliberate choice.
+
+Trying to go beyond your authority over other staff gives 403 with the code `beyond_authority`, `own_access` for yourself, or `owner_protected` for an owner.
+
 ### Errors
 
 ```json
@@ -69,14 +73,14 @@ Orders and floor layouts carry a `version`. An update sends the version it was b
 | `POST /auth/register/confirm/` **(exists)** | Create the account with the token, a name and a password |
 | `POST /auth/login/` **(exists)** | Sign in. Returns the same as `/auth/me/`. |
 | `POST /auth/logout/` **(exists)** | Sign out |
-| `GET /auth/me/` **(exists)** | Current user, their platform role and permissions, and their restaurants. Restaurant permissions are added with roles. |
+| `GET /auth/me/` **(exists)** | Current user, their platform role and permissions, and their restaurants. Permissions inside a restaurant come from `GET {r}/access/`. |
 | `POST /auth/password-reset/` **(exists)** | Email a link for choosing a new password |
 | `POST /auth/password-reset/confirm/` **(exists)** | Set the new password with the token. Signs out every device. |
-| `POST /auth/invitations/{token}/accept/` | Join a restaurant or the platform team |
+| `POST /auth/invitations/accept/` **(exists)** | Join a restaurant with the token from an invitation. Needs the account with the invited email. |
 
 Registration and reset requests always answer 202, whether or not the email has an account. Failed sign-ins always give the same 401 with the code `invalid_credentials`.
 
-Links in emails open the frontend pages `/register/confirm` and `/reset-password`, with the token after `#token=`. Those pages come in step 6.
+Links in emails open the frontend pages `/register/confirm`, `/reset-password` and `/join`, with the token after `#token=`. Those pages come in step 6.
 
 ### Platform (Phase 1)
 
@@ -90,7 +94,7 @@ Links in emails open the frontend pages `/register/confirm` and `/reset-password
 | `PUT /platform/staff/{id}/` **(exists)** | Replace role and permissions. Owner only. |
 | `POST /platform/staff/{id}/remove/` **(exists)** | Remove from staff. Owner only. |
 | `GET /platform/audit-log/` **(exists)** | Platform events, newest first. Filter by `action`, `actor_id` or `target_id`. Needs `platform.audit.view`. |
-| `/platform/settings/` | Platform settings. Owner only. |
+| `GET`, `PUT /platform/settings/` **(exist)** | How long audit records are kept. Owner only. |
 
 ### Restaurant management
 
@@ -101,7 +105,16 @@ Links in emails open the frontend pages `/register/confirm` and `/reset-password
 | `GET {b}/` **(exists)** | One branch | 1 |
 | Changes to the above | Restaurant and branch settings | 2 |
 | `{r}/export/` | Data export for owners, also while suspended | 1 |
-| `{r}/members/`, `{r}/roles/`, `{r}/permissions/` | Staff and access | 1 |
+| `GET {r}/access/` **(exists)** | The signed-in member's own permissions, per branch | 1 |
+| `GET {r}/permissions/` **(exists)** | Every permission a role can contain, by module | 1 |
+| `GET`, `POST {r}/roles/` **(exist)** | List and create roles | 1 |
+| `PUT {r}/roles/{id}/`, `POST .../remove/` **(exist)** | Change or delete a role. One in use cannot be deleted. | 1 |
+| `GET`, `POST {r}/members/` **(exist)** | List members; invite someone by email with one or more roles | 1 |
+| `GET {r}/members/{id}/` **(exists)** | One member | 1 |
+| `POST .../suspend/`, `.../reinstate/`, `.../remove/` **(exist)** | `remove` also cancels an invitation | 1 |
+| `POST .../roles/`, `.../roles/{id}/remove/` **(exist)** | Give a role at a branch, or take it away | 1 |
+| `POST .../overrides/`, `.../overrides/{id}/remove/` **(exist)** | Allow or deny one permission for one person | 1 |
+| `GET {r}/audit-log/` **(exists)** | This restaurant's own events. Same filters as the platform log, without addresses. | 1 |
 | `{r}/menu/categories/`, `{r}/menu/items/` | Menu | 2 |
 | `{b}/menu/items/{id}/availability/` | Availability at a branch | 2 |
 | `{b}/tables/`, `{b}/tables/{id}/qr/` | Tables and QR codes | 2 |

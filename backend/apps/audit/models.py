@@ -44,8 +44,9 @@ class AuditLog(models.Model):
     target_type = models.CharField(max_length=40, blank=True)
     target_id = models.UUIDField(null=True)
     restaurant_id = models.UUIDField(null=True)
+    # Only for platform events, to investigate attacks. Never for a restaurant's own events,
+    # where it would tell an owner where their staff were.
     ip = models.GenericIPAddressField(null=True)
-    user_agent = models.CharField(max_length=200, blank=True)
     details = models.JSONField(default=dict)
 
     objects = AuditQuerySet.as_manager()

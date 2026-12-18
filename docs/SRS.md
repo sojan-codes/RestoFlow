@@ -41,6 +41,7 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 | PLT-5 | The Platform Owner manages platform-wide settings. | 1 |
 | PLT-6 | Platform-wide analytics are available to the Owner and those they permit. | 8 |
 | PLT-7 | Sensitive actions are recorded in an audit log that the application cannot edit. | 1 |
+| PLT-9 | Audit records are kept for at least two years. The Platform Owner can set a longer period. Older records are archived securely. | 1, 9 |
 | PLT-8 | Plans can limit branches and features per restaurant. | 9 |
 
 ### Registration
@@ -65,6 +66,7 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 | STF-3 | No one can grant a permission they do not hold themselves. | 1 |
 | STF-4 | Owners can override any member's permissions. | 1 |
 | STF-5 | Waiter, Cashier, Chef, Receptionist and Kitchen staff roles are provided and can be changed or added to. | 1 |
+| STF-9 | Owners, and managers they allow, can review their own restaurant's audit log. | 1 |
 | STF-6 | Managers plan shifts and assign tasks. | 5 |
 | STF-7 | Owners manage salaries and see employee performance reports. | 5, 8 |
 | STF-8 | Managers produce daily shift reports. | 5 |

@@ -12,6 +12,13 @@ class Conflict(exceptions.APIException):
     default_detail = "This does not fit the current state."
 
 
+def validated(serializer_class, data):
+    """Check input and return it, or raise the usual 400 error."""
+    serializer = serializer_class(data=data)
+    serializer.is_valid(raise_exception=True)
+    return serializer.validated_data
+
+
 class ErrorDetailSerializer(serializers.Serializer):
     code = serializers.CharField()
     message = serializers.CharField()

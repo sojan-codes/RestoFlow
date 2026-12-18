@@ -9,7 +9,7 @@ from django.db.backends.base.operations import BaseDatabaseOperations
 from django.test import Client
 from django_tasks_db.management.commands.db_worker import Worker
 
-from apps.access.models import BranchAssignment, Membership
+from apps.access.models import BranchAssignment, Membership, Role
 from apps.access.services import create_restaurant
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch
@@ -41,7 +41,7 @@ def make_user(name, password=None, **fields):
 
 
 def make_restaurant(key):
-    """A restaurant with two branches, an owner, and three kinds of employee."""
+    """A restaurant with two branches, an owner, two managers and three kinds of employee."""
     owner = make_user(f"owner-{key}")
     restaurant = create_restaurant(
         name=f"Restaurant {key}", slug=f"restaurant-{key}", owner=owner, branch_name=f"{key} main"
@@ -50,16 +50,20 @@ def make_restaurant(key):
     with tenant_context(restaurant.id):
         result.main = Branch.objects.get()
         result.second = Branch.objects.create(restaurant=restaurant, name=f"{key} second")
+        result.roles = {role.name: role for role in Role.objects.all()}
         for role, branches in {
             "waiter": [result.main],  # One branch only.
             "floater": [None],  # Every branch.
             "unassigned": [],  # A member, but of no branch.
+            "manager": [result.main],
+            "head_manager": [None],
         }.items():
+            held = result.roles["Manager" if "manager" in role else "Waiter"]
             user = make_user(f"{role}-{key}")
             membership = Membership.objects.create(restaurant=restaurant, user=user)
             for branch in branches:
                 BranchAssignment.objects.create(
-                    restaurant=restaurant, membership=membership, branch=branch
+                    restaurant=restaurant, membership=membership, branch=branch, role=held
                 )
             setattr(result, role, user)
             setattr(result, f"{role}_membership", membership)
@@ -95,9 +99,12 @@ class Browser:
     def get(self, path):
         return self.client.get(f"/api/v1{path}")
 
-    def post(self, path, data=None, token=None, headers=None):
+    def put(self, path, data):
+        return self.post(path, data, method="put")
+
+    def post(self, path, data=None, token=None, headers=None, method="post"):
         token = self.csrf() if token is None else token
-        return self.client.post(
+        return getattr(self.client, method)(
             f"/api/v1{path}",
             data if data is not None else {},
             content_type="application/json",
@@ -126,3 +133,10 @@ def run_jobs():
     # The worker drops its connection between jobs, which would end the test's transaction.
     with patch("django_tasks_db.management.commands.db_worker.close_old_connections"):
         worker.run()
+
+
+def sign_in(user):
+    """A browser already signed in, for tests that are not about signing in."""
+    browser = Browser()
+    browser.client.force_login(user)
+    return browser

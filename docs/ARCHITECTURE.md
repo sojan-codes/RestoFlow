@@ -32,7 +32,7 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `audit` | Audit log | 1 (exists) |
 | `platform_admin` | Platform staff, restaurant accounts (exist); applications, settings | 1 |
 | `tenancy` | Restaurants, branches, tenant context, isolation tools | 1 (exists) |
-| `access` | Memberships, branch assignments, base views (exist); roles, permissions | 1 |
+| `access` | Memberships, invitations, roles, permissions, base views | 1 (exists) |
 | `menu`, `tables` | Menu; tables, QR codes, floors | 2 |
 | `orders` | Table sessions, carts, orders, kitchen | 3 |
 | `billing`, `payments` | Bills and receipts; providers and verification | 4 |
@@ -53,7 +53,7 @@ Rules inside an app:
 1. The URL names the restaurant: `/api/v1/restaurants/{restaurant_id}/...`.
 2. `TenantAPIView` opens a transaction and tells PostgreSQL the current restaurant with `set_config('app.restaurant_id', ..., true)`. The setting ends with the transaction, so it cannot leak into the next request on that connection.
 3. Before any endpoint code runs, it looks for the signed-in user's active membership. If there is none, it answers 404, so outsiders cannot learn which restaurants exist. If the restaurant is suspended, it answers 403.
-4. `BranchAPIView` also checks that the member may work at the branch in the URL. From step 4 of Phase 1, each endpoint will check its permission here too.
+4. `BranchAPIView` also checks that the member may work at the branch in the URL. Each endpoint names the permission it needs, and these views check it.
 5. Queries on tenant tables are filtered by the current restaurant automatically, and raise an error if there is none. Row-level security repeats the same restriction underneath.
 6. If the request fails, everything it wrote is rolled back.
 
@@ -144,3 +144,9 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 **D14. Platform events and restaurant events are kept apart in the same log.** Without this, an administrator allowed to read the audit log would also see what happens inside every restaurant. Row-level security decides which kind is visible.
 
 **D15. Platform Owners are created only on the server.** No API can appoint, change or remove an Owner. So someone who steals an Owner's session cannot make themselves a permanent Owner or remove the real one, and the platform cannot lose its last Owner through the website.
+
+**D16. Changes to access in one restaurant happen one at a time.** Each change locks the restaurant's row, then looks up the acting person's own access again before deciding. Without this, two changes at the same moment could add up to something neither would allow, or a manager could still use power that was just taken away. The lock does not hold up orders or other work.
+
+**D17. Staff join by invitation.** An owner or manager enters an email address, and the person accepts from their own account. Nobody is added to a restaurant without knowing, and a manager cannot use the form to find out who has an account.
+
+**D18. Owners are protected from everyone, including each other.** No endpoint changes an owner's access, so a restaurant cannot lose its owner by mistake or through a stolen session. Adding or replacing an owner needs its own careful design, which does not exist yet.

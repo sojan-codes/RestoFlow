@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/invitations/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Join the restaurant named in an invitation. Needs the invited account. */
+        post: operations["invitation_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login/": {
         parameters: {
             query?: never;
@@ -246,6 +263,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_settings"];
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        put: operations["platform_settings_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/staff/": {
         parameters: {
             query?: never;
@@ -305,8 +340,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Runs the whole request in the restaurant's tenant context, after checking membership. */
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
         get: operations["restaurant_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the signed-in member may do, for deciding what to show. The API still checks. */
+        get: operations["own_access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/audit-log/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description This restaurant's own events. PostgreSQL shows no others here. */
+        get: operations["restaurant_audit_log"];
         put?: never;
         post?: never;
         delete?: never;
@@ -339,10 +408,233 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description For paths that also contain {branch_id}. */
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
         get: operations["branch_detail"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/members/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for member pages. What may really be done is decided in management.py. */
+        get: operations["member_list"];
+        put?: never;
+        /** @description Base for member pages. What may really be done is decided in management.py. */
+        post: operations["member_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/members/{member_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for member pages. What may really be done is decided in management.py. */
+        get: operations["member_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/members/{member_id}/overrides/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for member pages. What may really be done is decided in management.py. */
+        post: operations["member_override_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/members/{member_id}/overrides/{override_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for member pages. What may really be done is decided in management.py. */
+        post: operations["member_override_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/members/{member_id}/reinstate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for member pages. What may really be done is decided in management.py. */
+        post: operations["member_reinstate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/members/{member_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Removes a member, or cancels an invitation. */
+        post: operations["member_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/members/{member_id}/roles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for member pages. What may really be done is decided in management.py. */
+        post: operations["member_role_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/members/{member_id}/roles/{assignment_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for member pages. What may really be done is decided in management.py. */
+        post: operations["member_role_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/members/{member_id}/suspend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for member pages. What may really be done is decided in management.py. */
+        post: operations["member_suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/permissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every permission a role can contain, grouped by module. */
+        get: operations["permission_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/roles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["role_list"];
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["role_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/roles/{role_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["role_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/roles/{role_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["role_remove"];
         delete?: never;
         options?: never;
         head?: never;
@@ -353,12 +645,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptInvitation: {
+            token: string;
+        };
         /**
          * @description * `admin` - admin
          *     * `support` - support
          * @enum {string}
          */
         AppointableRoleEnum: "admin" | "support";
+        Assignment: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["NamedRole"];
+            branch: components["schemas"]["NamedBranch"] | null;
+        };
+        AssignmentInput: {
+            /** Format: uuid */
+            role_id: string;
+            /**
+             * Format: uuid
+             * @description null means every branch
+             */
+            branch_id: string | null;
+        };
         AuditActor: {
             /** Format: uuid */
             id: string;
@@ -377,7 +687,6 @@ export interface components {
             /** Format: uuid */
             readonly target_id: string | null;
             readonly ip: string | null;
-            readonly user_agent: string;
             details: {
                 [key: string]: unknown;
             };
@@ -394,6 +703,12 @@ export interface components {
             readonly address: string;
             readonly timezone: string;
         };
+        BranchAccess: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            permissions: string[];
+        };
         BranchList: {
             results: components["schemas"]["Branch"][];
         };
@@ -409,6 +724,12 @@ export interface components {
             platform: components["schemas"]["OwnPlatformAccess"] | null;
             restaurants: components["schemas"]["OwnRestaurant"][];
         };
+        /**
+         * @description * `allow` - Allow
+         *     * `deny` - Deny
+         * @enum {string}
+         */
+        EffectEnum: "allow" | "deny";
         Email: {
             /** Format: email */
             email: string;
@@ -434,10 +755,79 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok" | "unavailable";
+        Invite: {
+            /** Format: email */
+            email: string;
+            assignments: components["schemas"]["AssignmentInput"][];
+        };
+        JoinedRestaurant: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+        };
         Login: {
             /** Format: email */
             email: string;
             password: string;
+        };
+        /** @description Pass context["branch_ids"], so a viewer sees only what concerns their branches. */
+        Member: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly status: components["schemas"]["MembershipStatusEnum"];
+            readonly is_owner: boolean;
+            readonly email: string;
+            readonly full_name: string;
+            readonly assignments: components["schemas"]["Assignment"][];
+            readonly overrides: components["schemas"]["Override"][];
+        };
+        MemberPage: {
+            results: components["schemas"]["Member"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        /**
+         * @description * `invited` - Invited
+         *     * `active` - Active
+         *     * `suspended` - Suspended
+         *     * `removed` - Removed
+         * @enum {string}
+         */
+        MembershipStatusEnum: "invited" | "active" | "suspended" | "removed";
+        NamedBranch: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+        };
+        NamedRole: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly tier: components["schemas"]["TierEnum"];
+        };
+        Override: {
+            /** Format: uuid */
+            id: string;
+            permission: string;
+            effect: string;
+            branch: components["schemas"]["NamedBranch"] | null;
+            set_by_owner: boolean;
+        };
+        OverrideInput: {
+            permission: components["schemas"]["RestaurantPermissionEnum"];
+            effect: components["schemas"]["EffectEnum"];
+            /**
+             * Format: uuid
+             * @description null means every branch
+             */
+            branch_id: string | null;
+        };
+        OwnAccess: {
+            is_owner: boolean;
+            is_manager: boolean;
+            everywhere: string[];
+            branches: components["schemas"]["BranchAccess"][];
         };
         OwnPlatformAccess: {
             role: string;
@@ -455,6 +845,15 @@ export interface components {
             token: string;
             password: string;
         };
+        PermissionInfo: {
+            name: string;
+            module: string;
+            /** @description Role tiers that may contain it */
+            allowed_in: string[];
+        };
+        PermissionList: {
+            results: components["schemas"]["PermissionInfo"][];
+        };
         /**
          * @description * `platform.staff.manage` - platform.staff.manage
          *     * `platform.settings.manage` - platform.settings.manage
@@ -466,7 +865,7 @@ export interface components {
          *     * `platform.support.handle` - platform.support.handle
          * @enum {string}
          */
-        PermissionsEnum: "platform.staff.manage" | "platform.settings.manage" | "platform.application.review" | "platform.restaurant.view" | "platform.restaurant.manage" | "platform.analytics.view" | "platform.audit.view" | "platform.support.handle";
+        PlatformPermissionEnum: "platform.staff.manage" | "platform.settings.manage" | "platform.application.review" | "platform.restaurant.view" | "platform.restaurant.manage" | "platform.analytics.view" | "platform.audit.view" | "platform.support.handle";
         /** @description Account details only. Nothing about what happens inside the restaurant. */
         PlatformRestaurant: {
             /** Format: uuid */
@@ -489,6 +888,9 @@ export interface components {
          * @enum {string}
          */
         PlatformRoleEnum: "owner" | "admin" | "support";
+        PlatformSettings: {
+            audit_retention_months: number;
+        };
         RegistrationConfirm: {
             token: string;
             full_name: string;
@@ -502,12 +904,105 @@ export interface components {
             readonly status: components["schemas"]["RestaurantStatusEnum"];
             readonly currency: string;
         };
+        /** @description Without addresses or devices: an owner does not need to know where staff were. */
+        RestaurantAuditEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            created_at: string;
+            action: string;
+            readonly actor: string | null;
+            target_type: string;
+            /** Format: uuid */
+            target_id: string | null;
+            readonly target_name: string | null;
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        RestaurantAuditPage: {
+            results: components["schemas"]["RestaurantAuditEntry"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        /**
+         * @description * `restaurant.settings` - restaurant.settings
+         *     * `branch.manage` - branch.manage
+         *     * `payment_provider.manage` - payment_provider.manage
+         *     * `audit.view` - audit.view
+         *     * `staff.view` - staff.view
+         *     * `staff.manage` - staff.manage
+         *     * `role.manage` - role.manage
+         *     * `shift.manage` - shift.manage
+         *     * `task.manage` - task.manage
+         *     * `salary.manage` - salary.manage
+         *     * `menu.edit` - menu.edit
+         *     * `menu.availability` - menu.availability
+         *     * `table.view` - table.view
+         *     * `table.manage` - table.manage
+         *     * `table.status` - table.status
+         *     * `floor.edit` - floor.edit
+         *     * `order.view` - order.view
+         *     * `order.create` - order.create
+         *     * `order.update` - order.update
+         *     * `order.prioritize` - order.prioritize
+         *     * `order.cancel` - order.cancel
+         *     * `order.assign` - order.assign
+         *     * `order.transfer` - order.transfer
+         *     * `kitchen.view` - kitchen.view
+         *     * `kitchen.update` - kitchen.update
+         *     * `bill.view` - bill.view
+         *     * `bill.manage` - bill.manage
+         *     * `payment.record` - payment.record
+         *     * `refund.create` - refund.create
+         *     * `discount.apply` - discount.apply
+         *     * `discount.manage` - discount.manage
+         *     * `stock.view` - stock.view
+         *     * `stock.adjust` - stock.adjust
+         *     * `supplier.manage` - supplier.manage
+         *     * `purchase.manage` - purchase.manage
+         *     * `reservation.manage` - reservation.manage
+         *     * `complaint.manage` - complaint.manage
+         *     * `review.manage` - review.manage
+         *     * `conversation.handle` - conversation.handle
+         *     * `conversation.takeover` - conversation.takeover
+         *     * `loyalty.manage` - loyalty.manage
+         *     * `site.edit` - site.edit
+         *     * `expense.manage` - expense.manage
+         *     * `report.shift` - report.shift
+         *     * `report.finance` - report.finance
+         *     * `report.staff` - report.staff
+         * @enum {string}
+         */
+        RestaurantPermissionEnum: "restaurant.settings" | "branch.manage" | "payment_provider.manage" | "audit.view" | "staff.view" | "staff.manage" | "role.manage" | "shift.manage" | "task.manage" | "salary.manage" | "menu.edit" | "menu.availability" | "table.view" | "table.manage" | "table.status" | "floor.edit" | "order.view" | "order.create" | "order.update" | "order.prioritize" | "order.cancel" | "order.assign" | "order.transfer" | "kitchen.view" | "kitchen.update" | "bill.view" | "bill.manage" | "payment.record" | "refund.create" | "discount.apply" | "discount.manage" | "stock.view" | "stock.adjust" | "supplier.manage" | "purchase.manage" | "reservation.manage" | "complaint.manage" | "review.manage" | "conversation.handle" | "conversation.takeover" | "loyalty.manage" | "site.edit" | "expense.manage" | "report.shift" | "report.finance" | "report.staff";
         /**
          * @description * `active` - Active
          *     * `suspended` - Suspended
          * @enum {string}
          */
         RestaurantStatusEnum: "active" | "suspended";
+        Role: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly tier: components["schemas"]["TierEnum"];
+            readonly permissions: string[];
+            readonly may_give: string[];
+        };
+        RoleChange: {
+            name: string;
+            permissions: components["schemas"]["RestaurantPermissionEnum"][];
+            may_give: components["schemas"]["RestaurantPermissionEnum"][];
+        };
+        RoleCreate: {
+            name: string;
+            permissions: components["schemas"]["RestaurantPermissionEnum"][];
+            may_give: components["schemas"]["RestaurantPermissionEnum"][];
+            tier: components["schemas"]["TierEnum"];
+        };
+        RoleList: {
+            results: components["schemas"]["Role"][];
+        };
         Staff: {
             /** Format: uuid */
             readonly id: string;
@@ -524,11 +1019,11 @@ export interface components {
             /** Format: email */
             email: string;
             role: components["schemas"]["AppointableRoleEnum"];
-            permissions: components["schemas"]["PermissionsEnum"][];
+            permissions: components["schemas"]["PlatformPermissionEnum"][];
         };
         StaffChange: {
             role: components["schemas"]["AppointableRoleEnum"];
-            permissions: components["schemas"]["PermissionsEnum"][];
+            permissions: components["schemas"]["PlatformPermissionEnum"][];
         };
         StaffList: {
             results: components["schemas"]["Staff"][];
@@ -536,6 +1031,12 @@ export interface components {
         Suspend: {
             reason: string;
         };
+        /**
+         * @description * `manager` - Manager
+         *     * `employee` - Employee
+         * @enum {string}
+         */
+        TierEnum: "manager" | "employee";
     };
     responses: never;
     parameters: never;
@@ -560,6 +1061,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CsrfToken"];
+                };
+            };
+        };
+    };
+    invitation_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinedRestaurant"];
                 };
             };
         };
@@ -901,6 +1425,48 @@ export interface operations {
             };
         };
     };
+    platform_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettings"];
+                };
+            };
+        };
+    };
+    platform_settings_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettings"];
+                };
+            };
+        };
+    };
     platform_staff_list: {
         parameters: {
             query?: never;
@@ -1009,6 +1575,54 @@ export interface operations {
             };
         };
     };
+    own_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAccess"];
+                };
+            };
+        };
+    };
+    restaurant_audit_log: {
+        parameters: {
+            query?: {
+                action?: string;
+                actor_id?: string;
+                cursor?: string;
+                limit?: number;
+                target_id?: string;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestaurantAuditPage"];
+                };
+            };
+        };
+    };
     branch_list: {
         parameters: {
             query?: never;
@@ -1049,6 +1663,354 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Branch"];
                 };
+            };
+        };
+    };
+    member_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPage"];
+                };
+            };
+        };
+    };
+    member_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Invite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+        };
+    };
+    member_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+        };
+    };
+    member_override_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+        };
+    };
+    member_override_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                override_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+        };
+    };
+    member_reinstate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+        };
+    };
+    member_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    member_role_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+        };
+    };
+    member_role_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+        };
+    };
+    member_suspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+        };
+    };
+    permission_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionList"];
+                };
+            };
+        };
+    };
+    role_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleList"];
+                };
+            };
+        };
+    };
+    role_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Role"];
+                };
+            };
+        };
+    };
+    role_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Role"];
+                };
+            };
+        };
+    };
+    role_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

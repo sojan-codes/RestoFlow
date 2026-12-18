@@ -1,8 +1,8 @@
 # Permissions
 
-Built so far: sign-in, platform staff and their permissions, membership, owners, limiting employees to their branches, suspension, and the deny-by-default API. Roles, permissions and overrides *inside* a restaurant are still planned for Phase 1.
+Everything here is built, except where a section says otherwise. Many permissions already have a name and can be put in roles, but do nothing until the feature they protect exists.
 
-Until roles exist, any active member can read their restaurant's basic details and the branches they are assigned to. There is no endpoint that changes anything.
+Any active member can read their restaurant's basic details, the branches where they work, and their own permissions.
 
 ## 1. Two separate systems
 
@@ -71,6 +71,8 @@ Permissions a role may contain:
 
 \* Owner only: cannot be given to a role.
 
+`staff.manage`, `role.manage` and `audit.view` can be given only to manager roles. Otherwise two employees could change each other's access.
+
 Every active member can use team chat and see their own shifts and tasks.
 
 ### Starting roles
@@ -79,7 +81,7 @@ Copied into each new restaurant, then fully editable by its owner.
 
 | Role | Tier | Starts with |
 |---|---|---|
-| Manager | manager | Everything except owner-only, `salary.manage`, `report.finance`, `discount.manage` and `loyalty.manage` |
+| Manager | manager | Everything except owner-only, `audit.view`, `salary.manage`, `report.finance`, `discount.manage` and `loyalty.manage`. May pass on the permissions of the five roles below. |
 | Waiter | employee | `table.view`, `table.status`, `order.view`, `order.create`, `order.update`, `bill.view` |
 | Cashier | employee | `order.view`, `bill.view`, `bill.manage`, `payment.record`, `discount.apply` |
 | Chef | employee | `kitchen.view`, `kitchen.update`, `menu.availability`, `stock.view` |
@@ -92,27 +94,45 @@ For a member at a branch:
 
 1. If the restaurant or the membership is not active: nothing. The one exception is that the owner of a suspended restaurant can export its data.
 2. If the member is an owner: everything. Overrides do not apply to owners.
-3. Otherwise, add together the permissions of roles assigned for that branch or for all branches.
-4. Add their "allow" overrides.
+3. Otherwise, take the roles they hold at that branch or at every branch. If there are none: nothing.
+4. Add together the permissions of those roles, then their "allow" overrides.
 5. Remove their "deny" overrides. Deny always wins.
+6. Remove anything a role of that kind may never contain.
 
-A person may be a waiter at one branch and a cashier at another.
+A person may be a waiter at one branch and a cashier at another, or a manager at one and a waiter at another. An "allow" override never opens a branch where the person has no role.
+
+Some things concern the whole restaurant, such as defining roles or reading the audit log. They need the permission at **every** branch: through a role held at every branch, and not denied at any.
 
 ## 5. Who may change whose access
 
-Owners may change anyone's access, with one limit: the last active owner must remain.
+### Owners
 
-Anyone else needs `staff.manage` (or `role.manage` to edit roles), and **all** of these must hold:
+Owners may define any role, and give, change or remove any manager's or employee's access. They cannot change another owner's access or their own.
+
+### Everyone else
+
+Others need `staff.manage` to change people, or `role.manage` to change roles, and **all** of these must hold:
 
 1. **Not themselves.** Nobody changes their own roles or overrides.
-2. **Only downwards.** They can manage employee-tier members, never managers or owners.
-3. **Only their branches.** They must hold the permission at every branch the change affects. Only someone with all-branch access can assign a role for all branches.
-4. **Only what they may pass on.** Every permission involved must be one they hold at that branch *and* one the owner marked as delegable for their role.
-5. **The whole role counts.** Assigning or editing a role is checked against all its permissions, not just the changed ones. Editing it also requires authority over everyone who holds it.
+2. **Only downwards.** They can manage employees, never owners or anyone who is a manager at any branch. Only an owner can appoint a manager.
+3. **Only their branches.** They must hold `staff.manage` at every branch the change affects. Suspending or removing someone affects all of that person's branches.
+4. **Only what they may pass on.** Whatever they give must be something they hold there *and* an owner has marked as passable ("may give") in their role. Lifting a denial and reinstating someone count as giving. Taking something away needs only rule 3.
+5. **The whole role counts.** Assigning or editing a role is checked against everything in it, before and after the change. Editing also needs authority over everyone who holds it.
+6. **An owner's decision stands.** Only an owner can undo a suspension or override made by an owner, or remove a person who has one.
 
-The check runs inside the same transaction as the change, with the affected rows locked, so two requests at once cannot slip past it.
+Each change first locks the restaurant's access settings and looks up the acting person's access again. So two requests at once cannot slip past a rule, and power that was just taken away no longer counts.
 
-If a manager later loses a permission, employees they granted it to keep it. The owner sees those grants in the manager's history and can remove them.
+### Good to know
+
+- If a manager later loses a permission, employees they gave it to keep it. The owner sees those changes in the audit log.
+- Changing a role changes everyone who holds it, at once.
+- A removed person can be invited again by any manager with the authority. They start with nothing but the new role. To keep someone out, suspend them instead of removing them.
+- A pending invitation stays valid for 7 days, even if the person who sent it leaves. Owners see invitations in the member list and can cancel them.
+- An "allow" override for every branch also applies at branches the person is given later.
+
+### Joining
+
+Owners and managers invite people by email, with at least one role. The person accepts while signed in to the account with that address. Until then, the invitation gives nothing.
 
 ## 6. Guests and customers
 
@@ -122,28 +142,31 @@ Guests have no permissions. A random token ties them to one table session or one
 
 - Every API endpoint requires sign-in unless it is listed in `tests/test_api_defaults.py`.
 - Every route that names a restaurant must use `TenantAPIView`, and every route that names a branch must use `BranchAPIView`. A test fails otherwise.
-- Every tenant endpoint will declare the permission it needs, and a test will fail if one does not (Phase 1, step 4).
+- Every tenant endpoint names the permission each of its methods needs. Without one, even the owner is refused, and a test fails.
 - Denied inside your own restaurant: 403. Anything belonging to another restaurant: 404.
 - WebSocket connections use the same checks as the API.
-- The frontend receives the member's permissions only to decide what to show.
+- The frontend receives the member's permissions, from `GET .../access/`, only to decide what to show.
 
 ## 8. Branch rules for new code
 
 PostgreSQL separates restaurants, but **not** branches. Branch limits exist only where the code applies them, so every new feature must:
 
-- **API:** use `BranchAPIView` when the URL names a branch. When it does not, such as a list across branches, filter by `access.branch_ids`. A branch ID in the request body must be checked with `access.can_access_branch()`.
+- **API:** use `BranchAPIView` when the URL names a branch. It checks the permission at that branch. When the URL does not, such as a list across branches, set `any_branch` and limit the result to `access.branches_with(permission)`. A branch ID in the request body must be checked with `access.has(permission, branch_id)`.
 - **WebSockets:** resolve access on connecting, join only groups for branches the member may access, and close the socket when their access, the restaurant or their session ends.
 - **Background jobs:** take the restaurant and branch IDs as arguments, open `tenant_context()`, and check that the restaurant is still active. If the job acts for a person, check their access again when it runs, since it may have changed after the job was queued.
 - **Database:** include `branch_id` in the composite foreign key when both rows must belong to the same branch.
 - **Tests:** try each endpoint, socket and job as an employee of another branch of the same restaurant.
 
-Only the API part has code today. There are no restaurant-level sockets or jobs yet.
+The API rules have code and tests. The invitation email is the first job for a restaurant, and follows the job rules. There are no restaurant-level sockets yet.
 
-## 9. Tests required in Phase 1
+## 9. What the tests prove
+
+Most are in `tests/test_restaurant_access.py`. Each attempt to gain power also checks that no access setting changed.
 
 - A member of restaurant A gets 404 for every endpoint of restaurant B.
-- A manager cannot raise their own access, edit another manager, or pass on a permission that is missing, not delegable, or held only at another branch.
+- A manager cannot raise their own access, edit another manager, or pass on a permission that is missing, not passable, or held only at another branch.
 - A deny override beats any role.
 - An owner can undo any change a manager makes.
-- Suspending a member or restaurant takes effect on the next request and closes open sockets.
-- The last owner cannot be removed, even by two requests at once.
+- Suspending a member or restaurant takes effect on the next request. (Closing open sockets comes with the first restaurant socket, in Phase 3.)
+- No owner can be removed or changed.
+- Power taken away while a request is running no longer counts.

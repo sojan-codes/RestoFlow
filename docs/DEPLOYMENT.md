@@ -95,4 +95,4 @@ Optional: `DJANGO_SESSION_SECONDS` (default 12 hours), `DJANGO_HSTS_SECONDS`, `D
 
 ## 5. Audit log storage
 
-The log only grows. Nothing deletes old records, and the app cannot. Back it up with the rest of the database, and watch its size. How long to keep records, which include IP addresses, is a legal question to settle before launch.
+The log only grows. Nothing deletes old records, and the app cannot. Back it up with the rest of the database, and watch its size. The retention period and the design for archiving old records are in [AUDIT_RETENTION.md](AUDIT_RETENTION.md).

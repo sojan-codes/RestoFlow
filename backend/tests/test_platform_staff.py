@@ -5,20 +5,20 @@ from io import StringIO
 
 import pytest
 from django.core.management import CommandError, call_command
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
 
 from apps.accounts.models import User
 from apps.audit.log import Action, record
 from apps.audit.models import AuditLog
 from apps.core.errors import Conflict
 from apps.platform_admin.management.commands import create_platform_owner as command
-from apps.platform_admin.models import PlatformStaff, PlatformStaffPermission
+from apps.platform_admin.models import PlatformSettings, PlatformStaff, PlatformStaffPermission
 from apps.platform_admin.permissions import ASSIGNABLE, PlatformPermission
 from apps.platform_admin.services import create_owner
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Restaurant
 
-from .conftest import PASSWORD, Browser, make_user
+from .conftest import PASSWORD, Browser, make_user, sign_in
 
 ALL = sorted(PlatformPermission)
 ADMIN_MAX = sorted(ASSIGNABLE["admin"])
@@ -33,12 +33,6 @@ def make_staff(name, role, permissions=()):
     return staff
 
 
-def sign_in(user):
-    browser = Browser()
-    browser.client.force_login(user)
-    return browser
-
-
 @pytest.fixture
 def owner(db):
     return make_staff("owner", "owner")
@@ -47,15 +41,6 @@ def owner(db):
 @pytest.fixture
 def as_owner(owner):
     return sign_in(owner.user)
-
-
-def put(browser, path, data):
-    return browser.client.put(
-        f"/api/v1{path}",
-        data,
-        content_type="application/json",
-        headers={"X-CSRFToken": browser.csrf()},
-    )
 
 
 def platform_requests(restaurant_id, staff_id):
@@ -67,11 +52,13 @@ def platform_requests(restaurant_id, staff_id):
             "platform.staff.manage",
             lambda b: b.post("/platform/staff/", {"email": "x@example.com", **role}),
         ),
-        ("platform.staff.manage", lambda b: put(b, f"/platform/staff/{staff_id}/", role)),
+        ("platform.staff.manage", lambda b: b.put(f"/platform/staff/{staff_id}/", role)),
         ("platform.staff.manage", lambda b: b.post(f"/platform/staff/{staff_id}/remove/")),
         ("platform.restaurant.view", lambda b: b.get("/platform/restaurants/")),
         ("platform.restaurant.view", lambda b: b.get(f"/platform/restaurants/{restaurant_id}/")),
         ("platform.audit.view", lambda b: b.get("/platform/audit-log/")),
+        ("platform.settings.manage", lambda b: b.get("/platform/settings/")),
+        ("platform.settings.manage", lambda b: b.put("/platform/settings/", {})),
         (
             "platform.restaurant.manage",
             lambda b: b.post(f"/platform/restaurants/{restaurant_id}/suspend/", {"reason": "x"}),
@@ -166,8 +153,7 @@ class TestManagingStaff:
         staff = created.json()
         assert (staff["role"], staff["permissions"]) == ("support", SUPPORT_MAX)
 
-        changed = put(
-            as_owner,
+        changed = as_owner.put(
             f"/platform/staff/{staff['id']}/",
             {"role": "admin", "permissions": ["platform.audit.view"]},
         )
@@ -229,7 +215,7 @@ class TestManagingStaff:
         second = make_staff("second", "owner")
         for target in (owner, second):
             path = f"/platform/staff/{target.id}/"
-            change = put(as_owner, path, {"role": "admin", "permissions": []})
+            change = as_owner.put(path, {"role": "admin", "permissions": []})
             remove = as_owner.post(f"{path}remove/")
             assert change.json()["error"]["code"] == "owner_protected"
             assert remove.json()["error"]["code"] == "owner_protected"
@@ -273,6 +259,14 @@ class TestSuspension:
             ("restaurant.reinstated", {}),
         ]
         assert {(e.actor_id, e.target_id) for e in entries} == {(admin.user_id, a.id)}
+
+        # The restaurant gets its own copy, without learning who on the platform did it.
+        with tenant_context(a.id):
+            copies = AuditLog.objects.filter(action__startswith="restaurant.").order_by("id")
+            assert [(e.action, e.details, e.actor_id, e.ip) for e in copies] == [
+                ("restaurant.suspended", {"reason": "Unpaid fees"}, None, None),
+                ("restaurant.reinstated", {}, None, None),
+            ]
 
     def test_unknown_restaurant(self, as_owner):
         path = f"/platform/restaurants/{uuid.uuid7()}/suspend/"
@@ -325,6 +319,33 @@ class TestAuditPage:
             headers={"X-CSRFToken": token},
         )
         assert response.status_code == 405
+
+
+class TestAuditRetention:
+    def test_default_change_and_record(self, as_owner, owner):
+        path = "/platform/settings/"
+        assert as_owner.get(path).json() == {"audit_retention_months": 24}
+        assert as_owner.put(path, {"audit_retention_months": 36}).status_code == 200
+        as_owner.put(path, {"audit_retention_months": 36})  # No change, so no record.
+        assert as_owner.get(path).json() == {"audit_retention_months": 36}
+        entry = AuditLog.objects.get(action="platform.setting_changed")
+        assert entry.actor_id == owner.user_id
+        assert entry.details == {
+            "setting": "audit_retention_months",
+            "before": "24",
+            "after": "36",
+        }
+
+    @pytest.mark.parametrize("months", [0, 23, 121, None])
+    def test_cannot_go_below_two_years(self, as_owner, months):
+        response = as_owner.put("/platform/settings/", {"audit_retention_months": months})
+        assert response.status_code == 400
+
+    def test_the_database_enforces_the_minimum_too(self, db):
+        with pytest.raises(IntegrityError), transaction.atomic():
+            PlatformSettings.objects.create(audit_retention_months=23)
+        with pytest.raises(IntegrityError), transaction.atomic():
+            PlatformSettings.objects.create(id=2)
 
 
 class TestOwnerCommand:

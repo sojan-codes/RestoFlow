@@ -4,7 +4,8 @@ from django.conf import settings
 from django.urls import URLPattern, get_resolver
 from rest_framework.permissions import AllowAny
 
-from apps.access.api import BranchAPIView, TenantAPIView
+from apps.access.api import ANY_MEMBER, BranchAPIView, TenantAPIView
+from apps.access.permissions import Permission
 from apps.core.authentication import CsrfSessionAuthentication
 from apps.platform_admin.access import PlatformAPIView
 from apps.platform_admin.permissions import PlatformPermission
@@ -72,3 +73,17 @@ def test_platform_routes_name_the_permission_they_need():
     for path, view in found:
         assert issubclass(view, PlatformAPIView), path
         assert isinstance(view.required_permission, PlatformPermission), path
+
+
+def test_tenant_routes_name_a_permission_for_every_method():
+    found = [
+        (path, callback.cls)
+        for path, callback in routes(get_resolver().url_patterns)
+        if issubclass(callback.cls, TenantAPIView)
+    ]
+    assert found
+    for path, view in found:
+        methods = {m.upper() for m in view.http_method_names if hasattr(view, m)}
+        assert set(view.required_permissions) == methods - {"OPTIONS", "HEAD"}, path
+        for needed in view.required_permissions.values():
+            assert needed == ANY_MEMBER or isinstance(needed, Permission), path
