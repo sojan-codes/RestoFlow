@@ -31,6 +31,15 @@ from apps.billing.models import (
     PaymentEvent,
     Refund,
 )
+from apps.inventory.models import (
+    Ingredient,
+    Purchase,
+    PurchaseLine,
+    RecipeLine,
+    StockLevel,
+    StockMovement,
+    Supplier,
+)
 from apps.menu.models import BranchMenuItem, MenuCategory, MenuItem, Option, OptionGroup
 from apps.orders.models import (
     Customer,
@@ -44,6 +53,14 @@ from apps.orders.models import (
 from apps.tables.models import DiningTable, Floor
 from apps.tenancy.context import current_restaurant_id
 from apps.tenancy.models import Branch, Restaurant, RestaurantProfile
+from apps.workforce.models import (
+    Expense,
+    Salary,
+    SalaryPayment,
+    Shift,
+    ShiftReport,
+    Task,
+)
 
 # Fields are named one by one, so a new column is not exported by accident.
 EXPORTED = {
@@ -235,8 +252,101 @@ EXPORTED = {
     ),
     "payment_events": (PaymentEvent, ["id", "payment_id", "type", "data", "created_at"]),
     "refunds": (Refund, ["id", "payment_id", "amount", "reason", "approved_by_id", "created_at"]),
+    "ingredients": (Ingredient, ["id", "name", "unit", "is_archived"]),
+    "recipes": (RecipeLine, ["id", "item_id", "option_id", "ingredient_id", "quantity"]),
+    "stock": (StockLevel, ["id", "branch_id", "ingredient_id", "quantity", "low_stock_at"]),
+    "stock_movements": (
+        StockMovement,
+        [
+            "id",
+            "branch_id",
+            "ingredient_id",
+            "change",
+            "balance",
+            "reason",
+            "order_item_id",
+            "purchase_id",
+            "note",
+            "actor_id",
+            "created_at",
+        ],
+    ),
+    "suppliers": (
+        Supplier,
+        ["id", "name", "contact_name", "phone", "email", "note", "is_archived"],
+    ),
+    "purchases": (
+        Purchase,
+        [
+            "id",
+            "branch_id",
+            "supplier_id",
+            "status",
+            "reference",
+            "total",
+            "note",
+            "created_by_id",
+            "created_at",
+            "received_at",
+        ],
+    ),
+    "purchase_lines": (
+        PurchaseLine,
+        ["id", "purchase_id", "ingredient_id", "quantity", "unit_cost"],
+    ),
+    "shifts": (
+        Shift,
+        [
+            "id",
+            "branch_id",
+            "member_id",
+            "starts_at",
+            "ends_at",
+            "note",
+            "clocked_in_at",
+            "clocked_out_at",
+        ],
+    ),
+    "tasks": (
+        Task,
+        ["id", "branch_id", "title", "note", "assigned_to_id", "due_at", "done_at", "done_by_id"],
+    ),
+    "expenses": (
+        Expense,
+        [
+            "id",
+            "branch_id",
+            "category",
+            "amount",
+            "spent_on",
+            "note",
+            "from_till",
+            "recorded_by_id",
+        ],
+    ),
+    "shift_reports": (
+        ShiftReport,
+        [
+            "id",
+            "branch_id",
+            "business_day",
+            "opening_cash",
+            "expected_cash",
+            "counted_cash",
+            "note",
+            "figures",
+            "submitted_by_id",
+            "submitted_at",
+        ],
+    ),
+    "salaries": (Salary, ["id", "member_id", "amount", "period", "starts_on"]),
+    "salary_payments": (
+        SalaryPayment,
+        ["id", "member_id", "amount", "period_start", "period_end", "paid_on", "note"],
+    ),
 }
 NOT_EXPORTED = {
+    "notifications_notification": "Short notices about things that are exported themselves.",
     "billing_billcounter": "Only counts. The bills have their numbers.",
     "orders_sessionparticipant": "Names that guests made up for one evening.",
     "orders_cartitem": "Never ordered.",

@@ -39,7 +39,8 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `orders` | Visits, carts, orders, kitchen, pickup | 3 (exists) |
 | `discovery` | The public marketplace: search across restaurants | 3 (exists) |
 | `billing` | Bills, receipts, discounts, payments, and the payment providers | 4 (exists) |
-| `inventory`, `workforce` | Stock and suppliers; shifts, tasks, pay | 5 |
+| `inventory`, `workforce` | Stock, recipes, purchases; shifts, tasks, day reports, expenses, pay | 5 (exist) |
+| `notifications` | Notices for staff | 5 (exists) |
 | `engagement`, `messaging` | Reservations, reviews, loyalty; chat and support | 6 |
 | `site` | Branding and website sections | 7 |
 | `reports` | Read-only reporting queries | 8 |
@@ -188,4 +189,6 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 **D30. Splitting by dish makes several bills; splitting by amount makes several payments.** A bill lists dishes, so people who pay for their own dishes each get a bill. People who share everything pay parts of one bill. A dish can be on one valid bill only, and cannot change while it is.
 
 **D31. Simulated payments are a provider like any other, but never count as money.** They run through the same steps as real ones would, so the path is tested. Each is marked in the database, every screen and receipt says so, and sums of income must leave them out. The server has to allow them (`ALLOW_SIMULATED_PAYMENTS`, off by default), and the restaurant has to switch them on.
+
+**D32. Stock goes down when cooking starts, and may go below zero.** That is the moment the ingredients are used, whatever happens to the dish afterwards. The number in the books is often a little wrong, so it never stops the kitchen. A number below zero shows up as "please count it again".
 

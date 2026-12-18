@@ -2082,6 +2082,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/Bill'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/colleagues/:
+    get:
+      operationId: colleagues
+      description: Names of those who work here, for planning and for the team chat.
+        Nothing more.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonList'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/discounts/:
     get:
       operationId: branch_discounts
@@ -2110,6 +2139,153 @@ paths:
               schema:
                 $ref: '#/components/schemas/DiscountList'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/expenses/:
+    get:
+      operationId: expense_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpensePage'
+          description: ''
+    post:
+      operationId: expense_add
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Expense'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/expenses/{record_id}/:
+    put:
+      operationId: expense_change
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Expense'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/expenses/{record_id}/remove/:
+    post:
+      operationId: expense_remove
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/:
     get:
       operationId: floor_list
@@ -2558,6 +2734,102 @@ paths:
               schema:
                 $ref: '#/components/schemas/BranchOffer'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/my-day/:
+    get:
+      operationId: my_day
+      description: One's own shifts from today on, and the tasks one can do.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyDay'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/my-day/shifts/{shift_id}/clock/:
+    post:
+      operationId: clock
+      description: Start or end one's own shift. The same button does both.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: shift_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyDay'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/my-day/tasks/{task_id}/done/:
+    post:
+      operationId: task_done
+      description: One's own shifts from today on, and the tasks one can do.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyDay'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/order-items/{item_id}/:
     put:
       operationId: order_item_change
@@ -2879,6 +3151,180 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/purchases/:
+    get:
+      operationId: purchase_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasePage'
+          description: ''
+    post:
+      operationId: purchase_add
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/purchases/{purchase_id}/cancel/:
+    post:
+      operationId: purchase_cancel
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: purchase_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/purchases/{purchase_id}/receive/:
+    post:
+      operationId: purchase_receive
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: purchase_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/purchases/options/:
+    get:
+      operationId: purchase_options
+      description: What a purchase can name, for people who may not manage suppliers
+        or ingredients.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOptions'
           description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/:
     get:
@@ -3212,6 +3658,408 @@ paths:
               schema:
                 $ref: '#/components/schemas/Session'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shift-reports/:
+    get:
+      operationId: shift_report_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftReportPage'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shift-reports/{day}/:
+    get:
+      operationId: shift_report
+      description: 'One business day: its figures now, and the report if it was closed.'
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: day
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayReport'
+          description: ''
+    put:
+      operationId: shift_report_submit
+      description: 'One business day: its figures now, and the report if it was closed.'
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: day
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShiftReportInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayReport'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shifts/:
+    get:
+      operationId: shift_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftList'
+          description: ''
+    post:
+      operationId: shift_add
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Shift'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shift'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shifts/{record_id}/:
+    put:
+      operationId: shift_change
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Shift'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shift'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shifts/{record_id}/remove/:
+    post:
+      operationId: shift_remove
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/stock/:
+    get:
+      operationId: stock
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/stock/{ingredient_id}/change/:
+    post:
+      operationId: stock_change
+      description: Note a count or a loss.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ingredient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockChange'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/stock/{ingredient_id}/limit/:
+    post:
+      operationId: stock_limit
+      description: From which amount on someone should be told.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ingredient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockLimit'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/stock/movements/:
+    get:
+      operationId: stock_movements
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: ingredient_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovementPage'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tables/:
     get:
       operationId: table_list
@@ -3457,6 +4305,153 @@ paths:
               schema:
                 $ref: '#/components/schemas/TableQr'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tasks/:
+    get:
+      operationId: task_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskPage'
+          description: ''
+    post:
+      operationId: task_add
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Task'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tasks/{record_id}/:
+    put:
+      operationId: task_change
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Task'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tasks/{record_id}/remove/:
+    post:
+      operationId: task_remove
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/today/:
     get:
       operationId: today
@@ -3870,6 +4865,117 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/v1/restaurants/{restaurant_id}/ingredients/:
+    get:
+      operationId: ingredient_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngredientList'
+          description: ''
+    post:
+      operationId: ingredient_add
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ingredient'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/ingredients/{record_id}/:
+    put:
+      operationId: ingredient_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ingredient'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/ingredients/{record_id}/remove/:
+    post:
+      operationId: ingredient_remove
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/restaurants/{restaurant_id}/members/:
     get:
       operationId: member_list
@@ -4486,6 +5592,47 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/restaurants/{restaurant_id}/notifications/:
+    get:
+      operationId: notifications
+      description: The newest notices for the signed-in member. Posting marks them
+        all as read.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationList'
+          description: ''
+    post:
+      operationId: notifications_read
+      description: The newest notices for the signed-in member. Posting marks them
+        all as read.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/restaurants/{restaurant_id}/owners/:
     get:
       operationId: owner_list
@@ -4626,6 +5773,139 @@ paths:
               schema:
                 $ref: '#/components/schemas/OwnershipChange'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/payroll/:
+    get:
+      operationId: payroll
+      description: 'What everyone earns. Owners have no salary here: their share is
+        the profit.'
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRowList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/payroll/{member_id}/payments/:
+    get:
+      operationId: salary_payments
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalaryPaymentPage'
+          description: ''
+    post:
+      operationId: salary_pay
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalaryPayment'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalaryPayment'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/payroll/{member_id}/salary/:
+    post:
+      operationId: salary_set
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Salary'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Salary'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/permissions/:
     get:
       operationId: permission_list
@@ -4647,6 +5927,69 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PermissionList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/recipes/{item_id}/:
+    get:
+      operationId: recipe
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+          description: ''
+    put:
+      operationId: recipe_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Recipe'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
           description: ''
   /api/v1/restaurants/{restaurant_id}/roles/:
     get:
@@ -4853,6 +6196,117 @@ paths:
             schema:
               $ref: '#/components/schemas/ImageUpload'
         required: true
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/suppliers/:
+    get:
+      operationId: supplier_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierList'
+          description: ''
+    post:
+      operationId: supplier_add
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/suppliers/{record_id}/:
+    put:
+      operationId: supplier_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/suppliers/{record_id}/remove/:
+    post:
+      operationId: supplier_remove
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
       security:
       - session: []
       responses:
@@ -5687,6 +7141,26 @@ components:
       - options
       - quantity
       - unit_price
+    CategoryEnum:
+      enum:
+      - rent
+      - utilities
+      - supplies
+      - repairs
+      - marketing
+      - transport
+      - fees
+      - other
+      type: string
+      description: |-
+        * `rent` - Rent
+        * `utilities` - Utilities
+        * `supplies` - Supplies
+        * `repairs` - Repairs
+        * `marketing` - Marketing
+        * `transport` - Transport
+        * `fees` - Fees
+        * `other` - Other
     Cleaning:
       type: object
       properties:
@@ -5875,6 +7349,91 @@ components:
       - id
       - platform
       - restaurants
+    DayFigures:
+      type: object
+      properties:
+        orders:
+          type: integer
+        cancelled_orders:
+          type: integer
+        bills:
+          type: integer
+        open_bills:
+          type: integer
+        discounts:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        card:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        online:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refunds:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cash_refunds:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        expenses:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        till_expenses:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        simulated:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Pretend payments. In no other sum.
+      required:
+      - bills
+      - cancelled_orders
+      - card
+      - cash
+      - cash_refunds
+      - discounts
+      - expenses
+      - online
+      - open_bills
+      - orders
+      - refunds
+      - simulated
+      - tax
+      - till_expenses
+    DayReport:
+      type: object
+      properties:
+        business_day:
+          type: string
+          format: date
+        figures:
+          allOf:
+          - $ref: '#/components/schemas/DayFigures'
+          description: As they are now
+        report:
+          allOf:
+          - $ref: '#/components/schemas/ShiftReport'
+          nullable: true
+      required:
+      - business_day
+      - figures
+      - report
     DiningTable:
       type: object
       properties:
@@ -6015,6 +7574,46 @@ components:
       required:
       - code
       - message
+    Expense:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        spent_on:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 200
+        from_till:
+          type: boolean
+      required:
+      - amount
+      - category
+      - id
+      - spent_on
+    ExpensePage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Expense'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
     Export:
       type: object
       description: Never includes the file's name or key.
@@ -6213,6 +7812,31 @@ components:
           format: uri
       required:
       - image
+    Ingredient:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        unit:
+          $ref: '#/components/schemas/UnitEnum'
+      required:
+      - id
+      - name
+      - unit
+    IngredientList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+      required:
+      - results
     Invite:
       type: object
       properties:
@@ -6621,6 +8245,20 @@ components:
         * `known_phone_number` - known_phone_number
         * `in_person` - in_person
         * `video_call` - video_call
+    MyDay:
+      type: object
+      properties:
+        shifts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Shift'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+      required:
+      - shifts
+      - tasks
     NamedBranch:
       type: object
       properties:
@@ -6666,6 +8304,46 @@ components:
       required:
       - confirm_name
       - email
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        type:
+          type: string
+          readOnly: true
+        data:
+          type: object
+          additionalProperties: {}
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - data
+      - id
+      - read_at
+      - type
+    NotificationList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        unread:
+          type: integer
+      required:
+      - results
+      - unread
     Offer:
       type: object
       description: A dish as a branch sells it.
@@ -6745,6 +8423,23 @@ components:
       required:
       - name
       - options
+    OptionRecipe:
+      type: object
+      properties:
+        option_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecipeLine'
+      required:
+      - lines
+      - name
+      - option_id
     Order:
       type: object
       properties:
@@ -7376,6 +9071,46 @@ components:
         * `failed` - Failed
         * `expired` - Expired
         * `cancelled` - Cancelled
+    PayrollRow:
+      type: object
+      properties:
+        member_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        salary:
+          allOf:
+          - $ref: '#/components/schemas/Salary'
+          nullable: true
+        last_payment:
+          allOf:
+          - $ref: '#/components/schemas/SalaryPayment'
+          nullable: true
+      required:
+      - full_name
+      - last_payment
+      - member_id
+      - salary
+    PayrollRowList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayrollRow'
+      required:
+      - results
+    PeriodEnum:
+      enum:
+      - month
+      - day
+      - hour
+      type: string
+      description: |-
+        * `month` - Month
+        * `day` - Day
+        * `hour` - Hour
     PermissionInfo:
       type: object
       properties:
@@ -7399,6 +9134,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PermissionInfo'
+      required:
+      - results
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+    PersonList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
       required:
       - results
     Pick:
@@ -7687,6 +9442,120 @@ components:
       - branch_id
       - branch_name
       - label
+    Purchase:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        supplier_id:
+          type: string
+          format: uuid
+        supplier:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PurchaseStatusEnum'
+          readOnly: true
+        reference:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 300
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseLine'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - id
+      - lines
+      - received_at
+      - status
+      - supplier
+      - supplier_id
+      - total
+    PurchaseLine:
+      type: object
+      properties:
+        ingredient_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - ingredient_id
+      - name
+      - quantity
+      - unit
+      - unit_cost
+    PurchaseOptions:
+      type: object
+      properties:
+        suppliers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supplier'
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+      required:
+      - ingredients
+      - suppliers
+    PurchasePage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Purchase'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    PurchaseStatusEnum:
+      enum:
+      - ordered
+      - received
+      - cancelled
+      type: string
+      description: |-
+        * `ordered` - Ordered
+        * `received` - Received
+        * `cancelled` - Cancelled
     Reason:
       type: object
       properties:
@@ -7722,6 +9591,33 @@ components:
       - restaurant
       - tax_number
       - timezone
+    Recipe:
+      type: object
+      description: What one portion of a dish uses, and what each choice adds.
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecipeLine'
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionRecipe'
+      required:
+      - lines
+    RecipeLine:
+      type: object
+      properties:
+        ingredient_id:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+      required:
+      - ingredient_id
+      - quantity
     RecordPayment:
       type: object
       properties:
@@ -8152,6 +10048,69 @@ components:
             $ref: '#/components/schemas/Role'
       required:
       - results
+    Salary:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        period:
+          $ref: '#/components/schemas/PeriodEnum'
+        starts_on:
+          type: string
+          format: date
+      required:
+      - amount
+      - period
+      - starts_on
+    SalaryPayment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        member:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        paid_on:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 200
+      required:
+      - amount
+      - id
+      - member
+      - paid_on
+      - period_end
+      - period_start
+    SalaryPaymentPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalaryPayment'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
     ScopeEnum:
       enum:
       - all
@@ -8255,6 +10214,140 @@ components:
           items:
             $ref: '#/components/schemas/Session'
       required:
+      - results
+    Shift:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        member_id:
+          type: string
+          format: uuid
+        member:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        note:
+          type: string
+          maxLength: 200
+        clocked_in_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        clocked_out_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - clocked_in_at
+      - clocked_out_at
+      - ends_at
+      - id
+      - member
+      - member_id
+      - starts_at
+    ShiftList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Shift'
+      required:
+      - results
+    ShiftReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_day:
+          type: string
+          format: date
+          readOnly: true
+        opening_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        expected_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        counted_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        difference:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        figures:
+          $ref: '#/components/schemas/DayFigures'
+        submitted_by:
+          type: string
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - business_day
+      - counted_cash
+      - difference
+      - expected_cash
+      - figures
+      - id
+      - note
+      - opening_cash
+      - submitted_at
+      - submitted_by
+    ShiftReportInput:
+      type: object
+      properties:
+        opening_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+        counted_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        note:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - counted_cash
+    ShiftReportPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftReport'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
       - results
     SimulatedCharge:
       type: object
@@ -8392,6 +10485,188 @@ components:
             $ref: '#/components/schemas/Staff'
       required:
       - results
+    Stock:
+      type: object
+      properties:
+        ingredient_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        unit:
+          $ref: '#/components/schemas/UnitEnum'
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        low_stock_at:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+        is_low:
+          type: boolean
+      required:
+      - ingredient_id
+      - is_low
+      - low_stock_at
+      - name
+      - quantity
+      - unit
+    StockChange:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/StockChangeKindEnum'
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          description: What was counted, or what was lost
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - kind
+      - quantity
+    StockChangeKindEnum:
+      enum:
+      - count
+      - waste
+      type: string
+      description: |-
+        * `count` - count
+        * `waste` - waste
+    StockLimit:
+      type: object
+      properties:
+        low_stock_at:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+      required:
+      - low_stock_at
+    StockList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stock'
+      required:
+      - results
+    StockMovement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        ingredient:
+          type: string
+        unit:
+          type: string
+        change:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/StockMovementReasonEnum'
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        actor:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor
+      - balance
+      - change
+      - created_at
+      - id
+      - ingredient
+      - note
+      - reason
+      - unit
+    StockMovementPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockMovement'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    StockMovementReasonEnum:
+      enum:
+      - purchase
+      - sale
+      - waste
+      - count
+      type: string
+      description: |-
+        * `purchase` - Purchase
+        * `sale` - Sale
+        * `waste` - Waste
+        * `count` - Count
+    Supplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        contact_name:
+          type: string
+          maxLength: 150
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        note:
+          type: string
+          maxLength: 1000
+      required:
+      - id
+      - name
+    SupplierList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supplier'
+      required:
+      - results
     Suspend:
       type: object
       properties:
@@ -8423,6 +10698,60 @@ components:
       - label
       - table_id
       - url
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 150
+        note:
+          type: string
+          maxLength: 1000
+        assigned_to_id:
+          type: string
+          format: uuid
+          nullable: true
+        assigned_to:
+          type: string
+          nullable: true
+          readOnly: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        done_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        done_by:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - assigned_to
+      - done_at
+      - done_by
+      - id
+      - title
+    TaskPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
     TierEnum:
       enum:
       - manager
@@ -8512,6 +10841,20 @@ components:
       - ordered_by
       - quantity
       - unit_price
+    UnitEnum:
+      enum:
+      - g
+      - kg
+      - ml
+      - l
+      - piece
+      type: string
+      description: |-
+        * `g` - Gram
+        * `kg` - Kilogram
+        * `ml` - Millilitre
+        * `l` - Litre
+        * `piece` - Piece
     VisitKindEnum:
       enum:
       - dine_in

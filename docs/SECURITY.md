@@ -173,8 +173,14 @@ Known limits:
 Known limits:
 
 1. **Tax and invoice rules are not checked by the software.** Each restaurant sets its own rates. Whether the receipts meet Nepal's rules has to be confirmed by an accountant.
-2. **Recording cash or a card payment is trusted.** The software cannot see the till or the terminal. Shift reports (Phase 5) compare the cash.
+2. **Recording cash or a card payment is trusted.** The software cannot see the till or the terminal. Closing the day compares the counted cash with the books, and corrections are in the audit log.
 3. **No real payment provider has been connected**, so that part is proven only against the simulated one.
+
+### Staff and pay
+
+- Nobody can set or pay their own salary, except that owners are not on the payroll at all.
+- The audit log says that someone's pay was changed, but not the amount, because more people can read the log than the payroll.
+- Everyone who works at a branch can see the names of their colleagues there, and nothing more about them.
 
 ### Every endpoint
 

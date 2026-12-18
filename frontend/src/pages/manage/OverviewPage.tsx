@@ -26,6 +26,7 @@ import {
 import { formatDate, formatMoney } from '../../lib/format'
 import { useBranch, useRestaurant } from '../../lib/restaurant'
 import { useLiveBranch, useSessions } from '../../lib/service'
+import { MyDay } from './TeamPages'
 
 function greeting() {
   const hour = new Date().getHours()
@@ -71,6 +72,7 @@ function BranchOverview({ id, name }: { id: string; name: string }) {
           </ButtonLink>
         ))}
       />
+      <MyDay />
       {seesOrders ? (
         <Today />
       ) : (

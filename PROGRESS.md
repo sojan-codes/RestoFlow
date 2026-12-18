@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-**Current phase:** Phases 1 to 4 are complete. Phase 5 (stock, staff and expenses) is next.
+**Current phase:** Phases 1 to 5 are complete. Phase 6 (customers and communication) is next.
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
@@ -117,15 +117,24 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - 640 backend and 33 frontend tests, and the payment path in Chrome.
 - One full test run stopped making progress while other programs were busy. It did not happen again, and the cause is not known. Tests now report where they hang after two minutes.
 
+### Phase 5: stock, staff and expenses
+
+- Ingredients, recipes for dishes and for choices, and stock per branch. When the kitchen starts on a dish, its ingredients come off the shelf.
+- Counts, losses, purchases and suppliers. Every change of stock keeps its reason and cannot be rewritten.
+- Notices in the navigation, for low stock and new tasks. Only people with the right permission get them.
+- Shift plan, clocking in and out, tasks, expenses, and pay with its history.
+- Closing the day: cash in the till against the books. Simulated payments are in none of the sums.
+- 666 backend and 33 frontend tests, and all of it walked through in Chrome.
+
 ## Not built yet
 
-No stock, shifts, reservations, reviews, chat, floor plans or reports yet. Redis has not been tried: development runs in one process.
+No reservations, reviews, chat, floor plans or reports yet. Redis has not been tried: development runs in one process.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task
 
-Phase 5: ingredients, recipes, stock, suppliers, shifts, tasks, shift reports, salaries and expenses. See `docs/ROADMAP.md`.
+Phase 6: reservations, reviews, complaints, loyalty, chatbot, live chat, team chat, support tickets and support access. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -162,6 +171,7 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D29: Pickup needs an account, ordering at a table does not.
 - D30: Splitting by dish makes several bills; splitting by amount makes several payments.
 - D31: Simulated payments are a provider like any other, but never count as money.
+- D32: Stock goes down when cooking starts, and may go below zero.
 
 Made by the project owner on 2026-12-18:
 

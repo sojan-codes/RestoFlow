@@ -2,6 +2,7 @@
 
 import random
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -22,6 +23,8 @@ from apps.billing.models import (
 )
 from apps.billing.services import charges
 from apps.discovery.services import refresh
+from apps.inventory import services as stock
+from apps.inventory.models import Ingredient, Purchase, RecipeLine, Supplier
 from apps.menu.models import MenuCategory, MenuItem, Option, OptionGroup
 from apps.menu.services import offers
 from apps.orders.models import Order, OrderCounter, OrderItem, OrderItemOption, TableSession
@@ -29,8 +32,19 @@ from apps.platform_admin.models import PlatformStaff
 from apps.tables.models import DiningTable, Floor, TableQr
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import DAYS, Branch, Restaurant, RestaurantProfile
+from apps.workforce.models import Expense, Salary, Shift, Task
 
-from .demo_data import CHOICES, PEOPLE, RESTAURANTS
+from .demo_data import (
+    CHOICES,
+    EXPENSES,
+    INGREDIENTS,
+    PEOPLE,
+    RECIPES,
+    RESTAURANTS,
+    SALARIES,
+    SUPPLIERS,
+    TASKS,
+)
 from .images import store_image
 
 PICTURES = Path(__file__).parent / "demo_images"
@@ -63,6 +77,8 @@ def fill(people):
                     create_tables(restaurant, branch)
             if index == 0:
                 create_team(restaurant, branches[0], people)
+                create_stock(restaurant, branches[0], people)
+                create_plan(restaurant, branches[0], people)
             for branch in branches:
                 if not Order.objects.filter(branch=branch).exists():
                     create_history(branch, busy=12 - index)
@@ -327,3 +343,88 @@ def create_payments(branch):
             bills if model is Bill else payments, ["created_at"], batch_size=500
         )
     BillCounter.objects.update_or_create(**owner, defaults={"last_number": len(bills)})
+
+
+def member_of(people, name):
+    return Membership.objects.get(user=people[name], status=Membership.Status.ACTIVE)
+
+
+def create_stock(restaurant, branch, people):
+    if Ingredient.objects.exists():
+        return
+    owner, actor = member_of(people, "Owner"), people["Owner"]
+    rows = {}
+    for name, unit, amount, limit, _ in INGREDIENTS:
+        rows[name] = Ingredient.objects.create(restaurant=restaurant, name=name, unit=unit)
+        stock.count(branch, rows[name].id, Decimal(amount), note="First count", actor=actor)
+        level = stock.lock_level(branch, rows[name].id)
+        level.low_stock_at = limit
+        level.save()
+    items = {item.name: item for item in MenuItem.objects.filter(is_archived=False)}
+    RecipeLine.objects.bulk_create(
+        RecipeLine(
+            restaurant=restaurant,
+            item=items[dish],
+            ingredient=rows[name],
+            quantity=Decimal(str(amount)),
+        )
+        for dish, uses in RECIPES.items()
+        if dish in items
+        for name, amount in uses.items()
+    )
+    prices = {name: Decimal(price) for name, _, _, _, price in INGREDIENTS}
+    suppliers = [
+        Supplier.objects.create(restaurant=restaurant, name=name, note=note, phone=phone)
+        for name, note, phone in SUPPLIERS
+    ]
+    for supplier, wanted, arrived in (
+        (suppliers[0], {"Rice": 25, "Lentils": 10}, True),
+        (suppliers[1], {"Mutton": 8, "Chicken": 12}, False),
+    ):
+        purchase = stock.save_purchase(
+            Purchase(restaurant=restaurant, branch=branch, supplier=supplier, created_by=owner),
+            [
+                {"ingredient": rows[n], "quantity": Decimal(q), "unit_cost": prices[n]}
+                for n, q in wanted.items()
+            ],
+        )
+        if arrived:
+            stock.receive(purchase, actor)
+
+
+def create_plan(restaurant, branch, people):
+    if Shift.objects.exists():
+        return
+    here = {"restaurant": restaurant, "branch": branch}
+    today, zone = branch.business_day(), ZoneInfo(branch.timezone)
+    for ahead in range(7):
+        day = today + timedelta(days=ahead)
+        for name, start, end in (("Chef", 10, 19), ("Waiter", 12, 21), ("Cashier", 13, 22)):
+            Shift.objects.create(
+                **here,
+                member=member_of(people, name),
+                starts_at=datetime(day.year, day.month, day.day, start, tzinfo=zone),
+                ends_at=datetime(day.year, day.month, day.day, end, tzinfo=zone),
+            )
+    for title, name in TASKS:
+        Task.objects.create(
+            **here, title=title, assigned_to=member_of(people, name) if name else None
+        )
+    for category, amount, ago, note, from_till in EXPENSES:
+        Expense.objects.create(
+            **here,
+            category=category,
+            amount=amount,
+            spent_on=today - timedelta(days=ago),
+            note=note,
+            from_till=from_till,
+            recorded_by=member_of(people, "Owner"),
+        )
+    for name, amount in SALARIES.items():
+        Salary.objects.create(
+            restaurant=restaurant,
+            member=member_of(people, name),
+            amount=amount,
+            period="month",
+            starts_on=today - timedelta(days=200),
+        )

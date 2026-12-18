@@ -118,7 +118,10 @@ class StaffConsumer(LiveConsumer):
                 for topic, needed in TOPICS.items()
                 if access.has(needed, branch.id)
             }
-        return groups | {live.restaurant_group(UUID(str(kwargs["restaurant_id"])))}
+        return groups | {
+            live.restaurant_group(UUID(str(kwargs["restaurant_id"]))),
+            live.member_group(access.membership.id),
+        }
 
 
 class GuestConsumer(LiveConsumer):

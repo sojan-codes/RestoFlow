@@ -10,6 +10,7 @@ from apps.applications.models import RestaurantApplication
 from apps.core.models import RateLimit
 from apps.discovery.tasks import refresh_listing
 from apps.exports.services import delete_forgotten_files
+from apps.notifications.models import Notification
 from apps.orders.models import IdempotencyKey, TableSession
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Restaurant
@@ -30,6 +31,9 @@ class Command(BaseCommand):
         for restaurant_id in Restaurant.objects.values_list("id", flat=True):
             with tenant_context(restaurant_id):
                 IdempotencyKey.objects.filter(created_at__lte=yesterday).delete()
+                Notification.objects.filter(
+                    created_at__lte=timezone.now() - timedelta(days=60)
+                ).delete()
                 # Pickups that were begun but never ordered.
                 TableSession.objects.filter(
                     kind="pickup", closed_at=None, orders=None, opened_at__lte=yesterday

@@ -138,8 +138,14 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `{b}/payments/{id}/refund/` **(exists)** | Record money given back | 4 |
 | `{r}/billing-settings/` **(exists)** | Tax, service charge, receipts. Owner only. | 4 |
 | `{r}/discounts/`, `{r}/coupons/`, `{b}/discounts/` **(exist)** | Manage promotions; which ones staff may use | 4 |
-| `{b}/stock/`, `{r}/ingredients/`, `{r}/suppliers/`, `{b}/purchases/` | Stock | 5 |
-| `{b}/shifts/`, `{b}/tasks/`, `{b}/shift-reports/`, `{r}/salaries/`, `{b}/expenses/` | Staff and finance | 5 |
+| `{r}/ingredients/`, `{r}/suppliers/`, `{r}/recipes/{item}/` **(exist)** | Shared by every branch | 5 |
+| `{b}/stock/`, with `movements/`, `{ingredient}/change/`, `{ingredient}/limit/` **(exist)** | What is on the shelf, counts and losses, warnings | 5 |
+| `{b}/purchases/`, with `options/`, `{id}/receive/`, `{id}/cancel/` **(exist)** | Purchases. Receiving puts the goods into stock. | 5 |
+| `{b}/shifts/`, `{b}/tasks/`, `{b}/expenses/` **(exist)** | Plan shifts (`first` and `last` choose the days), tasks, expenses | 5 |
+| `{b}/my-day/`, with `shifts/{id}/clock/`, `tasks/{id}/done/` **(exist)** | One's own shifts and tasks | 5 |
+| `{b}/shift-reports/`, `{b}/shift-reports/{day}/` **(exist)** | Close a business day. `today` works as a day. | 5 |
+| `{r}/payroll/`, with `{member}/salary/`, `{member}/payments/` **(exist)** | Pay | 5 |
+| `{b}/colleagues/`, `{r}/notifications/` **(exist)** | Names of those who work here; one's own notices | 5 |
 | `{b}/reservations/`, `{b}/complaints/`, `{b}/reviews/`, `{r}/loyalty/` | Customers | 6 |
 | `{b}/conversations/`, `{r}/chatbot-rules/`, `{r}/team-chat/`, `{r}/support-tickets/` | Communication | 6 |
 | `{b}/floors/`, `{b}/floors/{id}/layouts/`, `{r}/site/` | Floor plans and website | 7 |

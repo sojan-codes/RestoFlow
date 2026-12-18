@@ -431,10 +431,21 @@ def _move_items(order, before, after, event, actor, item=None):
     rows = order.items.filter(status__in=before)
     if item:
         rows = rows.filter(id=item.id)
+    _use_stock(order, rows, actor)
     if not rows.update(status=after):
         raise Conflict("This is not possible any more.", code="wrong_status")
     update_status(order)
     _save(order, event, actor, **({"item": str(item.id)} if item else {}))
+
+
+def _use_stock(order, rows, actor):
+    """From the moment the kitchen starts on a dish, its ingredients are gone."""
+    # Stock builds on orders, so this one step back is looked up only when needed.
+    from apps.inventory.services import use_for
+
+    begun = list(rows.filter(status=Item.WAITING).prefetch_related("options"))
+    if begun:
+        use_for(order.branch, begun, actor)
 
 
 def start(order, actor):

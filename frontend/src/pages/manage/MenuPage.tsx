@@ -7,6 +7,7 @@ import { Button, Dialog, Empty, ErrorNotice, Loading, PageHeader } from '../../c
 import { useAction } from '../../lib/action'
 import { formatMoney } from '../../lib/format'
 import { useRestaurant } from '../../lib/restaurant'
+import { RecipeDialog } from './StockPages'
 
 type Category = Schemas['MenuCategory']
 type Item = Schemas['MenuItem']
@@ -192,6 +193,7 @@ function ItemDialog(props: {
   const path = `${api}/menu/items/`
   const [groups, setGroups] = useState<Group[]>(item?.option_groups ?? [])
   const [file, setFile] = useState<File | null>(null)
+  const [recipe, setRecipe] = useState(false)
   const options = { refresh: [['menu', id]], onSuccess: onClose }
   const save = useAction(
     async (values: Record<string, string>) => {
@@ -288,9 +290,12 @@ function ItemDialog(props: {
           <p className="text-sm text-bad">{errors.option_groups.join(' ')}</p>
         )}
         <div className="flex justify-between gap-3">
-          <Button type="submit" variant="primary" busy={save.isPending}>
-            Save dish
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            <Button type="submit" variant="primary" busy={save.isPending}>
+              Save dish
+            </Button>
+            {item && <Button onClick={() => setRecipe(true)}>Recipe</Button>}
+          </span>
           {item && (
             <Button variant="danger" busy={act.isPending} onClick={() => act.mutate('remove')}>
               Remove from the menu
@@ -298,6 +303,9 @@ function ItemDialog(props: {
           )}
         </div>
       </Form>
+      {recipe && item && (
+        <RecipeDialog itemId={item.id} name={item.name} onClose={() => setRecipe(false)} />
+      )}
     </Dialog>
   )
 }

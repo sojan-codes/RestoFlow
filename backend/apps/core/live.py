@@ -28,6 +28,10 @@ def restaurant_group(restaurant_id):
     return f"restaurant.{restaurant_id}"
 
 
+def member_group(membership_id):
+    return f"member.{membership_id}"
+
+
 def _send(groups, message):
     layer = get_channel_layer()
     for group in groups:

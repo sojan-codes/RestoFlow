@@ -53,6 +53,8 @@ class Action(StrEnum):
     BILL_VOIDED = "bill.voided"
     PAYMENT_REFUNDED = "payment.refunded"
     VISIT_UNPAID = "visit.left_unpaid"
+    SALARY_SET = "salary.set"
+    SALARY_PAID = "salary.paid"
     # Ordinary records, such as dishes, tables and suppliers. The target says which kind.
     RECORD_ADDED = "record.added"
     RECORD_CHANGED = "record.changed"

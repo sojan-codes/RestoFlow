@@ -17,6 +17,7 @@ export function Shell({
   caption,
   groups,
   tools,
+  bell,
   children,
 }: {
   me: Me
@@ -24,6 +25,7 @@ export function Shell({
   caption: string
   groups: NavGroup[]
   tools?: ReactNode
+  bell?: ReactNode
   children: ReactNode
 }) {
   const { pathname } = useLocation()
@@ -45,16 +47,23 @@ export function Shell({
           <Link to="/home" aria-label="My workplaces">
             <Logo light />
           </Link>
-          <button
-            type="button"
-            className="grid size-11 place-items-center rounded-md hover:bg-white/10 lg:hidden"
-            aria-label="Menu"
-            aria-expanded={open}
-            aria-controls="menu"
-            onClick={() => setOpenAt(open ? null : pathname)}
-          >
-            {open ? <X className="size-6" aria-hidden /> : <Menu className="size-6" aria-hidden />}
-          </button>
+          <span className="flex items-center">
+            {bell}
+            <button
+              type="button"
+              className="grid size-11 place-items-center rounded-md hover:bg-white/10 lg:hidden"
+              aria-label="Menu"
+              aria-expanded={open}
+              aria-controls="menu"
+              onClick={() => setOpenAt(open ? null : pathname)}
+            >
+              {open ? (
+                <X className="size-6" aria-hidden />
+              ) : (
+                <Menu className="size-6" aria-hidden />
+              )}
+            </button>
+          </span>
         </div>
         <div
           id="menu"

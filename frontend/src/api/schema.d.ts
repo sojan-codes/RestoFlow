@@ -1133,6 +1133,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/colleagues/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Names of those who work here, for planning and for the team chat. Nothing more. */
+        get: operations["colleagues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/discounts/": {
         parameters: {
             query?: never;
@@ -1144,6 +1161,58 @@ export interface paths {
         get: operations["branch_discounts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/expenses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["expense_list"];
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["expense_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/expenses/{record_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        put: operations["expense_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/expenses/{record_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["expense_remove"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1355,6 +1424,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/my-day/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One's own shifts from today on, and the tasks one can do. */
+        get: operations["my_day"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/my-day/shifts/{shift_id}/clock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Start or end one's own shift. The same button does both. */
+        post: operations["clock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/my-day/tasks/{task_id}/done/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description One's own shifts from today on, and the tasks one can do. */
+        post: operations["task_done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/order-items/{item_id}/": {
         parameters: {
             query?: never;
@@ -1491,6 +1611,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/purchases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["purchase_list"];
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["purchase_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/purchases/{purchase_id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["purchase_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/purchases/{purchase_id}/receive/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["purchase_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/purchases/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What a purchase can name, for people who may not manage suppliers or ingredients. */
+        get: operations["purchase_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/": {
         parameters: {
             query?: never;
@@ -1612,6 +1801,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shift-reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["shift_report_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shift-reports/{day}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One business day: its figures now, and the report if it was closed. */
+        get: operations["shift_report"];
+        /** @description One business day: its figures now, and the report if it was closed. */
+        put: operations["shift_report_submit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shifts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["shift_list"];
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["shift_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shifts/{record_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        put: operations["shift_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/shifts/{record_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["shift_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/stock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["stock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/stock/{ingredient_id}/change/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Note a count or a loss. */
+        post: operations["stock_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/stock/{ingredient_id}/limit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description From which amount on someone should be told. */
+        post: operations["stock_limit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/stock/movements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["stock_movements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tables/": {
         parameters: {
             query?: never;
@@ -1693,6 +2037,58 @@ export interface paths {
         put?: never;
         /** @description The address behind a table's QR code. Posting replaces it, for example after misuse. */
         post: operations["table_qr_replace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["task_list"];
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["task_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tasks/{record_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        put: operations["task_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tasks/{record_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["task_remove"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1900,6 +2296,58 @@ export interface paths {
         get: operations["export_download"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/ingredients/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["ingredient_list"];
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["ingredient_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/ingredients/{record_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["ingredient_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/ingredients/{record_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["ingredient_remove"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2215,6 +2663,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/notifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The newest notices for the signed-in member. Posting marks them all as read. */
+        get: operations["notifications"];
+        put?: never;
+        /** @description The newest notices for the signed-in member. Posting marks them all as read. */
+        post: operations["notifications_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/owners/": {
         parameters: {
             query?: never;
@@ -2300,6 +2766,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/payroll/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What everyone earns. Owners have no salary here: their share is the profit. */
+        get: operations["payroll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/payroll/{member_id}/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["salary_payments"];
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["salary_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/payroll/{member_id}/salary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["salary_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/permissions/": {
         parameters: {
             query?: never;
@@ -2310,6 +2828,24 @@ export interface paths {
         /** @description Every permission a role can contain, grouped by module. */
         get: operations["permission_list"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/recipes/{item_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["recipe"];
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["recipe_change"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2415,6 +2951,58 @@ export interface paths {
         put?: never;
         /** @description The cover picture or the logo. Sending no picture removes it. */
         post: operations["restaurant_logo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/suppliers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["supplier_list"];
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["supplier_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/suppliers/{record_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["supplier_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/suppliers/{record_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["supplier_remove"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2738,6 +3326,18 @@ export interface components {
             added_by: string;
             readonly is_mine: boolean;
         };
+        /**
+         * @description * `rent` - Rent
+         *     * `utilities` - Utilities
+         *     * `supplies` - Supplies
+         *     * `repairs` - Repairs
+         *     * `marketing` - Marketing
+         *     * `transport` - Transport
+         *     * `fees` - Fees
+         *     * `other` - Other
+         * @enum {string}
+         */
+        CategoryEnum: "rent" | "utilities" | "supplies" | "repairs" | "marketing" | "transport" | "fees" | "other";
         Cleaning: {
             cleaning_status: components["schemas"]["CleaningStatusEnum"];
         };
@@ -2821,6 +3421,42 @@ export interface components {
             platform: components["schemas"]["OwnPlatformAccess"] | null;
             restaurants: components["schemas"]["OwnRestaurant"][];
         };
+        DayFigures: {
+            orders: number;
+            cancelled_orders: number;
+            bills: number;
+            open_bills: number;
+            /** Format: decimal */
+            discounts: string;
+            /** Format: decimal */
+            tax: string;
+            /** Format: decimal */
+            cash: string;
+            /** Format: decimal */
+            card: string;
+            /** Format: decimal */
+            online: string;
+            /** Format: decimal */
+            refunds: string;
+            /** Format: decimal */
+            cash_refunds: string;
+            /** Format: decimal */
+            expenses: string;
+            /** Format: decimal */
+            till_expenses: string;
+            /**
+             * Format: decimal
+             * @description Pretend payments. In no other sum.
+             */
+            simulated: string;
+        };
+        DayReport: {
+            /** Format: date */
+            business_day: string;
+            /** @description As they are now */
+            figures: components["schemas"]["DayFigures"];
+            report: components["schemas"]["ShiftReport"] | null;
+        };
         DiningTable: {
             /** Format: uuid */
             readonly id: string;
@@ -2872,6 +3508,22 @@ export interface components {
             fields?: {
                 [key: string]: string[];
             };
+        };
+        Expense: {
+            /** Format: uuid */
+            readonly id: string;
+            category: components["schemas"]["CategoryEnum"];
+            /** Format: decimal */
+            amount: string;
+            /** Format: date */
+            spent_on: string;
+            note?: string;
+            from_till?: boolean;
+        };
+        ExpensePage: {
+            results: components["schemas"]["Expense"][];
+            /** Format: uuid */
+            next_cursor: string | null;
         };
         /** @description Never includes the file's name or key. */
         Export: {
@@ -2955,6 +3607,15 @@ export interface components {
         ImageUpload: {
             /** Format: uri */
             image: string;
+        };
+        Ingredient: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            unit: components["schemas"]["UnitEnum"];
+        };
+        IngredientList: {
+            results: components["schemas"]["Ingredient"][];
         };
         Invite: {
             /** Format: email */
@@ -3099,6 +3760,10 @@ export interface components {
          * @enum {string}
          */
         MethodsEnum: "business_registration" | "government_id" | "known_phone_number" | "in_person" | "video_call";
+        MyDay: {
+            shifts: components["schemas"]["Shift"][];
+            tasks: components["schemas"]["Task"][];
+        };
         NamedBranch: {
             /** Format: uuid */
             readonly id: string;
@@ -3115,6 +3780,22 @@ export interface components {
             email: string;
             /** @description The restaurant's name, typed by the person as confirmation */
             confirm_name: string;
+        };
+        Notification: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly type: string;
+            data: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly read_at: string | null;
+        };
+        NotificationList: {
+            results: components["schemas"]["Notification"][];
+            unread: number;
         };
         /** @description A dish as a branch sells it. */
         Offer: {
@@ -3149,6 +3830,12 @@ export interface components {
             /** @default 1 */
             max_choices: number;
             options: components["schemas"]["Option"][];
+        };
+        OptionRecipe: {
+            /** Format: uuid */
+            option_id: string;
+            readonly name: string;
+            lines: components["schemas"]["RecipeLine"][];
         };
         Order: {
             /** Format: uuid */
@@ -3396,6 +4083,23 @@ export interface components {
          * @enum {string}
          */
         PaymentStatusEnum: "created" | "pending" | "verified" | "failed" | "expired" | "cancelled";
+        PayrollRow: {
+            /** Format: uuid */
+            member_id: string;
+            full_name: string;
+            salary: components["schemas"]["Salary"] | null;
+            last_payment: components["schemas"]["SalaryPayment"] | null;
+        };
+        PayrollRowList: {
+            results: components["schemas"]["PayrollRow"][];
+        };
+        /**
+         * @description * `month` - Month
+         *     * `day` - Day
+         *     * `hour` - Hour
+         * @enum {string}
+         */
+        PeriodEnum: "month" | "day" | "hour";
         PermissionInfo: {
             name: string;
             module: string;
@@ -3404,6 +4108,14 @@ export interface components {
         };
         PermissionList: {
             results: components["schemas"]["PermissionInfo"][];
+        };
+        Person: {
+            /** Format: uuid */
+            id: string;
+            full_name: string;
+        };
+        PersonList: {
+            results: components["schemas"]["Person"][];
         };
         Pick: {
             /** Format: uuid */
@@ -3513,6 +4225,49 @@ export interface components {
             branch_id: string;
             branch_name: string;
         };
+        Purchase: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            supplier_id: string;
+            readonly supplier: string;
+            readonly status: components["schemas"]["PurchaseStatusEnum"];
+            reference?: string;
+            note?: string;
+            /** Format: decimal */
+            readonly total: string;
+            lines: components["schemas"]["PurchaseLine"][];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly received_at: string | null;
+        };
+        PurchaseLine: {
+            /** Format: uuid */
+            ingredient_id: string;
+            readonly name: string;
+            readonly unit: string;
+            /** Format: decimal */
+            quantity: string;
+            /** Format: decimal */
+            unit_cost: string;
+        };
+        PurchaseOptions: {
+            suppliers: components["schemas"]["Supplier"][];
+            ingredients: components["schemas"]["Ingredient"][];
+        };
+        PurchasePage: {
+            results: components["schemas"]["Purchase"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        /**
+         * @description * `ordered` - Ordered
+         *     * `received` - Received
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        PurchaseStatusEnum: "ordered" | "received" | "cancelled";
         Reason: {
             /** @default  */
             reason: string;
@@ -3526,6 +4281,17 @@ export interface components {
             timezone: string;
             footer: string;
             bill: components["schemas"]["Bill"];
+        };
+        /** @description What one portion of a dish uses, and what each choice adds. */
+        Recipe: {
+            lines: components["schemas"]["RecipeLine"][];
+            options?: components["schemas"]["OptionRecipe"][];
+        };
+        RecipeLine: {
+            /** Format: uuid */
+            ingredient_id: string;
+            /** Format: decimal */
+            quantity: string;
         };
         RecordPayment: {
             method: components["schemas"]["RecordedMethodEnum"];
@@ -3697,6 +4463,32 @@ export interface components {
         RoleList: {
             results: components["schemas"]["Role"][];
         };
+        Salary: {
+            /** Format: decimal */
+            amount: string;
+            period: components["schemas"]["PeriodEnum"];
+            /** Format: date */
+            starts_on: string;
+        };
+        SalaryPayment: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly member: string;
+            /** Format: decimal */
+            amount: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: date */
+            paid_on: string;
+            note?: string;
+        };
+        SalaryPaymentPage: {
+            results: components["schemas"]["SalaryPayment"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
         /**
          * @description * `all` - all
          *     * `mine` - mine
@@ -3738,6 +4530,60 @@ export interface components {
         };
         SessionList: {
             results: components["schemas"]["Session"][];
+        };
+        Shift: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            member_id: string;
+            readonly member: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            note?: string;
+            /** Format: date-time */
+            readonly clocked_in_at: string | null;
+            /** Format: date-time */
+            readonly clocked_out_at: string | null;
+        };
+        ShiftList: {
+            results: components["schemas"]["Shift"][];
+        };
+        ShiftReport: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date */
+            readonly business_day: string;
+            /** Format: decimal */
+            readonly opening_cash: string;
+            /** Format: decimal */
+            readonly expected_cash: string;
+            /** Format: decimal */
+            readonly counted_cash: string;
+            /** Format: decimal */
+            readonly difference: string;
+            readonly note: string;
+            figures: components["schemas"]["DayFigures"];
+            submitted_by: string;
+            /** Format: date-time */
+            readonly submitted_at: string;
+        };
+        ShiftReportInput: {
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            opening_cash: string;
+            /** Format: decimal */
+            counted_cash: string;
+            /** @default  */
+            note: string;
+        };
+        ShiftReportPage: {
+            results: components["schemas"]["ShiftReport"][];
+            /** Format: uuid */
+            next_cursor: string | null;
         };
         SimulatedCharge: {
             readonly payee: string;
@@ -3792,6 +4638,80 @@ export interface components {
         StaffList: {
             results: components["schemas"]["Staff"][];
         };
+        Stock: {
+            /** Format: uuid */
+            ingredient_id: string;
+            name: string;
+            unit: components["schemas"]["UnitEnum"];
+            /** Format: decimal */
+            quantity: string;
+            /** Format: decimal */
+            low_stock_at: string | null;
+            is_low: boolean;
+        };
+        StockChange: {
+            kind: components["schemas"]["StockChangeKindEnum"];
+            /**
+             * Format: decimal
+             * @description What was counted, or what was lost
+             */
+            quantity: string;
+            /** @default  */
+            note: string;
+        };
+        /**
+         * @description * `count` - count
+         *     * `waste` - waste
+         * @enum {string}
+         */
+        StockChangeKindEnum: "count" | "waste";
+        StockLimit: {
+            /** Format: decimal */
+            low_stock_at: string | null;
+        };
+        StockList: {
+            results: components["schemas"]["Stock"][];
+        };
+        StockMovement: {
+            /** Format: uuid */
+            readonly id: string;
+            ingredient: string;
+            unit: string;
+            /** Format: decimal */
+            readonly change: string;
+            /** Format: decimal */
+            readonly balance: string;
+            readonly reason: components["schemas"]["StockMovementReasonEnum"];
+            readonly note: string;
+            readonly actor: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        StockMovementPage: {
+            results: components["schemas"]["StockMovement"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        /**
+         * @description * `purchase` - Purchase
+         *     * `sale` - Sale
+         *     * `waste` - Waste
+         *     * `count` - Count
+         * @enum {string}
+         */
+        StockMovementReasonEnum: "purchase" | "sale" | "waste" | "count";
+        Supplier: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            contact_name?: string;
+            phone?: string;
+            email?: string;
+            note?: string;
+        };
+        SupplierList: {
+            results: components["schemas"]["Supplier"][];
+        };
         Suspend: {
             reason: string;
         };
@@ -3804,6 +4724,25 @@ export interface components {
             table_id: string;
             label: string;
             readonly url: string;
+        };
+        Task: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            note?: string;
+            /** Format: uuid */
+            assigned_to_id?: string | null;
+            readonly assigned_to: string | null;
+            /** Format: date-time */
+            due_at?: string | null;
+            /** Format: date-time */
+            readonly done_at: string | null;
+            readonly done_by: string | null;
+        };
+        TaskPage: {
+            results: components["schemas"]["Task"][];
+            /** Format: uuid */
+            next_cursor: string | null;
         };
         /**
          * @description * `manager` - Manager
@@ -3844,6 +4783,15 @@ export interface components {
             unit_price: string;
             quantity: number;
         };
+        /**
+         * @description * `g` - Gram
+         *     * `kg` - Kilogram
+         *     * `ml` - Millilitre
+         *     * `l` - Litre
+         *     * `piece` - Piece
+         * @enum {string}
+         */
+        UnitEnum: "g" | "kg" | "ml" | "l" | "piece";
         /**
          * @description * `dine_in` - Dine In
          *     * `pickup` - Pickup
@@ -5659,6 +6607,28 @@ export interface operations {
             };
         };
     };
+    colleagues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonList"];
+                };
+            };
+        };
+    };
     branch_discounts: {
         parameters: {
             query?: never;
@@ -5678,6 +6648,106 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DiscountList"];
                 };
+            };
+        };
+    };
+    expense_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpensePage"];
+                };
+            };
+        };
+    };
+    expense_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Expense"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
+    expense_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Expense"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
+    expense_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5991,6 +7061,74 @@ export interface operations {
             };
         };
     };
+    my_day: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDay"];
+                };
+            };
+        };
+    };
+    clock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDay"];
+                };
+            };
+        };
+    };
+    task_done: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDay"];
+                };
+            };
+        };
+    };
     order_item_change: {
         parameters: {
             query?: never;
@@ -6198,6 +7336,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Bill"];
+                };
+            };
+        };
+    };
+    purchase_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasePage"];
+                };
+            };
+        };
+    };
+    purchase_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Purchase"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+        };
+    };
+    purchase_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                purchase_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+        };
+    };
+    purchase_receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                purchase_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+        };
+    };
+    purchase_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOptions"];
                 };
             };
         };
@@ -6433,6 +7690,280 @@ export interface operations {
             };
         };
     };
+    shift_report_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftReportPage"];
+                };
+            };
+        };
+    };
+    shift_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                day: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayReport"];
+                };
+            };
+        };
+    };
+    shift_report_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                day: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftReportInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayReport"];
+                };
+            };
+        };
+    };
+    shift_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftList"];
+                };
+            };
+        };
+    };
+    shift_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Shift"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+        };
+    };
+    shift_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Shift"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+        };
+    };
+    shift_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    stock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockList"];
+                };
+            };
+        };
+    };
+    stock_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                ingredient_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockList"];
+                };
+            };
+        };
+    };
+    stock_limit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                ingredient_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLimit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockList"];
+                };
+            };
+        };
+    };
+    stock_movements: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                ingredient_id?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementPage"];
+                };
+            };
+        };
+    };
     table_list: {
         parameters: {
             query?: never;
@@ -6600,6 +8131,106 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TableQr"];
                 };
+            };
+        };
+    };
+    task_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskPage"];
+                };
+            };
+        };
+    };
+    task_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Task"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    task_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Task"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    task_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6938,6 +8569,99 @@ export interface operations {
                 content: {
                     "application/zip": string;
                 };
+            };
+        };
+    };
+    ingredient_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientList"];
+                };
+            };
+        };
+    };
+    ingredient_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ingredient"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingredient"];
+                };
+            };
+        };
+    };
+    ingredient_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ingredient"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingredient"];
+                };
+            };
+        };
+    };
+    ingredient_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7433,6 +9157,47 @@ export interface operations {
             };
         };
     };
+    notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+        };
+    };
+    notifications_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     owner_list: {
         parameters: {
             query?: never;
@@ -7551,6 +9316,104 @@ export interface operations {
             };
         };
     };
+    payroll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRowList"];
+                };
+            };
+        };
+    };
+    salary_payments: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryPaymentPage"];
+                };
+            };
+        };
+    };
+    salary_pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalaryPayment"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryPayment"];
+                };
+            };
+        };
+    };
+    salary_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Salary"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Salary"];
+                };
+            };
+        };
+    };
     permission_list: {
         parameters: {
             query?: never;
@@ -7568,6 +9431,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionList"];
+                };
+            };
+        };
+    };
+    recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+        };
+    };
+    recipe_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Recipe"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
                 };
             };
         };
@@ -7749,6 +9660,99 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["ImageUpload"];
             };
         };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    supplier_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierList"];
+                };
+            };
+        };
+    };
+    supplier_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Supplier"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+        };
+    };
+    supplier_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Supplier"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+        };
+    };
+    supplier_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No response body */
             204: {

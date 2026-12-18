@@ -2,7 +2,7 @@
 
 A marketplace where people find restaurants and order food, and a multi-tenant, web-based platform for running those restaurants. Many restaurants share one installation with their data kept apart, and anyone will be able to run their own copy.
 
-The project is at an early stage. It has sign-in, platform staff, restaurant applications, branches, staff roles and permissions, ownership, data export, an audit log, menus, tables with QR codes and public pages, with each restaurant's data kept apart. Guests order from their table or for pickup, and the kitchen and waiters follow along live. Bills can be split, paid in cash or by card, and paid online with a clearly labelled simulated provider. See [PROGRESS.md](PROGRESS.md).
+The project is at an early stage. It has sign-in, platform staff, restaurant applications, branches, staff roles and permissions, ownership, data export, an audit log, menus, tables with QR codes and public pages, with each restaurant's data kept apart. Guests order from their table or for pickup, and the kitchen and waiters follow along live. Bills can be split, paid in cash or by card, and paid online with a clearly labelled simulated provider. Stock, purchases, shifts, tasks, expenses, pay and daily closing are covered too. See [PROGRESS.md](PROGRESS.md).
 
 ## Documents
 
@@ -115,7 +115,7 @@ npm run gen:api
 backend/config/      settings, URLs, ASGI entry point
 backend/apps/        one Django app per area (core, accounts, audit, tenancy, access,
                      platform_admin, applications, exports, menu, tables, orders,
-                     discovery, billing)
+                     discovery, billing, inventory, workforce, notifications)
 backend/tests/       tests, including the tenant isolation attacks
 frontend/src/api/    API client and generated types
 frontend/src/pages/  one component per route: account, manage (restaurants), platform

@@ -48,6 +48,10 @@ export function useLiveBranch(onEvent?: (event: LiveEvent) => void) {
       if (event.type === 'access.updated' || event.type === 'closed') {
         void client.invalidateQueries({ queryKey: ['access'] })
       }
+      if (event.type === 'notification.new') {
+        void client.invalidateQueries({ queryKey: ['notifications'] })
+        return
+      }
       void client.invalidateQueries({ queryKey: live(branch.id) })
       if (event.type.startsWith('session') || event.type.startsWith('table')) {
         void client.invalidateQueries({ queryKey: ['tables', branch.id] })

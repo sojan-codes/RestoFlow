@@ -43,11 +43,11 @@ Bills, splitting, cash and card recording, discounts and coupons, receipts, refu
 
 *Done when:* repeated, forged, late and wrong-amount callbacks are all tested and handled.
 
-## Phase 5: Stock, staff and expenses
+## Phase 5: Stock, staff and expenses (complete)
 
 Ingredients, recipes, stock movements, low-stock alerts, suppliers, purchases, shifts, tasks, shift reports, salaries, expenses.
 
-*Done when:* a served order reduces stock, and a day can be closed with a shift report.
+*Done when:* a cooked order reduces stock, and a day can be closed with a shift report.
 
 ## Phase 6: Customers and communication
 

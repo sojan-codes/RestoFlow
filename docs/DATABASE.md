@@ -190,17 +190,18 @@ Payment status: `created → pending → verified`, or `failed`, `expired`, `can
 
 | Table | Main columns and rules |
 |---|---|
-| `ingredient` | `name`, `unit` |
-| `stock_level` (B) | `ingredient_id`, `quantity`, `low_stock_at`. A running total, updated with the movement. |
-| `stock_movement` (B) | `ingredient_id`, `change`, `reason`, source, `actor_id`. Add-only. |
-| `recipe_line` | `item_id` or `option_id`, `ingredient_id`, `quantity` |
-| `supplier` | `name`, contact details |
-| `purchase`, `purchase_line` (B) | Supplier, status, totals; ingredient, quantity, unit cost |
-| `shift` (B) | `membership_id`, `starts_at`, `ends_at`, actual times |
-| `task` (B) | `title`, `assigned_to`, `due_at`, `status` |
-| `shift_report` (B) | `business_day`, cash counts, notes, `submitted_by` |
-| `salary`, `salary_payment` | Member, amount, period; amount paid, date |
-| `expense` (B) | `category`, `amount`, `spent_on`, `note` |
+| `ingredient` **(exists)** | `name`, `unit` (g, kg, ml, l, piece) |
+| `recipe_line` **(exists)** | `item_id` or `option_id`, `ingredient_id`, `quantity` for one portion |
+| `stock_level` (B) **(exists)** | `ingredient_id`, `quantity`, `low_stock_at`. A running total, updated with the movement. |
+| `stock_movement` (B) **(exists)** | `ingredient_id`, `change`, `balance`, `reason` (purchase, sale, waste, count), source, `actor_id`. Add-only. |
+| `supplier` **(exists)** | `name`, contact details |
+| `purchase`, `purchase_line` (B) **(exist)** | Supplier, `status` (ordered, received, cancelled), total; ingredient, quantity, unit cost |
+| `shift` (B) **(exists)** | `member_id`, `starts_at`, `ends_at`, `clocked_in_at`, `clocked_out_at` |
+| `task` (B) **(exists)** | `title`, `assigned_to` (empty for anyone), `due_at`, `done_at`, `done_by` |
+| `expense` (B) **(exists)** | `category`, `amount`, `spent_on`, `from_till`, `note` |
+| `shift_report` (B) **(exists)** | `business_day` (unique per branch), opening, expected and counted cash, `figures` as they were, `submitted_by` |
+| `salary`, `salary_payment` **(exist)** | Amount, period and start date; amount paid, for which days, when. Payments are add-only. |
+| `notification` **(exists)** | `membership_id`, `type`, `data`, `read_at`. Deleted after 60 days. |
 
 ### Customers and communication
 
@@ -215,7 +216,6 @@ Payment status: `created → pending → verified`, or `failed`, `expired`, `can
 | `conversation_message` (B) | `conversation_id`, `sender_type`, `body` |
 | `chatbot_rule` | `keywords`, `answer_type`, `answer`, `position` |
 | `team_channel`, `team_message` | Internal chat. Kept in separate tables so staff messages cannot appear in a customer conversation. |
-| `notification` | `membership_id`, `type`, `data`, `read_at` |
 | `support_ticket`, `support_message` | Restaurant's requests to the platform |
 | `site_theme`, `site_section` | Branding values; section type, content (JSON), position |
 

@@ -243,3 +243,56 @@ PEOPLE = {
     "Customer": ("customer@demo.test", "Kiran Customer"),
     "Owner of others": ("partner@demo.test", "Prakash Partner"),
 }
+
+# Only for the first restaurant. (name, unit, on the shelf, warn at, price per unit)
+INGREDIENTS = [
+    ("Flour", "kg", 38, 10, 95),
+    ("Chicken", "kg", 14, 5, 480),
+    ("Buffalo mince", "kg", 11, 4, 620),
+    ("Mutton", "kg", 3, 4, 1350),
+    ("Rice", "kg", 60, 15, 130),
+    ("Lentils", "kg", 22, 6, 210),
+    ("Noodles", "kg", 9, 3, 160),
+    ("Cooking oil", "l", 18, 5, 290),
+    ("Milk", "l", 12, 6, 110),
+    ("Yogurt", "kg", 7, 2, 180),
+    ("Limes", "piece", 85, 20, 8),
+]
+# Dish: {ingredient: amount for one portion}
+RECIPES = {
+    "Buff momo": {"Flour": 0.12, "Buffalo mince": 0.13},
+    "Chicken momo": {"Flour": 0.12, "Chicken": 0.13},
+    "Vegetable momo": {"Flour": 0.12},
+    "Chicken choila": {"Chicken": 0.2, "Cooking oil": 0.02},
+    "Dal bhat": {"Rice": 0.2, "Lentils": 0.08},
+    "Thakali set": {"Rice": 0.2, "Lentils": 0.06, "Mutton": 0.18},
+    "Chicken chow mein": {"Noodles": 0.15, "Chicken": 0.08, "Cooking oil": 0.03},
+    "Thukpa": {"Noodles": 0.12},
+    "Masala tea": {"Milk": 0.15},
+    "Lassi": {"Yogurt": 0.2},
+    "Fresh lime soda": {"Limes": 1},
+}
+SUPPLIERS = [
+    ("Kalimati Wholesale", "Vegetables, rice and lentils", "+977 1 5550101"),
+    ("Valley Meats", "Every morning before seven", "+977 1 5550102"),
+]
+# (category, amount, days ago, note, out of the till)
+EXPENSES = [
+    ("rent", 85000, 17, "December", False),
+    ("utilities", 14200, 12, "Electricity", False),
+    ("repairs", 3600, 6, "Tap in the kitchen", True),
+    ("supplies", 2150, 3, "Napkins and candles", True),
+    ("marketing", 5000, 2, "Flyers for the terrace", False),
+]
+TASKS = [
+    ("Polish the glasses", "Waiter"),
+    ("Call the gas supplier", "Manager"),
+    ("Water the plants on the terrace", None),
+]
+SALARIES = {
+    "Manager": 48000,
+    "Chef": 42000,
+    "Cashier": 28000,
+    "Receptionist": 26000,
+    "Waiter": 24000,
+}

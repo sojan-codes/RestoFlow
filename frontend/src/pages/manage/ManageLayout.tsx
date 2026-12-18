@@ -1,26 +1,34 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   BookOpenText,
+  Boxes,
+  CalendarCheck,
+  CalendarDays,
   ChefHat,
   ClipboardList,
   ConciergeBell,
   Crown,
+  HandCoins,
   HardDriveDownload,
   LayoutDashboard,
+  ListTodo,
   QrCode,
   ReceiptText,
   ScrollText,
   Settings,
   ShieldCheck,
   TicketPercent,
+  Truck,
   UsersRound,
   UtensilsCrossed,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet, useParams } from 'react-router'
 
 import { ApiError, apiGet, type Schemas } from '../../api/client'
+import { NotificationBell } from '../../components/Notifications'
 import { Shell, ShellSelect, type NavGroup } from '../../components/Shell'
 import { ButtonLink, Empty, ErrorNotice, Loading } from '../../components/ui'
 import {
@@ -136,6 +144,16 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
     ],
   },
   {
+    title: 'Stock and money',
+    atBranch: true,
+    entries: [
+      ['stock', 'Stock', Boxes, 'stock.view'],
+      ['purchases', 'Purchases', Truck, 'purchase.manage'],
+      ['expenses', 'Expenses', HandCoins, 'expense.manage'],
+      ['close-day', 'Close the day', CalendarCheck, 'report.shift'],
+    ],
+  },
+  {
     title: 'Set up',
     entries: [
       ['menu', 'Menu and prices', BookOpenText, 'menu.edit'],
@@ -145,9 +163,18 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
   },
   {
     title: 'Team',
+    atBranch: true,
+    entries: [
+      ['shifts', 'Shifts', CalendarDays, 'shift.manage'],
+      ['tasks', 'Tasks', ListTodo, 'task.manage'],
+    ],
+  },
+  {
+    title: 'People',
     entries: [
       ['staff', 'Staff', UsersRound, 'staff.view'],
       ['roles', 'Roles', ShieldCheck, 'staff.view'],
+      ['pay', 'Pay', Wallet, 'salary.manage'],
     ],
   },
   {
@@ -185,6 +212,7 @@ function ManageShell() {
       me={me}
       name={restaurant.name}
       groups={groups}
+      bell={<NotificationBell />}
       caption={access.is_owner ? 'Owner' : access.is_manager ? 'Manager' : 'Team'}
       tools={
         access.branches.length > 1 && (
