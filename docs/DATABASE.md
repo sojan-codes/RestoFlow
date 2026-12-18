@@ -1,0 +1,206 @@
+# Database design
+
+Only the `User` table exists today. The rest is the plan, built phase by phase through migrations. Columns may be refined when each phase is built; the conventions and isolation rules should not change without a recorded decision.
+
+## 1. Conventions
+
+- **Primary keys** are UUIDv7: hard to guess and quick to index. They reveal roughly when a row was created, so anything used as a secret (QR codes, order tracking links) has its own random token.
+- **Tenant tables** all have a required `restaurant_id`. Tables marked **(B)** below also have a required `branch_id`.
+- **Money** is `numeric(12,2)`. Currency is set on the restaurant and copied onto bills and payments. Stock quantities are `numeric(12,3)`.
+- **Time** is stored in UTC. Each branch has a timezone, used to work out its business day.
+- **History is copied, not linked.** Order items keep the name and price at the time of ordering.
+- **Ledgers are add-only.** Stock, loyalty points and payment events are corrected with a new entry, never an edit.
+- **Deletion.** Anything that appears in past orders or finances is archived, not deleted.
+- **Statuses** are text columns with a check constraint.
+
+## 2. Isolation rules for every tenant table
+
+Each tenant table must have all of these. A test will look through the database and fail if any is missing.
+
+1. Row-level security, enabled and *forced*, so that it also applies to the role that owns the table:
+
+```sql
+ALTER TABLE menu_item ENABLE ROW LEVEL SECURITY;
+ALTER TABLE menu_item FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant ON menu_item
+  USING (restaurant_id = NULLIF(current_setting('app.restaurant_id', true), '')::uuid)
+  WITH CHECK (restaurant_id = NULLIF(current_setting('app.restaurant_id', true), '')::uuid);
+```
+
+`NULLIF` matters: after a transaction ends, PostgreSQL resets the setting to an empty string, which cannot be converted to a UUID.
+
+2. A unique constraint on `(restaurant_id, id)`, so other tables can refer to both columns.
+
+3. Composite foreign keys to other tenant tables:
+
+```sql
+FOREIGN KEY (restaurant_id, category_id) REFERENCES menu_category (restaurant_id, id)
+```
+
+For optional links, use `ON DELETE SET NULL (category_id)`, which clears only that column. A plain `SET NULL` would try to clear `restaurant_id` too.
+
+Two exceptions to the policy:
+
+- **Membership**: people may also read their own rows, so the app can list the restaurants they work at.
+- **Platform reports and jobs**: these use a separate, explicit platform context. Its use is limited to named functions and covered by tests.
+
+`Restaurant` and the platform tables have no `restaurant_id`, so application permissions protect them.
+
+## 3. Core relationships
+
+### Identity, tenancy and access
+
+```mermaid
+erDiagram
+  USER ||--o| PLATFORM_STAFF : "may be"
+  USER ||--o{ MEMBERSHIP : has
+  RESTAURANT_APPLICATION |o--o| RESTAURANT : creates
+  RESTAURANT ||--|{ BRANCH : has
+  RESTAURANT ||--o{ MEMBERSHIP : employs
+  RESTAURANT ||--o{ ROLE : defines
+  ROLE ||--o{ ROLE_PERMISSION : grants
+  MEMBERSHIP ||--o{ ROLE_ASSIGNMENT : holds
+  ROLE ||--o{ ROLE_ASSIGNMENT : "assigned by"
+  BRANCH |o--o{ ROLE_ASSIGNMENT : "limited to"
+  MEMBERSHIP ||--o{ PERMISSION_OVERRIDE : "adjusted by"
+```
+
+### Menu, ordering and payment
+
+```mermaid
+erDiagram
+  MENU_CATEGORY ||--o{ MENU_ITEM : contains
+  MENU_ITEM ||--o{ OPTION_GROUP : offers
+  OPTION_GROUP ||--|{ OPTION : contains
+  DINING_TABLE ||--o{ TABLE_SESSION : hosts
+  TABLE_SESSION ||--o{ ORDER : includes
+  ORDER ||--|{ ORDER_ITEM : contains
+  MENU_ITEM |o--o{ ORDER_ITEM : "copied into"
+  ORDER_ITEM ||--o{ ORDER_ITEM_OPTION : with
+  TABLE_SESSION |o--o{ BILL : "paid by"
+  BILL ||--|{ BILL_LINE : lists
+  ORDER_ITEM ||--o{ BILL_LINE : "charged on"
+  BILL ||--o{ PAYMENT : "settled by"
+  PAYMENT ||--o{ PAYMENT_EVENT : records
+```
+
+## 4. Tables
+
+### Identity and platform (not tenant tables)
+
+| Table | Main columns and rules |
+|---|---|
+| `user` **(exists)** | `email` (unique, forced to lowercase), `full_name`, `password` (Argon2), `is_active` |
+| `platform_staff` | `user_id` unique, `role` (owner, admin, support), `is_active` |
+| `platform_staff_permission` | `staff_id`, `permission`; unique together |
+| `platform_setting` | `key`, `value`, `updated_by` |
+| `restaurant_application` | Applicant and restaurant details, `status` (pending, approved, rejected), `decided_by`, `decided_at`, `reason` |
+| `plan`, `plan_limit` | Plan name; limit key and value |
+| `audit_log` | `actor_id`, `restaurant_id` (optional), `action`, target, changes, `ip`, `created_at`. The app's database role may only add and read rows. |
+
+### Tenancy and access
+
+| Table | Main columns and rules |
+|---|---|
+| `restaurant` | `name`, `slug` (unique), `status` (active, suspended), `currency`, `plan_id` |
+| `branch` | `name`, `address`, `timezone`, `is_active` |
+| `membership` | `user_id`, `is_owner`, `status`; unique `(restaurant_id, user_id)` |
+| `role` | `name`, `tier` (manager, employee); unique name per restaurant |
+| `role_permission` | `role_id`, `permission`, `can_delegate` |
+| `role_assignment` | `membership_id`, `role_id`, `branch_id` (empty means all branches) |
+| `permission_override` | `membership_id`, `permission`, `effect` (allow, deny), `branch_id` (optional) |
+| `support_access_grant` | `staff_id`, `scopes`, `reason`, `approved_by`, `expires_at`, `revoked_at` |
+
+A restaurant must keep at least one active owner. The service that removes owners locks the restaurant row and checks this.
+
+### Menu and tables
+
+| Table | Main columns and rules |
+|---|---|
+| `menu_category` | `name`, `position`, `is_archived` |
+| `menu_item` | `category_id`, `name`, `description`, `price`, `image`, `is_archived` |
+| `option_group` | `item_id`, `name`, `min_choices`, `max_choices` |
+| `option` | `group_id`, `name`, `price_change` |
+| `branch_menu_item` (B) | `item_id`, `price_override`, `is_available` |
+| `floor` (B) | `name`, `position` |
+| `floor_layout` (B) | `floor_id`, `version`, `objects` (JSON: walls, doors, decoration), `is_active` |
+| `dining_table` (B) | `floor_id`, `label`, `seats`, position and shape, `cleaning_status` |
+| `table_qr` (B) | `table_id`, `token_hash` (unique), `revoked_at` |
+
+Tables are real rows because orders refer to them. Walls and decoration are JSON because nothing else does.
+
+### Orders
+
+| Table | Main columns and rules |
+|---|---|
+| `customer` | `user_id` (optional), `name`, `phone`. One per restaurant, so restaurants never share customer records. |
+| `table_session` (B) | `table_id`, `waiter_id`, `opened_at`, `closed_at`. At most one open session per table, by partial unique index. |
+| `session_participant` (B) | `session_id`, `customer_id` (optional), `display_name`, `token_hash` |
+| `cart_item` (B) | `participant_id`, `item_id`, `options`, `quantity`, `note` |
+| `order` (B) | `session_id`, `number`, `status`, `priority`, `version`, `placed_at`, `tracking_token_hash` |
+| `order_item` (B) | `order_id`, `item_id`, copied name and unit price, `quantity`, `note`, `status` |
+| `order_item_option` (B) | `order_item_id`, copied name and price change |
+| `order_event` (B) | `order_id`, `type`, `actor_id`, `data`. Add-only. |
+| `order_counter` (B) | `business_day`, `last_number`. Gives short daily order numbers. |
+| `waiter_call` (B) | `session_id`, `status`, `handled_by` |
+
+Order status: `placed → accepted → preparing → ready → served → completed`. `cancelled` is possible before `preparing`; after that it needs a permission and a reason.
+
+### Billing and payments
+
+| Table | Main columns and rules |
+|---|---|
+| `bill` (B) | `session_id`, `number`, `currency`, subtotal, discount, tax, service charge, total, `status` |
+| `bill_line` (B) | `bill_id`, `order_item_id`, `quantity`, `amount`. Lines for an item may not exceed the item itself. |
+| `payment_provider_account` | `provider`, `credentials` (encrypted), `is_test`, `is_active` |
+| `payment` (B) | `bill_id`, `method`, `provider`, `amount`, `currency`, `status`, `provider_reference`, `verified_at`; unique `(provider, provider_reference)` |
+| `payment_event` (B) | `payment_id`, `type`, `data` with secrets removed. Add-only. |
+| `refund` (B) | `payment_id`, `amount`, `status`, `reason`, `approved_by` |
+| `idempotency_key` | `key`, `user or guest`, `request_hash`, `response`, `expires_at`; unique per caller |
+| `discount`, `coupon` | Type, value, conditions, validity, usage limit |
+| `coupon_redemption` (B) | `coupon_id`, `bill_id`, `customer_id` |
+
+Payment status: `created → pending → verified`, or `failed`, `expired`, `cancelled`. A late success found by a later check may move `expired` to `verified`; nothing moves `verified` back. Money returned is recorded as a refund.
+
+### Stock, staff and finance
+
+| Table | Main columns and rules |
+|---|---|
+| `ingredient` | `name`, `unit` |
+| `stock_level` (B) | `ingredient_id`, `quantity`, `low_stock_at`. A running total, updated with the movement. |
+| `stock_movement` (B) | `ingredient_id`, `change`, `reason`, source, `actor_id`. Add-only. |
+| `recipe_line` | `item_id` or `option_id`, `ingredient_id`, `quantity` |
+| `supplier` | `name`, contact details |
+| `purchase`, `purchase_line` (B) | Supplier, status, totals; ingredient, quantity, unit cost |
+| `shift` (B) | `membership_id`, `starts_at`, `ends_at`, actual times |
+| `task` (B) | `title`, `assigned_to`, `due_at`, `status` |
+| `shift_report` (B) | `business_day`, cash counts, notes, `submitted_by` |
+| `salary`, `salary_payment` | Member, amount, period; amount paid, date |
+| `expense` (B) | `category`, `amount`, `spent_on`, `note` |
+
+### Customers and communication
+
+| Table | Main columns and rules |
+|---|---|
+| `reservation` (B) | `customer_id`, `table_id` (optional), time, party size, `status` |
+| `review` (B) | `order_id` unique, `rating`, `comment`, `status` |
+| `complaint` (B) | `customer_id`, `order_id` (optional), `status`, `assigned_to`, `resolution` |
+| `loyalty_program` | Earning and spending rules |
+| `loyalty_entry` | `customer_id`, `points`, `reason`. Add-only. |
+| `conversation` (B) | `customer_id`, `handler` (bot, human), `assigned_to`, `status`, `closed_at` |
+| `conversation_message` (B) | `conversation_id`, `sender_type`, `body` |
+| `chatbot_rule` | `keywords`, `answer_type`, `answer`, `position` |
+| `team_channel`, `team_message` | Internal chat. Kept in separate tables so staff messages cannot appear in a customer conversation. |
+| `notification` | `membership_id`, `type`, `data`, `read_at` |
+| `support_ticket`, `support_message` | Restaurant's requests to the platform |
+| `site_theme`, `site_section` | Branding values; section type, content (JSON), position |
+
+## 5. Indexing
+
+- Tenant indexes begin with `restaurant_id` (or `branch_id` for branch tables), matching how every query filters.
+- Live screens get partial indexes, such as orders that are not completed or cancelled.
+- Other indexes wait for measured need.
+
+## 6. Reporting
+
+Reports start as plain queries on the live tables. If they become slow, daily summary tables can be added without changing anything else.

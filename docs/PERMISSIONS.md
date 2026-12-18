@@ -1,0 +1,127 @@
+# Permissions
+
+Planned for Phase 1. The only part that exists today is the deny-by-default API setting and its test.
+
+## 1. Two separate systems
+
+| | Platform | Restaurant |
+|---|---|---|
+| Who | People who operate the platform | People who work at one restaurant |
+| Stored in | `platform_staff` | `membership`, `role` |
+| Gives access to | Applications, accounts, settings, support | That restaurant's operations only |
+
+Holding one gives nothing in the other. A person can hold both.
+
+Permissions are fixed names in the code, such as `menu.edit`. Roles are data: each restaurant decides which permissions its roles contain. Code always checks a permission, never a role name, so custom roles work everywhere.
+
+## 2. Platform level
+
+| Permission | Owner | Administrator | Support |
+|---|---|---|---|
+| `platform.staff.manage` | Always | Never | Never |
+| `platform.settings.manage` | Always | Never | Never |
+| `platform.application.review` | Always | If granted | Never |
+| `platform.restaurant.view` | Always | If granted | If granted |
+| `platform.restaurant.manage` (edit, suspend, reinstate) | Always | If granted | Never |
+| `platform.analytics.view` | Always | If granted | Never |
+| `platform.audit.view` | Always | If granted | Never |
+| `platform.support.handle` | Always | If granted | If granted |
+
+- Only a Platform Owner can create or change platform staff.
+- "Never" is enforced in code, so a mistaken grant has no effect.
+- The last active Platform Owner cannot be removed, deactivated or demoted. The first is created by a command on the server, not through the website.
+
+### Access to a restaurant's data
+
+`platform.restaurant.view` covers account details: name, status, contacts, plan. It does not include orders, customers, staff or finances.
+
+To see those, platform staff need a support access grant, which is:
+
+- for one restaurant and named areas, read-only unless stated otherwise;
+- approved by the Restaurant Owner, or issued by the Platform Owner when that is not possible;
+- time-limited, with a written reason;
+- recorded in the audit log and visible to the Restaurant Owner.
+
+## 3. Restaurant level
+
+Permissions a role may contain:
+
+| Area | Permissions |
+|---|---|
+| Restaurant | `restaurant.settings`*, `branch.manage`*, `payment_provider.manage`*, `audit.view` |
+| Staff | `staff.view`, `staff.manage`, `role.manage`, `shift.manage`, `task.manage`, `salary.manage` |
+| Menu | `menu.edit`, `menu.availability` |
+| Tables | `table.view`, `table.manage`, `table.status`, `floor.edit` |
+| Orders | `order.view`, `order.create`, `order.update`, `order.prioritize`, `order.cancel`, `order.assign`, `order.transfer` |
+| Kitchen | `kitchen.view`, `kitchen.update` |
+| Billing | `bill.view`, `bill.manage`, `payment.record`, `refund.create`, `discount.apply`, `discount.manage` |
+| Stock | `stock.view`, `stock.adjust`, `supplier.manage`, `purchase.manage` |
+| Customers | `reservation.manage`, `complaint.manage`, `review.manage`, `conversation.handle`, `conversation.takeover`, `loyalty.manage` |
+| Website | `site.edit` |
+| Finance | `expense.manage`, `report.shift`, `report.finance`, `report.staff` |
+
+\* Owner only: cannot be given to a role.
+
+Every active member can use team chat and see their own shifts and tasks.
+
+### Starting roles
+
+Copied into each new restaurant, then fully editable by its owner.
+
+| Role | Tier | Starts with |
+|---|---|---|
+| Manager | manager | Everything except owner-only, `salary.manage`, `report.finance`, `discount.manage` and `loyalty.manage` |
+| Waiter | employee | `table.view`, `table.status`, `order.view`, `order.create`, `order.update`, `bill.view` |
+| Cashier | employee | `order.view`, `bill.view`, `bill.manage`, `payment.record`, `discount.apply` |
+| Chef | employee | `kitchen.view`, `kitchen.update`, `menu.availability`, `stock.view` |
+| Kitchen staff | employee | `kitchen.view`, `kitchen.update` |
+| Receptionist | employee | `table.view`, `table.status`, `reservation.manage`, `order.view` |
+
+## 4. Working out what someone may do
+
+For a member at a branch:
+
+1. If the restaurant or the membership is not active: nothing.
+2. If the member is an owner: everything. Overrides do not apply to owners.
+3. Otherwise, add together the permissions of roles assigned for that branch or for all branches.
+4. Add their "allow" overrides.
+5. Remove their "deny" overrides. Deny always wins.
+
+A person may be a waiter at one branch and a cashier at another.
+
+## 5. Who may change whose access
+
+Owners may change anyone's access, with one limit: the last active owner must remain.
+
+Anyone else needs `staff.manage` (or `role.manage` to edit roles), and **all** of these must hold:
+
+1. **Not themselves.** Nobody changes their own roles or overrides.
+2. **Only downwards.** They can manage employee-tier members, never managers or owners.
+3. **Only their branches.** They must hold the permission at every branch the change affects. Only someone with all-branch access can assign a role for all branches.
+4. **Only what they may pass on.** Every permission involved must be one they hold at that branch *and* one the owner marked as delegable for their role.
+5. **The whole role counts.** Assigning or editing a role is checked against all its permissions, not just the changed ones. Editing it also requires authority over everyone who holds it.
+
+The check runs inside the same transaction as the change, with the affected rows locked, so two requests at once cannot slip past it.
+
+If a manager later loses a permission, employees they granted it to keep it. The owner sees those grants in the manager's history and can remove them.
+
+## 6. Guests and customers
+
+Guests have no permissions. A random token ties them to one table session or one order, and lets them do only what that page offers. Scanning a QR code shows the menu; it does not reveal other people's past orders at that table.
+
+## 7. How this is enforced
+
+- Every API endpoint requires sign-in unless it is listed in `tests/test_api_defaults.py`.
+- Every tenant endpoint declares the permission it needs. A test will fail if one does not.
+- Denied inside your own restaurant: 403. Anything belonging to another restaurant: 404.
+- WebSocket connections use the same checks as the API.
+- The frontend receives the member's permissions only to decide what to show.
+
+## 8. Tests required in Phase 1
+
+- A member of restaurant A gets 404 for every endpoint of restaurant B.
+- A manager cannot raise their own access, edit another manager, or pass on a permission that is missing, not delegable, or held only at another branch.
+- A deny override beats any role.
+- An owner can undo any change a manager makes.
+- Suspending a member or restaurant takes effect on the next request and closes open sockets.
+- The last owner cannot be removed, even by two requests at once.

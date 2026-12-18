@@ -1,0 +1,132 @@
+# Architecture
+
+## 1. Overview
+
+One Django application serves the API and WebSockets. One React application serves every user interface. PostgreSQL holds all permanent data, and Redis passes live events between server processes in production.
+
+```mermaid
+flowchart LR
+  B[Browser: React app] -->|HTTPS| P[Reverse proxy]
+  P -->|static files| F[Built frontend]
+  P -->|/api REST| D[Django on ASGI]
+  P -->|/ws WebSocket| D
+  D --> PG[(PostgreSQL)]
+  D <-->|live events| R[(Redis)]
+  W[Job worker] --> PG
+  W -->|verify payment| X[eSewa / Khalti]
+  D -->|start payment| X
+```
+
+Built so far: the browser app, Django, and PostgreSQL. The proxy, Redis, the job worker and the payment providers come in later phases.
+
+This is a modular monolith. Orders, stock, bills and payments need to change together in one database transaction, which separate services would make much harder for no present benefit.
+
+## 2. Backend structure
+
+Each area is a Django app under `backend/apps/`. Planned apps:
+
+| App | Holds | Phase |
+|---|---|---|
+| `core` | Health checks and shared building blocks | 0 (exists) |
+| `accounts` | User identity, sign-in | 0 (model exists), 1 |
+| `platform_admin` | Platform staff, applications, settings, audit log | 1 |
+| `tenancy` | Restaurants, branches, tenant context, isolation tools | 1 |
+| `access` | Memberships, roles, permissions | 1 |
+| `menu`, `tables` | Menu; tables, QR codes, floors | 2 |
+| `orders` | Table sessions, carts, orders, kitchen | 3 |
+| `billing`, `payments` | Bills and receipts; providers and verification | 4 |
+| `inventory`, `workforce` | Stock and suppliers; shifts, tasks, pay | 5 |
+| `engagement`, `messaging` | Reservations, reviews, loyalty; chat and support | 6 |
+| `site` | Branding and website sections | 7 |
+| `reports` | Read-only reporting queries | 8 |
+
+Rules inside an app:
+
+- **Views** handle HTTP and check permission. They contain no business rules.
+- **`services.py`** holds operations that change data. Each runs in a transaction.
+- **`selectors.py`** holds non-trivial reads, when an app needs it.
+- An app changes another app's data only through that app's services.
+
+## 3. How a tenant request works
+
+1. The URL names the restaurant: `/api/v1/restaurants/{restaurant_id}/...`.
+2. The server finds the signed-in user's active membership in that restaurant. If there is none, it answers 404, so outsiders cannot learn which restaurants exist.
+3. It opens a transaction and tells PostgreSQL the current restaurant with `set_config('app.restaurant_id', ..., true)`. The setting ends with the transaction, so it cannot leak into the next request on that connection.
+4. It checks the required permission at the relevant branch, and answers 403 if it is missing.
+5. Queries run with an explicit `restaurant_id` filter. Row-level security repeats the same restriction underneath.
+
+A request never chooses its tenant through a header or body field.
+
+Public pages find the restaurant by its slug (`/r/{slug}`) and then follow steps 3 and 5 with public data only.
+
+Calls to outside services, such as payment providers, must happen outside this transaction. Otherwise a slow provider would hold database locks.
+
+## 4. Real-time design
+
+- Staff screens join groups named by restaurant, branch and topic, for example the kitchen of one branch. The server chooses the groups after checking permission.
+- Events are sent only after the database transaction commits, so a screen never hears about an order that was rolled back.
+- An event says what changed (type, ID, version). The client then loads the data through the API, where permissions are checked again.
+- Delivery is not guaranteed. On connecting or reconnecting, a client reloads current data.
+- When someone's access changes, the server closes their open sockets.
+
+## 5. Frontend structure
+
+One React application, with areas split into separately loaded bundles so a customer's phone does not download the staff screens or 3D code:
+
+- `/` platform home and registration
+- `/r/{slug}` a restaurant's public site and ordering
+- `/manage/{restaurant}` owner, manager and employee screens
+- `/platform` platform administration
+
+Server data lives in TanStack Query. API types are generated from the backend's OpenAPI schema, so a changed endpoint shows up as a type error.
+
+React-Konva and Three.js are the chosen floor-plan libraries. They will be installed in Phase 7, when used. The 2D editor and 3D view read the same saved layout, so they cannot disagree.
+
+## 6. Payments
+
+Every provider implements the same small interface: start a payment, verify a payment, and refund if the provider supports it.
+
+1. The server creates a payment record with the amount taken from the bill.
+2. The customer pays on the provider's page.
+3. Any return to our site, callback or screenshot is only a hint that it is time to check.
+4. The server asks the provider directly and compares reference, amount and status with its own record.
+5. In one transaction, with the payment row locked, it marks the payment verified and updates the bill. A repeated callback finds the work already done and changes nothing.
+6. A background job re-checks payments that stay pending, covering customers who close the page.
+
+What the providers' documentation says today:
+
+- **eSewa** has a status check that takes `product_code`, `total_amount` and `transaction_uuid` ([eSewa ePay v2](https://developer.esewa.com.np/pages/Epay-V2)). Sources disagree on the test server's address, so confirm it before building.
+- **Khalti** has a lookup request that takes the payment's `pidx`, and tells merchants to use it as the final check ([Khalti ePayment](https://docs.khalti.com/khalti-epayment)). Confirm the full list of statuses before building.
+
+Neither integration has been written or tested. Development will use test credentials only.
+
+## 7. Independent deployment
+
+The same code runs in two modes, set by configuration:
+
+- **Platform**: public registration, approval, many restaurants.
+- **Single restaurant**: registration is closed, and a setup command creates the one restaurant and its owner.
+
+The single mode still uses `restaurant_id` everywhere, so there is one code path to test and a restaurant could later be moved between installations. Files are stored through Django's storage interface: local disk by default, or any S3-compatible service.
+
+## 8. Decisions
+
+**D1. One shared database and schema.** Each tenant row carries `restaurant_id`. A schema or database per restaurant isolates more strongly, but every migration must then run once per restaurant, and platform reports must query them all. The risk of this choice is a forgotten filter, which D2 and D3 address.
+
+**D2. Row-level security as a second barrier.** If application code forgets a filter, PostgreSQL still returns only the current restaurant's rows, or none if no restaurant is set. It does not protect against code that deliberately sets the wrong restaurant, or an attacker who can run any SQL. It requires a database role that is not a superuser and lacks `BYPASSRLS`.
+
+**D3. Composite foreign keys between tenant tables.** Our test showed row-level security does *not* stop restaurant A's row from pointing at restaurant B's row, because foreign key checks ignore it. Including `restaurant_id` in the key makes the database refuse. Django cannot declare these, so a small shared migration helper will add them. This needs PostgreSQL 15 or newer.
+
+**D4. Session cookies instead of JWTs.** The app and API share one origin. An HttpOnly cookie cannot be read by injected scripts, access can be revoked at once, and WebSockets use the same login. If a mobile app or public API is added later, it can get its own token system.
+
+**D5. Separate platform and restaurant permissions.** Working for the platform gives no automatic access to a restaurant's operations. One combined role list would make it easy to grant too much.
+
+**D6. WebSocket events carry IDs, not data.** This costs one more request per event, but leaves one place where permissions are checked.
+
+**D7. One codebase for both deployment modes.** A separate single-restaurant edition would drift from the main one.
+
+**D8. No Django admin site.** Its superuser skips tenant checks and our audit log. Platform staff will use the platform's own screens.
+
+**D9. Versions.** Django 5.2 is a long-term release supported until [April 2028](https://docs.djangoproject.com/en/dev/releases/6.2/); moving to 6.2 LTS is planned work after its release, expected in April 2027. Python 3.14 provides time-ordered UUIDs (`uuid7`). TypeScript stays at 5.9 because the linter and the API type generator do not support version 7 yet.
+
+**D10. Background jobs in PostgreSQL.** Emails, payment checks and reports need a job queue. A PostgreSQL-backed one saves running another service, and a job can be saved in the same transaction as the data it concerns. The library will be chosen in Phase 1, when email first needs it.

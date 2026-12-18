@@ -1,0 +1,101 @@
+# Restaurant Management Platform
+
+A multi-tenant, web-based platform for running restaurants. Many restaurants share one installation with their data kept apart, and anyone will be able to run their own copy.
+
+The project is at the foundation stage: no restaurant features exist yet. See [PROGRESS.md](PROGRESS.md).
+
+## Documents
+
+- [Requirements](docs/SRS.md)
+- [Architecture and decisions](docs/ARCHITECTURE.md)
+- [Database design](docs/DATABASE.md)
+- [API structure](docs/API.md)
+- [Permissions](docs/PERMISSIONS.md)
+- [Security risks](docs/SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
+
+## Requirements
+
+- Python 3.14
+- Node.js 22.12 or newer
+- PostgreSQL 15 or newer (developed on 18)
+
+## First-time setup (Windows)
+
+Run from the project folder in PowerShell:
+
+```powershell
+# 1. Database: creates a project-only cluster on port 5433 and writes backend/.env
+powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1 init
+
+# 2. Backend
+py -3.14 -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install --upgrade pip
+backend/.venv/Scripts/python -m pip install -r backend/requirements/dev.txt
+backend/.venv/Scripts/python backend/manage.py migrate
+
+# 3. Frontend
+npm --prefix frontend install
+```
+
+On other systems, or to use your own PostgreSQL server, copy `backend/.env.example` to `backend/.env` and fill it in instead of step 1.
+
+## Running it
+
+After a restart, start the database first:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1 start
+```
+
+Then use two terminals:
+
+```powershell
+backend/.venv/Scripts/python backend/manage.py runserver 8010
+```
+
+```powershell
+npm --prefix frontend run dev
+```
+
+Open http://localhost:5173. Both rows on the page should say "Working".
+
+## Checks
+
+Backend, from `backend/`:
+
+```powershell
+.venv/Scripts/python -m pytest
+.venv/Scripts/ruff check .
+.venv/Scripts/ruff format --check .
+.venv/Scripts/python manage.py makemigrations --check --dry-run
+```
+
+Frontend, from `frontend/`:
+
+```powershell
+npm run lint
+npm run test
+npm run build
+```
+
+After changing an API endpoint, regenerate the schema and the frontend types:
+
+```powershell
+# from backend/
+.venv/Scripts/python manage.py spectacular --file openapi.yaml --validate --fail-on-warn
+# from frontend/
+npm run gen:api
+```
+
+## Layout
+
+```
+backend/config/      settings, URLs, ASGI entry point
+backend/apps/        one Django app per area (core and accounts so far)
+backend/tests/       tests that cut across apps
+frontend/src/api/    API client and generated types
+frontend/src/pages/  one component per route
+scripts/             development helpers
+docs/                planning documents
+```

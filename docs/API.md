@@ -1,0 +1,126 @@
+# API structure
+
+Only the health endpoint and health WebSocket exist today. The rest is the plan. Once an endpoint is built, `backend/openapi.yaml` is its exact definition.
+
+## 1. Conventions
+
+- Base path `/api/v1/`. A breaking change means a new version.
+- JSON in and out, `snake_case` names, paths ending in `/`.
+- Money is a decimal string (`"450.00"`) with its currency nearby. Times are ISO 8601 in UTC.
+- Browser sessions use a secure cookie. Requests that change data must send the `X-CSRFToken` header.
+- Lists are paginated by cursor: `?cursor=...&limit=...`, returning `results` and `next_cursor`.
+- Changes that matter beyond one field are named actions, such as `POST .../orders/{id}/accept/`, instead of setting a status directly.
+
+### Status codes
+
+| Code | Meaning |
+|---|---|
+| 400 | The input is invalid |
+| 401 / 403 | Not signed in / not allowed |
+| 404 | Does not exist, or belongs to a restaurant you have no access to |
+| 409 | Conflicts with the current state, such as editing an item already being prepared |
+| 429 | Too many requests |
+
+By default, Django REST Framework answers 403 for a missing session. Phase 1 will change that to 401, so the frontend knows when to show the sign-in page.
+
+### Errors
+
+```json
+{
+  "error": {
+    "code": "item_unavailable",
+    "message": "Chicken momo is not available right now.",
+    "fields": { "items.0.item_id": ["Not available at this branch."] }
+  }
+}
+```
+
+`code` is stable for programs; `message` is for people; `fields` appears only for invalid input.
+
+### Safe retries
+
+Placing an order, starting a payment, recording a payment and refunding require an `Idempotency-Key` header. Repeating a request with the same key returns the first result. Using the same key with different content returns 409.
+
+### Editing the same thing at once
+
+Orders and floor layouts carry a `version`. An update sends the version it was based on, and gets 409 if someone else changed it first.
+
+## 2. Endpoints
+
+`{r}` is `/restaurants/{restaurant_id}` and `{b}` is `{r}/branches/{branch_id}`.
+
+### System
+
+| Method and path | Access |
+|---|---|
+| `GET /health/` **(exists)** | Public |
+
+### Accounts (Phase 1)
+
+| Method and path | Purpose |
+|---|---|
+| `GET /auth/csrf/` | Set the CSRF cookie |
+| `POST /auth/login/`, `POST /auth/logout/` | Sign in and out |
+| `GET /auth/me/` | Current user, memberships and permissions |
+| `POST /auth/password-reset/`, `.../confirm/` | Reset a password. The reply is the same whether or not the email exists. |
+| `POST /auth/invitations/{token}/accept/` | Join a restaurant or the platform team |
+
+### Platform (Phase 1)
+
+| Method and path | Purpose |
+|---|---|
+| `POST /applications/` | Public application form |
+| `GET /platform/applications/`, `POST .../{id}/approve/`, `.../reject/` | Review applications |
+| `GET /platform/restaurants/`, `POST .../{id}/suspend/`, `.../reinstate/` | Manage restaurants |
+| `/platform/staff/`, `/platform/settings/` | Owner only |
+| `GET /platform/audit-log/` | Audit log |
+
+### Restaurant management
+
+| Path | Purpose | Phase |
+|---|---|---|
+| `{r}/`, `{r}/branches/` | Restaurant and branches | 1, 2 |
+| `{r}/members/`, `{r}/roles/`, `{r}/permissions/` | Staff and access | 1 |
+| `{r}/menu/categories/`, `{r}/menu/items/` | Menu | 2 |
+| `{b}/menu/items/{id}/availability/` | Availability at a branch | 2 |
+| `{b}/tables/`, `{b}/tables/{id}/qr/` | Tables and QR codes | 2 |
+| `{b}/sessions/`, `{b}/orders/`, `{b}/kitchen/` | Live operations | 3 |
+| `{b}/bills/`, `{b}/payments/`, `{b}/refunds/` | Billing | 4 |
+| `{r}/discounts/`, `{r}/coupons/` | Promotions | 4 |
+| `{b}/stock/`, `{r}/ingredients/`, `{r}/suppliers/`, `{b}/purchases/` | Stock | 5 |
+| `{b}/shifts/`, `{b}/tasks/`, `{b}/shift-reports/`, `{r}/salaries/`, `{b}/expenses/` | Staff and finance | 5 |
+| `{b}/reservations/`, `{b}/complaints/`, `{b}/reviews/`, `{r}/loyalty/` | Customers | 6 |
+| `{b}/conversations/`, `{r}/chatbot-rules/`, `{r}/team-chat/`, `{r}/support-tickets/` | Communication | 6 |
+| `{b}/floors/`, `{b}/floors/{id}/layouts/`, `{r}/site/` | Floor plans and website | 7 |
+| `{r}/reports/...` | Reports | 8 |
+
+### Public ordering
+
+| Path | Purpose | Phase |
+|---|---|---|
+| `GET /public/{slug}/`, `GET /public/{slug}/menu/` | Restaurant page and menu | 2 |
+| `POST /public/{slug}/sessions/` | Join a table with its QR token | 3 |
+| `/public/{slug}/cart/`, `/public/{slug}/orders/` | Cart, place, change and track orders | 3 |
+| `POST /public/{slug}/waiter-calls/` | Call a waiter | 3 |
+| `POST /public/{slug}/bills/{id}/payments/` | Start a payment | 4 |
+
+### Payment callbacks (Phase 4)
+
+`/payments/{provider}/callback/{restaurant_id}/{payment_id}/` is public, because providers and returning customers call it. It treats everything it receives as untrusted and only triggers the server's own check with the provider.
+
+## 3. WebSockets
+
+| Path | Who | Events | Phase |
+|---|---|---|---|
+| `/ws/health/` **(exists)** | Public | One test message, then closes | 0 |
+| `/ws/restaurants/{id}/branches/{id}/` | Staff | Orders, kitchen, tables, waiter calls, according to permission | 3 |
+| `/ws/public/{slug}/session/` | Guests at a table | Their own cart, orders and bill | 3 |
+| `/ws/restaurants/{id}/chat/` | Staff | Team chat and customer conversations | 6 |
+
+Event format:
+
+```json
+{ "type": "order.updated", "id": "0197...", "version": 4 }
+```
+
+Guest tokens are sent in a cookie or the first message, never in the socket's URL, because URLs end up in server logs.

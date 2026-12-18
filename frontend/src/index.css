@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+/* Colours go through variables so restaurant branding can override them later. */
+@theme {
+  --color-brand: #b4451f;
+  --color-ink: #1f1a17;
+  --color-muted: #6b625c;
+  --color-surface: #ffffff;
+  --color-canvas: #f7f4f1;
+  --color-line: #e4ddd7;
+  --color-good: #18794e;
+  --color-bad: #b42318;
+}
+
+body {
+  @apply bg-canvas text-ink antialiased;
+}

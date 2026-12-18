@@ -1,0 +1,47 @@
+openapi: 3.0.3
+info:
+  title: Restaurant Management Platform API
+  version: 0.1.0
+paths:
+  /api/v1/health/:
+    get:
+      operationId: v1_health_retrieve
+      description: Reports whether the API can reach its database. Public, and gives
+        no error details.
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+components:
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        database:
+          type: boolean
+      required:
+      - database
+      - status
+    StatusEnum:
+      enum:
+      - ok
+      - unavailable
+      type: string
+      description: |-
+        * `ok` - ok
+        * `unavailable` - unavailable

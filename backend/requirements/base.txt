@@ -1,0 +1,9 @@
+# Runtime dependencies. Direct dependencies are pinned exactly; upgrade deliberately.
+django==5.2.20
+djangorestframework==3.18.3
+drf-spectacular==0.30.0
+channels[daphne]==4.3.2
+channels-redis==4.3.0
+psycopg[binary]==3.3.10
+django-environ==0.14.0
+argon2-cffi==25.1.0
