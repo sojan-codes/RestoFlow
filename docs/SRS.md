@@ -84,6 +84,7 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 | TBL-1 | Each table has its own QR code, which can be replaced if misused. | 2 |
 | TBL-2 | Table occupancy and cleaning status are shown live. | 3 |
 | WEB-1 | Each restaurant has a public page and menu. | 2 |
+| WEB-4 | Guests can find restaurants by name, city or kind of food. Owners choose whether to be listed. | 2 |
 | WEB-2 | Owners set branding: logo, colours and images. | 7 |
 | WEB-3 | Owners build their site from a set of configurable sections. | 7 |
 

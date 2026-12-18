@@ -13,6 +13,7 @@ export default defineConfig({
     // work without any CORS setup.
     proxy: {
       '/api': { target: backend },
+      '/media': { target: backend },
       '/ws': { target: backend, ws: true },
     },
   },

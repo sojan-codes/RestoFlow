@@ -102,6 +102,14 @@ type Entry = [path: string, label: string, ...needs: (PermissionName | 'member')
 const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
   { entries: [['', 'Overview', 'member']] },
   {
+    title: 'Today',
+    atBranch: true,
+    entries: [
+      ['tables', 'Tables', 'table.view'],
+      ['menu-today', "Today's menu", 'member'],
+    ],
+  },
+  {
     title: 'Team',
     entries: [
       ['staff', 'Staff', 'staff.view'],
@@ -111,6 +119,8 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
   {
     title: 'Restaurant',
     entries: [
+      ['menu', 'Menu and prices', 'menu.edit'],
+      ['settings', 'Settings', 'restaurant.settings'],
       ['owners', 'Owners', 'ownership.manage'],
       ['audit-log', 'Audit log', 'audit.view'],
       ['export', 'Data export', 'data.export'],
@@ -122,7 +132,7 @@ function ManageShell() {
   const { me, id, restaurant, access, branch, setBranch } = useRestaurant()
 
   function visible(atBranch: boolean | undefined, need: PermissionName | 'member') {
-    if (need === 'member') return true
+    if (need === 'member') return !atBranch || !!branch
     return atBranch ? !!branch && can(access, need, branch.id) : can(access, need)
   }
 

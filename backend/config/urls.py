@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
 
@@ -10,6 +11,8 @@ api_v1 = [
     path("", include("apps.platform_admin.urls")),
     path("", include("apps.applications.urls")),
     path("", include("apps.exports.urls")),
+    path("", include("apps.menu.urls")),
+    path("", include("apps.tables.urls")),
 ]
 
 urlpatterns = [
@@ -21,4 +24,8 @@ handler404 = "apps.core.errors.not_found"
 handler500 = "apps.core.errors.server_error"
 
 if settings.DEBUG:
-    urlpatterns += [path("api/schema/", SpectacularAPIView.as_view(), name="schema")]
+    urlpatterns += [
+        path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+        # In production the web server publishes these files.
+        *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
+    ]

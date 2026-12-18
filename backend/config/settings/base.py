@@ -34,6 +34,8 @@ INSTALLED_APPS = [
     "apps.platform_admin",
     "apps.applications",
     "apps.exports",
+    "apps.menu",
+    "apps.tables",
 ]
 
 MIDDLEWARE = [
@@ -137,6 +139,10 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"  # Stored and computed in UTC; branches carry their own display timezone.
 USE_TZ = True
 STATIC_URL = "static/"
+
+# Pictures uploaded by restaurants. Public: the web server publishes this folder.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = env("PUBLIC_FILES_ROOT", default=str(BASE_DIR.parent / ".local" / "public"))
 
 # Files that are never served directly. The web server and the job worker must both reach
 # them, so on several machines this needs shared storage.

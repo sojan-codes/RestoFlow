@@ -23,7 +23,7 @@ Planning documents, backend and frontend skeletons, development database.
 
 *Done when:* a restaurant can apply, be approved, sign in, and add a manager and a waiter, and the tests in [PERMISSIONS.md](PERMISSIONS.md) section 9 pass.
 
-## Phase 2: Restaurant setup and public menu
+## Phase 2: Restaurant setup and public menu (complete)
 
 Branches, menu with images and options, availability per branch, tables with QR codes, public restaurant page.
 

@@ -62,11 +62,14 @@ class AddTenantForeignKey(_TableOperation):
 
     Row-level security does not cover this: PostgreSQL ignores it when checking foreign
     keys. Declare the model field with db_constraint=False, since this replaces it.
+
+    With same_branch, both rows must also belong to the same branch.
     """
 
-    def __init__(self, model_name, field_name):
+    def __init__(self, model_name, field_name, same_branch=False):
         self.model_name = model_name
         self.field_name = field_name
+        self.same_branch = same_branch
 
     def _parts(self, model):
         field = model._meta.get_field(self.field_name)
@@ -75,10 +78,11 @@ class AddTenantForeignKey(_TableOperation):
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
         def sql(model, quote):
             field, name = self._parts(model)
+            scope = "restaurant_id, branch_id" if self.same_branch else "restaurant_id"
             return (
                 f"ALTER TABLE {quote(model._meta.db_table)} ADD CONSTRAINT {quote(name)} "
-                f"FOREIGN KEY (restaurant_id, {quote(field.column)}) "
-                f"REFERENCES {quote(field.related_model._meta.db_table)} (restaurant_id, id)"
+                f"FOREIGN KEY ({scope}, {quote(field.column)}) "
+                f"REFERENCES {quote(field.related_model._meta.db_table)} ({scope}, id)"
             )
 
         self._run(schema_editor, to_state, app_label, sql)
@@ -91,4 +95,38 @@ class AddTenantForeignKey(_TableOperation):
         self._run(schema_editor, from_state, app_label, sql)
 
     def describe(self):
-        return f"Keep {self.model_name}.{self.field_name} within one restaurant"
+        place = "branch" if self.same_branch else "restaurant"
+        return f"Keep {self.model_name}.{self.field_name} within one {place}"
+
+
+def protections(migration, get_model):
+    """The operations above that a new migration needs. Used by our makemigrations."""
+    from .models import BranchModel, TenantModel
+
+    enable, link = [], []
+
+    def add_link(model, field):
+        target = field.remote_field and field.related_model
+        if not target or not issubclass(target, TenantModel):
+            return
+        same_branch = (
+            issubclass(model, BranchModel)
+            and issubclass(target, BranchModel)
+            and field.name not in model.may_cross_branches
+        )
+        extra = {"same_branch": True} if same_branch else {}
+        link.append(AddTenantForeignKey(model.__name__, field.name, **extra))
+
+    for operation in migration.operations:
+        name = type(operation).__name__
+        if name == "CreateModel":
+            model = get_model(migration.app_label, operation.name)
+            if issubclass(model, TenantModel):
+                enable.append(EnableTenantIsolation(operation.name))
+                for field_name, _ in operation.fields:
+                    add_link(model, model._meta.get_field(field_name))
+        elif name == "AddField":
+            model = get_model(migration.app_label, operation.model_name)
+            if issubclass(model, TenantModel):
+                add_link(model, model._meta.get_field(operation.name))
+    return enable + link

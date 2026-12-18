@@ -15,6 +15,8 @@ import { HomePage } from './pages/account/HomePage'
 import { SignInPage } from './pages/account/SignIn'
 import { ApplicationPage } from './pages/ApplicationPage'
 import { ApplyPage } from './pages/ApplyPage'
+import { BranchMenuGuestPage, TablePage } from './pages/guest/MenuPages'
+import { FindRestaurantsPage, RestaurantPage } from './pages/guest/RestaurantPages'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { StartPage } from './pages/StartPage'
 import { StatusPage } from './pages/StatusPage'
@@ -65,6 +67,10 @@ export const routes: RouteObject[] = [
       { path: '/ownership/confirm', element: <OwnershipConfirmPage /> },
       { path: '/ownership/accept', element: <OwnershipAcceptPage /> },
       { path: '/home', element: <HomePage /> },
+      { path: '/restaurants', element: <FindRestaurantsPage /> },
+      { path: '/r/:slug', element: <RestaurantPage /> },
+      { path: '/r/:slug/menu/:branchId', element: <BranchMenuGuestPage /> },
+      { path: '/r/:slug/t/:token', element: <TablePage /> },
       { path: '/export/:restaurantId', lazy: manage('SuspendedExportPage') },
       { path: '/manage', element: <Navigate to="/home" replace /> },
       {
@@ -72,6 +78,15 @@ export const routes: RouteObject[] = [
         lazy: manage('ManageLayout'),
         children: [
           { index: true, lazy: manage('OverviewPage') },
+          {
+            lazy: manage('BranchPage'),
+            children: [
+              { path: 'tables', lazy: manage('TablesPage') },
+              { path: 'menu-today', lazy: manage('BranchMenuPage') },
+            ],
+          },
+          { path: 'menu', lazy: manage('MenuPage') },
+          { path: 'settings', lazy: manage('SettingsPage') },
           { path: 'staff', lazy: manage('StaffPage') },
           { path: 'roles', lazy: manage('RolesPage') },
           { path: 'owners', lazy: manage('OwnersPage') },

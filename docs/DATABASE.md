@@ -19,7 +19,7 @@ Each tenant table must have all of these. `tests/test_tenant_schema.py` inspects
 
 Every tenant table must also be listed in `apps/exports/content.py`, as exported or with the reason why not.
 
-To add one: inherit from `TenantModel`, declare links to other tenant tables with `db_constraint=False`, and add `EnableTenantIsolation` and `AddTenantForeignKey` to the same migration that creates the table.
+To add one: inherit from `TenantModel`, or from `BranchModel` for tables marked (B), and declare links to other tenant tables with `db_constraint=False`. Our `makemigrations` then adds `EnableTenantIsolation` and `AddTenantForeignKey` by itself. A link between two (B) tables also includes `branch_id`, so both rows must belong to the same branch.
 
 1. Row-level security, enabled and *forced*, so that it also applies to the role that owns the table:
 
@@ -119,8 +119,9 @@ erDiagram
 
 | Table | Main columns and rules |
 |---|---|
-| `restaurant` **(exists)** | `name`, `slug` (unique), `status` (active, suspended), `currency` (default NPR). Later: `plan_id` |
-| `branch` **(exists)** | `name` (unique per restaurant), `address`, `timezone` (default Asia/Kathmandu). Later: `is_active` |
+| `restaurant` **(exists)** | `name`, `slug` (unique), `status` (active, suspended), `currency` (default NPR), `city`, `cuisine`, `is_listed`. Later: `plan_id` |
+| `branch` **(exists)** | `name` (unique per restaurant), `address`, `phone`, `timezone` (default Asia/Kathmandu), `opening_hours` (JSON), `day_starts_at`, `is_active` |
+| `restaurant_profile` **(exists)** | `description`, `phone`, `email` for guests. One per restaurant. |
 | `membership` **(exists)** | `user_id` (empty while invited), `invited_email` (only while invited), `is_owner`, `status` (invited, active, suspended, removed), `suspended_by_owner`. One per person and restaurant, not counting removed ones. |
 | `role` **(exists)** | `name`, `tier` (manager, employee); unique name per restaurant, ignoring case |
 | `role_permission` **(exists)** | `role_id`, `permission`, `can_delegate` |
@@ -136,15 +137,15 @@ A restaurant must keep at least one active owner. `ownership.py` locks the resta
 
 | Table | Main columns and rules |
 |---|---|
-| `menu_category` | `name`, `position`, `is_archived` |
-| `menu_item` | `category_id`, `name`, `description`, `price`, `image`, `is_archived` |
-| `option_group` | `item_id`, `name`, `min_choices`, `max_choices` |
-| `option` | `group_id`, `name`, `price_change` |
-| `branch_menu_item` (B) | `item_id`, `price_override`, `is_available` |
-| `floor` (B) | `name`, `position` |
+| `menu_category` **(exists)** | `name`, `position`, `is_archived` |
+| `menu_item` **(exists)** | `category_id`, `name`, `description`, `price`, `image`, `is_archived` |
+| `option_group` **(exists)** | `item_id`, `name`, `min_choices`, `max_choices` |
+| `option` **(exists)** | `group_id`, `name`, `price_change` |
+| `branch_menu_item` (B) **(exists)** | `item_id`, `price_override`, `is_available` |
+| `floor` (B) **(exists)** | `name`, `position` |
 | `floor_layout` (B) | `floor_id`, `version`, `objects` (JSON: walls, doors, decoration), `is_active` |
-| `dining_table` (B) | `floor_id`, `label`, `seats`, position and shape, `cleaning_status` |
-| `table_qr` (B) | `table_id`, `token_hash` (unique), `revoked_at` |
+| `dining_table` (B) **(exists)** | `floor_id`, `label` (unique per branch), `seats`, `cleaning_status` (clean, needed, cleaning), `is_archived`. Position and shape come in Phase 7. |
+| `table_qr` (B) **(exists)** | `table_id`, `token` (unique), `revoked_at`. One active code per table. See decision D23. |
 
 Tables are real rows because orders refer to them. Walls and decoration are JSON because nothing else does.
 

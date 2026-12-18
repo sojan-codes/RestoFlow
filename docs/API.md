@@ -110,7 +110,7 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `GET {r}/` **(exists)** | Restaurant details | 1 |
 | `GET {r}/branches/` **(exists)** | Branches the member may work at | 1 |
 | `GET {b}/` **(exists)** | One branch | 1 |
-| Changes to the above | Restaurant and branch settings | 2 |
+| `GET`, `PUT {r}/settings/`, `POST {r}/branches/`, `PUT {b}/` **(exist)** | Restaurant and branch settings. Owner only. | 2 |
 | `GET {r}/owners/` **(exists)** | Owners, and ownership changes that are under way | 1 |
 | `POST {r}/owners/invite/`, `.../transfer/`, `.../{id}/remove/` **(exist)** | Ask for a change. Needs a recent password and the restaurant's name. | 1 |
 | `POST {r}/owners/changes/{id}/cancel/` **(exists)** | Stop a change, including a recovery | 1 |
@@ -126,9 +126,9 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `POST .../roles/`, `.../roles/{id}/remove/` **(exist)** | Give a role at a branch, or take it away | 1 |
 | `POST .../overrides/`, `.../overrides/{id}/remove/` **(exist)** | Allow or deny one permission for one person | 1 |
 | `GET {r}/audit-log/` **(exists)** | This restaurant's own events. Same filters as the platform log, without addresses. | 1 |
-| `{r}/menu/categories/`, `{r}/menu/items/` | Menu | 2 |
-| `{b}/menu/items/{id}/availability/` | Availability at a branch | 2 |
-| `{b}/tables/`, `{b}/tables/{id}/qr/` | Tables and QR codes | 2 |
+| `{r}/menu/categories/`, `{r}/menu/items/` **(exist)** | Menu, with `.../{id}/remove/`, `.../items/{id}/image/` and `.../categories/order/` | 2 |
+| `{b}/menu/`, `{b}/menu/items/{id}/availability/`, `.../price/` **(exist)** | What a branch sells, and its own prices | 2 |
+| `{b}/floors/`, `{b}/tables/`, `{b}/tables/{id}/qr/`, `.../cleaning/` **(exist)** | Tables and QR codes | 2 |
 | `{b}/sessions/`, `{b}/orders/`, `{b}/kitchen/` | Live operations | 3 |
 | `{b}/bills/`, `{b}/payments/`, `{b}/refunds/` | Billing | 4 |
 | `{r}/discounts/`, `{r}/coupons/` | Promotions | 4 |
@@ -143,7 +143,8 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 
 | Path | Purpose | Phase |
 |---|---|---|
-| `GET /public/{slug}/`, `GET /public/{slug}/menu/` | Restaurant page and menu | 2 |
+| `GET /public/` **(exists)** | Restaurants that chose to be listed. Search with `q`. | 2 |
+| `GET /public/{slug}/`, `.../menu/?branch=`, `.../tables/{token}/` **(exist)** | Restaurant page, a branch's menu, and the table of a QR code | 2 |
 | `POST /public/{slug}/sessions/` | Join a table with its QR token | 3 |
 | `/public/{slug}/cart/`, `/public/{slug}/orders/` | Cart, place, change and track orders | 3 |
 | `POST /public/{slug}/waiter-calls/` | Call a waiter | 3 |

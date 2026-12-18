@@ -20,12 +20,44 @@ from apps.access.models import (
     RolePermission,
 )
 from apps.audit.models import AuditLog
+from apps.menu.models import BranchMenuItem, MenuCategory, MenuItem, Option, OptionGroup
+from apps.tables.models import DiningTable, Floor
 from apps.tenancy.context import current_restaurant_id
-from apps.tenancy.models import Branch, Restaurant
+from apps.tenancy.models import Branch, Restaurant, RestaurantProfile
 
 # Fields are named one by one, so a new column is not exported by accident.
 EXPORTED = {
-    "branches": (Branch, ["id", "name", "address", "timezone", "created_at"]),
+    "branches": (
+        Branch,
+        [
+            "id",
+            "name",
+            "address",
+            "phone",
+            "timezone",
+            "opening_hours",
+            "day_starts_at",
+            "is_active",
+            "created_at",
+        ],
+    ),
+    "profile": (RestaurantProfile, ["id", "description", "phone", "email"]),
+    "menu_categories": (MenuCategory, ["id", "name", "position", "is_archived"]),
+    "menu_items": (
+        MenuItem,
+        ["id", "category_id", "name", "description", "price", "position", "is_archived"],
+    ),
+    "option_groups": (OptionGroup, ["id", "item_id", "name", "min_choices", "max_choices"]),
+    "options": (Option, ["id", "group_id", "name", "price_change"]),
+    "branch_menu_items": (
+        BranchMenuItem,
+        ["id", "branch_id", "item_id", "is_available", "price_override"],
+    ),
+    "floors": (Floor, ["id", "branch_id", "name", "position"]),
+    "tables": (
+        DiningTable,
+        ["id", "branch_id", "floor_id", "label", "seats", "cleaning_status", "is_archived"],
+    ),
     "members": (
         Membership,
         [
@@ -52,6 +84,7 @@ EXPORTED = {
 }
 NOT_EXPORTED = {
     "exports_dataexport": "Holds the keys of export files.",
+    "tables_tableqr": "Holds the codes that let someone order at a table.",
 }
 AUDIT_FIELDS = ["created_at", "action", "actor__full_name", "target_type", "target_id", "details"]
 

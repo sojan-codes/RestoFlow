@@ -35,7 +35,7 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `exports` | Data export for owners | 1 (exists) |
 | `tenancy` | Restaurants, branches, tenant context, isolation tools | 1 (exists) |
 | `access` | Memberships, invitations, roles, permissions, ownership, base views | 1 (exists) |
-| `menu`, `tables` | Menu; tables, QR codes, floors | 2 |
+| `menu`, `tables` | Menu; tables, QR codes, floors | 2 (exists) |
 | `orders` | Table sessions, carts, orders, kitchen | 3 |
 | `billing`, `payments` | Bills and receipts; providers and verification | 4 |
 | `inventory`, `workforce` | Stock and suppliers; shifts, tasks, pay | 5 |
@@ -48,6 +48,7 @@ Rules inside an app:
 - **Views** handle HTTP and check permission. They contain no business rules.
 - **`services.py`** holds operations that change data. Each runs in a transaction.
 - **`selectors.py`** holds non-trivial reads, when an app needs it.
+- Plain records without rules of their own, such as floors, use `resource()` in `apps/access/resources.py` instead of views of their own.
 - An app changes another app's data only through that app's services.
 
 ## 3. How a tenant request works
@@ -160,3 +161,9 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 **D21. Applicants do not need an account.** The form is public, and a link sent by email proves the address before anyone reviews it. Approval creates the restaurant without an owner and invites the applicant, so approving never gives anyone access by itself.
 
 **D22. Exports are made by a job and stored encrypted.** Each file has its own key, kept only in the database. The file alone is useless, also in an old backup, and deleting the key destroys every copy. Each row is checked once more while it is written, and every tenant table must be either exported or listed with a reason.
+
+**D23. QR tokens are stored as they are.** A password must never be readable in the database, but a QR code is printed on a table where anyone can read it, and it allows only ordering there. Keeping the token lets staff print the same code again. Replacing a code makes the old one useless.
+
+**D24. Uploaded pictures are drawn anew.** Only JPEG, PNG and WebP are read, and each is saved as a new WebP file. This removes the location that phones store in photos, and anything hidden in the file.
+
+**D25. Nothing that costs money.** The project owner decided on 2026-12-18 that the project uses no paid service, API or licence without their permission. Where a feature would need one, we build a free local alternative.

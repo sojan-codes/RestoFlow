@@ -50,6 +50,10 @@ class Action(StrEnum):
     EXPORT_DELETED = "export.deleted"
     APPLICATION_APPROVED = "application.approved"
     APPLICATION_REJECTED = "application.rejected"
+    # Ordinary records, such as dishes, tables and suppliers. The target says which kind.
+    RECORD_ADDED = "record.added"
+    RECORD_CHANGED = "record.changed"
+    RECORD_REMOVED = "record.removed"
 
 
 # The only details each action may carry. Anything else is an error, so a password, token
@@ -89,6 +93,9 @@ DETAILS = {
         "may_give_removed",
     },
     Action.ROLE_REMOVED: {"name"},
+    Action.RECORD_ADDED: {"name"},
+    Action.RECORD_CHANGED: {"name", "fields", "changes"},
+    Action.RECORD_REMOVED: {"name"},
 }
 MAX_TEXT = 500
 

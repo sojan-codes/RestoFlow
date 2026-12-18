@@ -2,7 +2,7 @@
 
 A multi-tenant, web-based platform for running restaurants. Many restaurants share one installation with their data kept apart, and anyone will be able to run their own copy.
 
-The project is at an early stage. The backend has sign-in, platform staff, restaurant applications, branches, staff roles and permissions, ownership, data export and an audit log, with each restaurant's data kept apart. There are screens for all of this, but no menu, orders or payments yet. See [PROGRESS.md](PROGRESS.md).
+The project is at an early stage. It has sign-in, platform staff, restaurant applications, branches, staff roles and permissions, ownership, data export, an audit log, menus, tables with QR codes and public pages, with each restaurant's data kept apart. There are no orders or payments yet. See [PROGRESS.md](PROGRESS.md).
 
 ## Documents
 

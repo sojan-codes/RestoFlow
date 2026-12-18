@@ -1,21 +1,14 @@
 from django.urls import path
 
-from .views import BranchDetailView, BranchListView, RestaurantDetailView
+from . import views
+
+RESTAURANT = "restaurants/<uuid:restaurant_id>/"
 
 urlpatterns = [
-    path(
-        "restaurants/<uuid:restaurant_id>/",
-        RestaurantDetailView.as_view(),
-        name="restaurant-detail",
-    ),
-    path(
-        "restaurants/<uuid:restaurant_id>/branches/",
-        BranchListView.as_view(),
-        name="branch-list",
-    ),
-    path(
-        "restaurants/<uuid:restaurant_id>/branches/<uuid:branch_id>/",
-        BranchDetailView.as_view(),
-        name="branch-detail",
-    ),
+    path(RESTAURANT, views.RestaurantDetailView.as_view()),
+    path(f"{RESTAURANT}settings/", views.RestaurantSettingsView.as_view()),
+    path(f"{RESTAURANT}branches/", views.BranchListView.as_view()),
+    path(f"{RESTAURANT}branches/<uuid:branch_id>/", views.BranchDetailView.as_view()),
+    path("public/", views.ListedRestaurantsView.as_view()),
+    path("public/<slug:slug>/", views.PublicPageView.as_view()),
 ]

@@ -9,6 +9,7 @@ from apps.access.permissions import Permission
 from apps.core.authentication import CsrfSessionAuthentication
 from apps.platform_admin.access import PlatformAPIView
 from apps.platform_admin.permissions import PlatformPermission
+from apps.tenancy.public import PublicRestaurantView
 
 # Adding an entry here is a security decision: the endpoint is open to anyone.
 PUBLIC_ROUTES = {
@@ -21,6 +22,10 @@ PUBLIC_ROUTES = {
     "api/v1/auth/password-reset/confirm/",
     "api/v1/applications/",
     "api/v1/applications/status/",
+    "api/v1/public/",
+    "api/v1/public/<slug:slug>/",
+    "api/v1/public/<slug:slug>/menu/",
+    "api/v1/public/<slug:slug>/tables/<str:token>/",
 }
 READ_ONLY = {"get", "head", "options"}
 
@@ -59,6 +64,14 @@ def test_routes_naming_a_restaurant_use_the_tenant_base_views():
             assert view and issubclass(view, TenantAPIView), path
         if "branch_id" in path:
             assert view and issubclass(view, BranchAPIView), path
+
+
+def test_public_routes_of_a_restaurant_use_the_public_base_view():
+    """It opens the tenant context and hides suspended restaurants."""
+    for path, callback in routes(get_resolver().url_patterns):
+        if "<slug:slug>" in path:
+            assert path.startswith("api/v1/public/<slug:slug>/"), path
+            assert issubclass(callback.cls, PublicRestaurantView), path
 
 
 def test_every_route_that_changes_data_checks_csrf():

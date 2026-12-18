@@ -134,6 +134,19 @@ Known limits:
 3. **An export is built in memory.** That is fine for today's small data, but must change before orders are exported.
 4. **Deletion depends on the job worker,** with the daily cleanup as a second chance. Downloads stop at the right time regardless.
 
+### Public pages and pictures
+
+| Risk | Control | Status |
+|---|---|---|
+| A public page showing private data | Public views name each field, and run in the restaurant's tenant context | Built |
+| Listing a restaurant that does not want it | Owners choose to be listed. A suspended restaurant has no public page. | Built |
+| A harmful or revealing upload | Only pictures, at most 8 MB, always drawn anew without their metadata | Built |
+| A misused QR code | It only opens ordering at one table, and can be replaced | Built |
+
+### Every endpoint
+
+`tests/test_every_endpoint.py` reads the list of endpoints from the code and tries each one as a visitor, as another restaurant's owner, as a member without permissions, and as a manager of another branch. It also checks that the named permission, and no other, opens it. New endpoints are covered without anyone adding them.
+
 ### Applications
 
 Known limits:

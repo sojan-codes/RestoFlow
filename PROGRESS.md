@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-**Current phase:** Phase 1 is complete. Phase 2 (restaurant setup and public menu) is next.
+**Current phase:** Phases 1 and 2 are complete. Phase 3 (ordering and kitchen) is next.
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
@@ -83,15 +83,25 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - Fixed: cancelling a recovery could leave a restaurant without any way to invite its first owner.
 - 428 backend and 20 frontend tests. The path from application to a working manager and waiter was also walked through in Chrome with real emails.
 
+### Phase 2: restaurant setup and public menu
+
+- Branches with opening hours, and restaurant settings.
+- Menu with categories, dishes, pictures and choices. Each branch can have its own prices and sell out of a dish.
+- Floors and tables with printable QR codes that can be replaced.
+- Public pages: list of restaurants, restaurant, menu, and the table behind a QR code.
+- Migrations protect new tenant tables by themselves, and links between records of a branch cannot leave it.
+- A test tries every endpoint as the wrong person. It finds new endpoints by itself.
+- 518 backend and 28 frontend tests, and a walkthrough in Chrome on a computer and a phone screen.
+
 ## Not built yet
 
-No menu, table, order or payment code yet.
+No order, kitchen or payment code yet.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task
 
-Phase 2: branches, menu, tables with QR codes, and the public restaurant page. See `docs/ROADMAP.md`.
+Phase 3: table sessions, carts, orders, kitchen screen, live updates and waiter calls. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -119,10 +129,14 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D20: The password is confirmed at its own endpoint.
 - D21: Applicants do not need an account.
 - D22: Exports are made by a job and stored encrypted.
+- D23: QR tokens are stored as they are, so codes can be printed again.
+- D24: Uploaded pictures are drawn anew.
+- D25: Nothing that costs money.
 
 Made by the project owner on 2026-12-18:
 
 - MIT licence.
+- No paid service, API, subscription or licence without explicit permission. Payments are simulated and labelled as such, unless a provider is free to integrate.
 - Launch market Nepal, with NPR and Asia/Kathmandu as defaults.
 - Tax and invoice rules are settled before billing is built (Phase 4). The billing design stays flexible until then.
 - Suspension blocks normal access for everyone at the restaurant. Records are kept, and authorized owners can export them. Both are built (step 5).

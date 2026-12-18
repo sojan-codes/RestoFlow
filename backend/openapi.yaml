@@ -822,6 +822,126 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/public/:
+    get:
+      operationId: public_restaurants
+      description: Restaurants whose owners chose to be listed. Only what the restaurant
+        table holds.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 1
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListedRestaurantPage'
+          description: ''
+  /api/v1/public/{slug}/:
+    get:
+      operationId: public_restaurant
+      description: |-
+        Runs the request in the context of the restaurant named by its web address.
+
+        A suspended restaurant looks like one that does not exist. Whatever such a view returns
+        is public, so it must name each field.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicRestaurant'
+          description: ''
+  /api/v1/public/{slug}/menu/:
+    get:
+      operationId: public_menu
+      description: |-
+        Runs the request in the context of the restaurant named by its web address.
+
+        A suspended restaurant looks like one that does not exist. Whatever such a view returns
+        is public, so it must name each field.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicMenu'
+          description: ''
+  /api/v1/public/{slug}/tables/{token}/:
+    get:
+      operationId: public_table
+      description: Which table a QR code belongs to.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTable'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/:
     get:
       operationId: restaurant_detail
@@ -939,6 +1059,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/BranchList'
           description: ''
+    post:
+      operationId: branch_add
+      description: Branches the signed-in member may work at.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Branch'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/:
     get:
       operationId: branch_detail
@@ -967,6 +1114,530 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Branch'
+          description: ''
+    put:
+      operationId: branch_change
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Branch'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/:
+    get:
+      operationId: floor_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloorList'
+          description: ''
+    post:
+      operationId: floor_add
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Floor'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Floor'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{record_id}/:
+    put:
+      operationId: floor_change
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Floor'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Floor'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{record_id}/remove/:
+    post:
+      operationId: floor_remove
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/menu/:
+    get:
+      operationId: branch_menu
+      description: The menu as this branch sells it. Everyone who works here may see
+        it.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchMenu'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/menu/items/{item_id}/availability/:
+    post:
+      operationId: menu_item_availability
+      description: Mark a dish as sold out, or as available again.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Availability'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchOffer'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/menu/items/{item_id}/price/:
+    post:
+      operationId: menu_item_branch_price
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchPrice'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchOffer'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tables/:
+    get:
+      operationId: table_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningTableList'
+          description: ''
+    post:
+      operationId: table_add
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiningTable'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningTable'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tables/{record_id}/:
+    put:
+      operationId: table_change
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiningTable'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningTable'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tables/{record_id}/remove/:
+    post:
+      operationId: table_remove
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tables/{table_id}/cleaning/:
+    post:
+      operationId: table_cleaning
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Cleaning'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningTable'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tables/{table_id}/qr/:
+    get:
+      operationId: table_qr
+      description: The address behind a table's QR code. Posting replaces it, for
+        example after misuse.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableQr'
+          description: ''
+    post:
+      operationId: table_qr_replace
+      description: The address behind a table's QR code. Posting replaces it, for
+        example after misuse.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: table_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableQr'
           description: ''
   /api/v1/restaurants/{restaurant_id}/exports/:
     get:
@@ -1346,6 +2017,317 @@ paths:
               schema:
                 $ref: '#/components/schemas/Member'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/menu/categories/:
+    get:
+      operationId: menu_category_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategoryList'
+          description: ''
+    post:
+      operationId: menu_category_add
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuCategory'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategory'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/menu/categories/{record_id}/:
+    put:
+      operationId: menu_category_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuCategory'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategory'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/menu/categories/{record_id}/remove/:
+    post:
+      operationId: menu_category_remove
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/menu/categories/order/:
+    post:
+      operationId: menu_category_order
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderOfCategories'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategoryList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/menu/items/:
+    get:
+      operationId: menu_item_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemList'
+          description: ''
+    post:
+      operationId: menu_item_add
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItem'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItem'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/menu/items/{item_id}/:
+    put:
+      operationId: menu_item_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItem'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItem'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/menu/items/{item_id}/image/:
+    post:
+      operationId: menu_item_image
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImageUpload'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItem'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/menu/items/{item_id}/image/remove/:
+    post:
+      operationId: menu_item_image_remove
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/menu/items/{item_id}/remove/:
+    post:
+      operationId: menu_item_remove
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/restaurants/{restaurant_id}/owners/:
     get:
       operationId: owner_list
@@ -1619,6 +2601,57 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/restaurants/{restaurant_id}/settings/:
+    get:
+      operationId: restaurant_settings
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantSettings'
+          description: ''
+    put:
+      operationId: restaurant_settings_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestaurantSettings'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantSettings'
+          description: ''
 components:
   schemas:
     AcceptInvitation:
@@ -1905,6 +2938,13 @@ components:
       required:
       - next_cursor
       - results
+    Availability:
+      type: object
+      properties:
+        is_available:
+          type: boolean
+      required:
+      - is_available
     Branch:
       type: object
       properties:
@@ -1914,18 +2954,24 @@ components:
           readOnly: true
         name:
           type: string
-          readOnly: true
+          maxLength: 150
         address:
           type: string
-          readOnly: true
+        phone:
+          type: string
+          maxLength: 30
         timezone:
           type: string
-          readOnly: true
+          maxLength: 64
+        opening_hours: {}
+        day_starts_at:
+          type: string
+          format: time
+        is_active:
+          type: boolean
       required:
-      - address
       - id
       - name
-      - timezone
     BranchAccess:
       type: object
       properties:
@@ -1953,6 +2999,97 @@ components:
             $ref: '#/components/schemas/Branch'
       required:
       - results
+    BranchMenu:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuCategory'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BranchOffer'
+      required:
+      - categories
+      - items
+    BranchOffer:
+      type: object
+      description: The same for staff, who also see whether the price is the branch's
+        own.
+      properties:
+        id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        image:
+          type: string
+          nullable: true
+          readOnly: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        is_available:
+          type: boolean
+        option_groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionGroup'
+        menu_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        price_override:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - category_id
+      - description
+      - id
+      - image
+      - is_available
+      - menu_price
+      - name
+      - option_groups
+      - price
+      - price_override
+    BranchPrice:
+      type: object
+      properties:
+        price_override:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: null means the price of the menu
+      required:
+      - price_override
+    Cleaning:
+      type: object
+      properties:
+        cleaning_status:
+          $ref: '#/components/schemas/CleaningStatusEnum'
+      required:
+      - cleaning_status
+    CleaningStatusEnum:
+      enum:
+      - clean
+      - needed
+      - cleaning
+      type: string
+      description: |-
+        * `clean` - Clean
+        * `needed` - Needed
+        * `cleaning` - Cleaning
     ConfirmName:
       type: object
       properties:
@@ -2006,6 +3143,42 @@ components:
       - id
       - platform
       - restaurants
+    DiningTable:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        floor_id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          maxLength: 30
+        seats:
+          type: integer
+          maximum: 100
+          minimum: 1
+        cleaning_status:
+          allOf:
+          - $ref: '#/components/schemas/CleaningStatusEnum'
+          readOnly: true
+      required:
+      - cleaning_status
+      - floor_id
+      - id
+      - label
+      - seats
+    DiningTableList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiningTable'
+      required:
+      - results
     EffectEnum:
       enum:
       - allow
@@ -2103,6 +3276,32 @@ components:
         * `ready` - Ready
         * `failed` - Failed
         * `expired` - Expired
+    Floor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+      required:
+      - id
+      - name
+    FloorList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Floor'
+      required:
+      - results
     Health:
       type: object
       properties:
@@ -2121,6 +3320,14 @@ components:
       description: |-
         * `ok` - ok
         * `unavailable` - unavailable
+    ImageUpload:
+      type: object
+      properties:
+        image:
+          type: string
+          format: uri
+      required:
+      - image
     Invite:
       type: object
       properties:
@@ -2163,6 +3370,41 @@ components:
         * `transfer` - Transfer
         * `remove` - Remove
         * `recovery` - Recovery
+    ListedRestaurant:
+      type: object
+      properties:
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        city:
+          type: string
+          readOnly: true
+        cuisine:
+          type: string
+          readOnly: true
+      required:
+      - city
+      - cuisine
+      - name
+      - slug
+    ListedRestaurantPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListedRestaurant'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
     Login:
       type: object
       properties:
@@ -2243,6 +3485,79 @@ components:
         * `active` - Active
         * `suspended` - Suspended
         * `removed` - Removed
+    MenuCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+      required:
+      - id
+      - name
+    MenuCategoryList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuCategory'
+      required:
+      - results
+    MenuItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        category_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+          maxLength: 1000
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        image:
+          type: string
+          nullable: true
+          readOnly: true
+        option_groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionGroup'
+      required:
+      - category_id
+      - id
+      - image
+      - name
+      - price
+    MenuItemList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuItem'
+      required:
+      - results
     MethodsEnum:
       enum:
       - business_registration
@@ -2302,6 +3617,96 @@ components:
       required:
       - confirm_name
       - email
+    Offer:
+      type: object
+      description: A dish as a branch sells it.
+      properties:
+        id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        image:
+          type: string
+          nullable: true
+          readOnly: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        is_available:
+          type: boolean
+        option_groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionGroup'
+      required:
+      - category_id
+      - description
+      - id
+      - image
+      - is_available
+      - name
+      - option_groups
+      - price
+    Option:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        price_change:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+      required:
+      - name
+    OptionGroup:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        min_choices:
+          type: integer
+          maximum: 20
+          minimum: 0
+          default: 0
+        max_choices:
+          type: integer
+          maximum: 20
+          minimum: 1
+          default: 1
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+      required:
+      - name
+      - options
+    OrderOfCategories:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+      required:
+      - ids
     Override:
       type: object
       properties:
@@ -2608,6 +4013,112 @@ components:
           minimum: 24
       required:
       - audit_retention_months
+    PublicBranch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        timezone:
+          type: string
+          readOnly: true
+        opening_hours:
+          readOnly: true
+      required:
+      - address
+      - id
+      - name
+      - opening_hours
+      - phone
+      - timezone
+    PublicMenu:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuCategory'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Offer'
+      required:
+      - categories
+      - items
+    PublicProfile:
+      type: object
+      properties:
+        description:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+      required:
+      - description
+      - email
+      - phone
+    PublicRestaurant:
+      type: object
+      properties:
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        currency:
+          type: string
+          readOnly: true
+        city:
+          type: string
+          readOnly: true
+        cuisine:
+          type: string
+          readOnly: true
+        profile:
+          $ref: '#/components/schemas/PublicProfile'
+        branches:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicBranch'
+      required:
+      - branches
+      - city
+      - cuisine
+      - currency
+      - name
+      - profile
+      - slug
+    PublicTable:
+      type: object
+      properties:
+        label:
+          type: string
+        branch_id:
+          type: string
+          format: uuid
+        branch_name:
+          type: string
+      required:
+      - branch_id
+      - branch_name
+      - label
     Recovery:
       type: object
       properties:
@@ -2854,6 +4365,46 @@ components:
         * `report.shift` - report.shift
         * `report.finance` - report.finance
         * `report.staff` - report.staff
+    RestaurantSettings:
+      type: object
+      description: What an owner can change. The web address stays, because it is
+        printed on tables.
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        city:
+          type: string
+          maxLength: 100
+        cuisine:
+          type: string
+          maxLength: 100
+        is_listed:
+          type: boolean
+        description:
+          type: string
+          maxLength: 2000
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+      required:
+      - city
+      - cuisine
+      - currency
+      - description
+      - email
+      - is_listed
+      - name
+      - phone
     RestaurantStatusEnum:
       enum:
       - active
@@ -3022,6 +4573,21 @@ components:
           maxLength: 500
       required:
       - reason
+    TableQr:
+      type: object
+      properties:
+        table_id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        url:
+          type: string
+          readOnly: true
+      required:
+      - label
+      - table_id
+      - url
     TierEnum:
       enum:
       - manager

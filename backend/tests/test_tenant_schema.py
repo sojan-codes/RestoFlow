@@ -5,7 +5,7 @@ from django.apps import apps
 from django.core.management import call_command
 from django.db import connection
 
-from apps.tenancy.models import Restaurant, TenantManager, TenantModel
+from apps.tenancy.models import BranchModel, Restaurant, TenantManager, TenantModel
 
 POLICY = (
     "(restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)"
@@ -130,6 +130,26 @@ def test_the_inspection_notices_missing_protection(sql):
     assert protection_problems() != []
 
 
+@pytest.mark.django_db
+def test_links_between_records_of_a_branch_stay_within_it():
+    """Unless the model says that a link may cross branches."""
+    for model in apps.get_models():
+        if not issubclass(model, BranchModel):
+            continue
+        for field in model._meta.concrete_fields:
+            target = field.related_model
+            if target and issubclass(target, BranchModel):
+                if field.name in model.may_cross_branches:
+                    continue
+                found = query(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE contype = 'f'"
+                    " AND conrelid = %s::regclass AND confrelid = %s::regclass",
+                    [model._meta.db_table, target._meta.db_table],
+                )
+                wanted = f"FOREIGN KEY (restaurant_id, branch_id, {field.column})"
+                assert any(d.startswith(wanted) for (d,) in found), (model, field.name)
+
+
 def test_every_model_linked_to_a_restaurant_is_a_tenant_model():
     for model in apps.get_models():
         if any(f.related_model is Restaurant for f in model._meta.concrete_fields):
@@ -150,8 +170,10 @@ def test_migrations_can_be_undone_and_reapplied():
     before = policies()
     assert before
     try:
-        call_command("migrate", "access", "zero", verbosity=0)
-        assert set(tenant_tables()) == {"tenancy_branch"}
+        tenant_apps = {m._meta.app_label for m in apps.get_models() if issubclass(m, TenantModel)}
+        for app in tenant_apps - {"tenancy"}:
+            call_command("migrate", app, "zero", verbosity=0)
+        assert set(tenant_tables()) == {"tenancy_branch", "tenancy_restaurantprofile"}
         call_command("migrate", "tenancy", "zero", verbosity=0)
         assert tenant_tables() == {}
         assert policies() == set()

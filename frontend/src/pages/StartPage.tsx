@@ -33,6 +33,9 @@ export function StartPage() {
             <ButtonLink to="/apply" variant="primary" size="large">
               Apply for your restaurant
             </ButtonLink>
+            <ButtonLink to="/restaurants" size="large">
+              Find a restaurant
+            </ButtonLink>
           </div>
         </div>
         <div className="border-t border-line bg-surface">

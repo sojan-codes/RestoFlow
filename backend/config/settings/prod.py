@@ -19,6 +19,7 @@ vars().update(env.email_url("EMAIL_URL"))
 
 # Required, so exports never end up somewhere nobody thought about.
 STORAGES["private"]["OPTIONS"]["location"] = env("PRIVATE_FILES_ROOT")
+MEDIA_ROOT = env("PUBLIC_FILES_ROOT")
 
 # Required, with no default. Too low, and all visitors share the proxy's login limit. Too
 # high, and visitors can fake their address.
