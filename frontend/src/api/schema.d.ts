@@ -161,6 +161,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/audit-log/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Platform events only. PostgreSQL hides restaurants' internal events here. */
+        get: operations["platform_audit_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/restaurants/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_restaurant_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/restaurants/{restaurant_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_restaurant_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/restaurants/{restaurant_id}/reinstate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_restaurant_reinstate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/restaurants/{restaurant_id}/suspend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_restaurant_suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/staff/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_staff_list"];
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_staff_appoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/staff/{staff_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        put: operations["platform_staff_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/staff/{staff_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_staff_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/": {
         parameters: {
             query?: never;
@@ -216,6 +353,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description * `admin` - admin
+         *     * `support` - support
+         * @enum {string}
+         */
+        AppointableRoleEnum: "admin" | "support";
+        AuditActor: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+        };
+        AuditLog: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly action: string;
+            readonly source: string;
+            readonly actor: components["schemas"]["AuditActor"] | null;
+            readonly target_type: string;
+            /** Format: uuid */
+            readonly target_id: string | null;
+            readonly ip: string | null;
+            readonly user_agent: string;
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        AuditLogPage: {
+            results: components["schemas"]["AuditLog"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
         Branch: {
             /** Format: uuid */
             readonly id: string;
@@ -235,6 +406,7 @@ export interface components {
             /** Format: email */
             readonly email: string;
             readonly full_name: string;
+            platform: components["schemas"]["OwnPlatformAccess"] | null;
             restaurants: components["schemas"]["OwnRestaurant"][];
         };
         Email: {
@@ -267,6 +439,10 @@ export interface components {
             email: string;
             password: string;
         };
+        OwnPlatformAccess: {
+            role: string;
+            readonly permissions: string[];
+        };
         OwnRestaurant: {
             /** Format: uuid */
             id: string;
@@ -279,6 +455,40 @@ export interface components {
             token: string;
             password: string;
         };
+        /**
+         * @description * `platform.staff.manage` - platform.staff.manage
+         *     * `platform.settings.manage` - platform.settings.manage
+         *     * `platform.application.review` - platform.application.review
+         *     * `platform.restaurant.view` - platform.restaurant.view
+         *     * `platform.restaurant.manage` - platform.restaurant.manage
+         *     * `platform.analytics.view` - platform.analytics.view
+         *     * `platform.audit.view` - platform.audit.view
+         *     * `platform.support.handle` - platform.support.handle
+         * @enum {string}
+         */
+        PermissionsEnum: "platform.staff.manage" | "platform.settings.manage" | "platform.application.review" | "platform.restaurant.view" | "platform.restaurant.manage" | "platform.analytics.view" | "platform.audit.view" | "platform.support.handle";
+        /** @description Account details only. Nothing about what happens inside the restaurant. */
+        PlatformRestaurant: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly slug: string;
+            readonly status: components["schemas"]["RestaurantStatusEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        PlatformRestaurantPage: {
+            results: components["schemas"]["PlatformRestaurant"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        /**
+         * @description * `owner` - Owner
+         *     * `admin` - Admin
+         *     * `support` - Support
+         * @enum {string}
+         */
+        PlatformRoleEnum: "owner" | "admin" | "support";
         RegistrationConfirm: {
             token: string;
             full_name: string;
@@ -298,6 +508,34 @@ export interface components {
          * @enum {string}
          */
         RestaurantStatusEnum: "active" | "suspended";
+        Staff: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: email */
+            email: string;
+            full_name: string;
+            readonly role: components["schemas"]["PlatformRoleEnum"];
+            readonly permissions: string[];
+            readonly is_active: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        StaffAppoint: {
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["AppointableRoleEnum"];
+            permissions: components["schemas"]["PermissionsEnum"][];
+        };
+        StaffChange: {
+            role: components["schemas"]["AppointableRoleEnum"];
+            permissions: components["schemas"]["PermissionsEnum"][];
+        };
+        StaffList: {
+            results: components["schemas"]["Staff"][];
+        };
+        Suspend: {
+            reason: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -546,6 +784,207 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Health"];
                 };
+            };
+        };
+    };
+    platform_audit_log: {
+        parameters: {
+            query?: {
+                action?: string;
+                actor_id?: string;
+                cursor?: string;
+                limit?: number;
+                target_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogPage"];
+                };
+            };
+        };
+    };
+    platform_restaurant_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRestaurantPage"];
+                };
+            };
+        };
+    };
+    platform_restaurant_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRestaurant"];
+                };
+            };
+        };
+    };
+    platform_restaurant_reinstate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRestaurant"];
+                };
+            };
+        };
+    };
+    platform_restaurant_suspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Suspend"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRestaurant"];
+                };
+            };
+        };
+    };
+    platform_staff_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffList"];
+                };
+            };
+        };
+    };
+    platform_staff_appoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAppoint"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Staff"];
+                };
+            };
+        };
+    };
+    platform_staff_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Staff"];
+                };
+            };
+        };
+    };
+    platform_staff_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

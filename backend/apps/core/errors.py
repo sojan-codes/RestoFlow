@@ -6,6 +6,12 @@ from rest_framework import exceptions, serializers
 from rest_framework.views import exception_handler as drf_exception_handler
 
 
+class Conflict(exceptions.APIException):
+    status_code = 409
+    default_code = "conflict"
+    default_detail = "This does not fit the current state."
+
+
 class ErrorDetailSerializer(serializers.Serializer):
     code = serializers.CharField()
     message = serializers.CharField()
@@ -51,6 +57,9 @@ def exception_handler(exc, context):
         }
     else:
         error = {"code": exc.detail.code, "message": str(exc.detail)}
+    if response.status_code == 403:
+        # Picked up by apps.audit.middleware once the request's transaction is over.
+        context["request"]._request.denial_reason = error["code"]
     response.data = {"error": error}
     return response
 

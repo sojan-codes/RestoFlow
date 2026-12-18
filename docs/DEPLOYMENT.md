@@ -54,7 +54,18 @@ DATABASE_URL=postgres://rms_owner:...@host/rms python manage.py migrate
 
 Keep the owner's password out of the web server's environment.
 
-When the audit log is added (Phase 1, step 3), its migration must also take `UPDATE` and `DELETE` on that table away from `rms_app`.
+The audit log's migration takes the right to change or delete its records away from every role except the owner. So never run `GRANT ALL ON ALL TABLES` for `rms_app` afterwards. To check, this must return only `INSERT` and `SELECT`:
+
+```
+SELECT privilege_type FROM information_schema.role_table_grants
+WHERE table_name = 'audit_auditlog' AND grantee = 'rms_app';
+```
+
+After the first migration, create the Platform Owner on the server, using the `rms_app` role:
+
+```
+python manage.py create_platform_owner --email you@example.com
+```
 
 Development uses one role for both jobs, because the test suite creates and drops databases.
 
@@ -81,3 +92,7 @@ Optional: `DJANGO_SESSION_SECONDS` (default 12 hours), `DJANGO_HSTS_SECONDS`, `D
 - Set `X-Forwarded-Proto` itself, replacing anything the visitor sent.
 - Add the visitor's address to the end of `X-Forwarded-For`. Sign-in limits rely on it. If `DJANGO_TRUSTED_PROXY_COUNT` is too low, all visitors share one limit; if it is too high, visitors can fake their address.
 - Do not let visitors reach the app server directly.
+
+## 5. Audit log storage
+
+The log only grows. Nothing deletes old records, and the app cannot. Back it up with the rest of the database, and watch its size. How long to keep records, which include IP addresses, is a legal question to settle before launch.

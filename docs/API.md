@@ -26,6 +26,8 @@ A 429 response has a `Retry-After` header with the number of seconds to wait.
 
 Someone at a suspended restaurant gets 403 with a message saying so. Outsiders still get 404.
 
+A failed CSRF check gives 403 with the code `csrf_failed`. The frontend should get a new token and try once more.
+
 ### Errors
 
 ```json
@@ -67,7 +69,7 @@ Orders and floor layouts carry a `version`. An update sends the version it was b
 | `POST /auth/register/confirm/` **(exists)** | Create the account with the token, a name and a password |
 | `POST /auth/login/` **(exists)** | Sign in. Returns the same as `/auth/me/`. |
 | `POST /auth/logout/` **(exists)** | Sign out |
-| `GET /auth/me/` **(exists)** | Current user and their restaurants. Permissions are added with roles. |
+| `GET /auth/me/` **(exists)** | Current user, their platform role and permissions, and their restaurants. Restaurant permissions are added with roles. |
 | `POST /auth/password-reset/` **(exists)** | Email a link for choosing a new password |
 | `POST /auth/password-reset/confirm/` **(exists)** | Set the new password with the token. Signs out every device. |
 | `POST /auth/invitations/{token}/accept/` | Join a restaurant or the platform team |
@@ -82,9 +84,13 @@ Links in emails open the frontend pages `/register/confirm` and `/reset-password
 |---|---|
 | `POST /applications/` | Public application form |
 | `GET /platform/applications/`, `POST .../{id}/approve/`, `.../reject/` | Review applications |
-| `GET /platform/restaurants/`, `POST .../{id}/suspend/`, `.../reinstate/` | Manage restaurants |
-| `/platform/staff/`, `/platform/settings/` | Owner only |
-| `GET /platform/audit-log/` | Audit log |
+| `GET /platform/restaurants/`, `.../{id}/` **(exist)** | Restaurant accounts. Needs `platform.restaurant.view`. |
+| `POST /platform/restaurants/{id}/suspend/`, `.../reinstate/` **(exist)** | Suspending needs a `reason`. Needs `platform.restaurant.manage`. |
+| `GET`, `POST /platform/staff/` **(exist)** | List staff; appoint someone who already has an account, with `email`, `role` and `permissions`. Owner only. |
+| `PUT /platform/staff/{id}/` **(exists)** | Replace role and permissions. Owner only. |
+| `POST /platform/staff/{id}/remove/` **(exists)** | Remove from staff. Owner only. |
+| `GET /platform/audit-log/` **(exists)** | Platform events, newest first. Filter by `action`, `actor_id` or `target_id`. Needs `platform.audit.view`. |
+| `/platform/settings/` | Platform settings. Owner only. |
 
 ### Restaurant management
 

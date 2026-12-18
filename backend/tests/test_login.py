@@ -49,6 +49,7 @@ class TestSigningIn:
             "id": str(user.id),
             "email": "asha@example.com",
             "full_name": "asha",
+            "platform": None,
             "restaurants": [],
         }
         assert "no-store" in response["Cache-Control"]
@@ -283,6 +284,7 @@ class TestLimits:
         (1, "nonsense", "unknown"),
         (1, "2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"),
         (1, "::ffff:1.1.1.1", "1.1.1.1"),
+        (1, "fe80::1%eth0", "fe80::/64"),
     ],
 )
 def test_client_address(settings, proxies, forwarded, expected):

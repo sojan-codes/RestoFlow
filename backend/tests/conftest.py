@@ -5,6 +5,7 @@ import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection
+from django.db.backends.base.operations import BaseDatabaseOperations
 from django.test import Client
 from django_tasks_db.management.commands.db_worker import Worker
 
@@ -14,6 +15,23 @@ from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch
 
 PASSWORD = "correct horse battery"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def allow_emptying_the_audit_log_between_tests():
+    """Some tests really commit, and Django then empties every table.
+
+    The audit log refuses that, so the refusal is switched off for that one step. Only the
+    owner of the table can do this, which the app is not in production.
+    """
+    original = BaseDatabaseOperations.execute_sql_flush
+
+    def flush(self, statements):
+        alter = "ALTER TABLE audit_auditlog {} TRIGGER append_only"
+        original(self, [alter.format("DISABLE"), *statements, alter.format("ENABLE")])
+
+    with patch.object(BaseDatabaseOperations, "execute_sql_flush", flush):
+        yield
 
 
 def make_user(name, password=None, **fields):

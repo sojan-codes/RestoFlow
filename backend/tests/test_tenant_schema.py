@@ -34,12 +34,16 @@ def query(sql, params=None):
 
 
 def tenant_tables():
-    """Every table with a restaurant_id column, with its PostgreSQL object ID."""
+    """Every table with a restaurant_id column, with its PostgreSQL object ID.
+
+    Except the audit log, which also holds platform events and so follows different rules.
+    tests/test_audit_log.py checks those.
+    """
     return dict(
         query(
             "SELECT c.relname, c.oid FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid"
             " WHERE a.attname = 'restaurant_id' AND NOT a.attisdropped AND c.relkind IN ('r', 'p')"
-            " AND c.relnamespace = 'public'::regnamespace"
+            " AND c.relnamespace = 'public'::regnamespace AND c.relname <> 'audit_auditlog'"
         )
     )
 
@@ -129,7 +133,12 @@ def test_every_model_linked_to_a_restaurant_is_a_tenant_model():
 @pytest.mark.django_db(transaction=True)
 def test_migrations_can_be_undone_and_reapplied():
     def policies():
-        return set(query("SELECT tablename, policyname, cmd FROM pg_policies"))
+        return set(
+            query(
+                "SELECT tablename, policyname, cmd FROM pg_policies"
+                " WHERE tablename <> 'audit_auditlog'"
+            )
+        )
 
     before = policies()
     assert before

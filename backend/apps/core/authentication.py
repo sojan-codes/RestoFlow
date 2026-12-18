@@ -1,5 +1,6 @@
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework.authentication import SessionAuthentication
+from rest_framework.exceptions import PermissionDenied
 
 
 class CsrfSessionAuthentication(SessionAuthentication):
@@ -12,6 +13,12 @@ class CsrfSessionAuthentication(SessionAuthentication):
     def authenticate(self, request):
         self.enforce_csrf(request)  # Does nothing for GET, HEAD and OPTIONS.
         return super().authenticate(request)
+
+    def enforce_csrf(self, request):
+        try:
+            super().enforce_csrf(request)
+        except PermissionDenied as error:
+            raise PermissionDenied(str(error.detail), code="csrf_failed") from error
 
     def authenticate_header(self, request):
         # Any value makes DRF answer 401 instead of 403 when nobody is signed in.

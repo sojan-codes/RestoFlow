@@ -27,9 +27,11 @@ INSTALLED_APPS = [
     "django_tasks",
     "django_tasks_db",
     "apps.core",
+    "apps.audit",
     "apps.accounts",
     "apps.tenancy",
     "apps.access",
+    "apps.platform_admin",
 ]
 
 MIDDLEWARE = [
@@ -38,6 +40,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.audit.middleware.AuditDenialsMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -114,6 +117,12 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Restaurant Management Platform API",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "HealthStatusEnum": ["ok", "unavailable"],
+        "RestaurantStatusEnum": "apps.tenancy.models.Restaurant.Status",
+        "PlatformRoleEnum": "apps.platform_admin.models.PlatformStaff.Role",
+        "AppointableRoleEnum": ["admin", "support"],
+    },
 }
 
 LANGUAGE_CODE = "en-us"

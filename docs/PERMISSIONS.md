@@ -1,6 +1,6 @@
 # Permissions
 
-Built so far: sign-in, membership, owners, limiting employees to their branches, suspension, and the deny-by-default API. Roles, individual permissions, overrides and platform staff are still planned for Phase 1.
+Built so far: sign-in, platform staff and their permissions, membership, owners, limiting employees to their branches, suspension, and the deny-by-default API. Roles, permissions and overrides *inside* a restaurant are still planned for Phase 1.
 
 Until roles exist, any active member can read their restaurant's basic details and the branches they are assigned to. There is no endpoint that changes anything.
 
@@ -29,15 +29,22 @@ Permissions are fixed names in the code, such as `menu.edit`. Roles are data: ea
 | `platform.audit.view` | Always | If granted | Never |
 | `platform.support.handle` | Always | If granted | If granted |
 
-- Only a Platform Owner can create or change platform staff.
+- Only a Platform Owner can appoint, change or remove administrators and support staff.
+- Nothing is given automatically. A new administrator or support member has only the permissions the Owner names.
 - "Never" is enforced in code, so a mistaken grant has no effect.
-- The last active Platform Owner cannot be removed, deactivated or demoted. The first is created by a command on the server, not through the website.
+- Access is looked up on every request, so a change or removal applies at once.
+- Removed staff keep their account but lose every permission. If they return, they start from none.
+- Owners cannot be appointed, changed or removed through the API. The first is created on the server with `manage.py create_platform_owner`. Adding another, for example when an Owner has lost access, needs the extra option `--allow-additional`.
+
+Permissions for applications, analytics, settings and support requests can already be assigned, but do nothing until those features exist.
 
 ### Access to a restaurant's data
 
-`platform.restaurant.view` covers account details: name, status, contacts, plan. It does not include orders, customers, staff or finances.
+`platform.restaurant.view` covers account details: name, status, contacts, plan. It does not include orders, customers, staff or finances. Today it shows the name, web address, status and creation date.
 
-To see those, platform staff need a support access grant, which is:
+`platform.audit.view` covers platform events: sign-ins by anyone, work by platform staff, and outsiders trying to open a restaurant. It includes email and IP addresses. It does not include events inside a restaurant.
+
+To see operational data, platform staff need a support access grant (Phase 6, not built). Until then, nobody on the platform can see it. A grant is:
 
 - for one restaurant and named areas, read-only unless stated otherwise;
 - approved by the Restaurant Owner, or issued by the Platform Owner when that is not possible;

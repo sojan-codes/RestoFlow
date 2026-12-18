@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-**Current phase:** Phase 1, step 2 (sign-in) is complete. Waiting for approval to start step 3.
+**Current phase:** Phase 1, step 3 (platform staff and audit log) is complete. Waiting for approval to start step 4.
 
 ## Done
 
@@ -38,15 +38,24 @@ Last updated: 2026-12-18
 - `docs/DEPLOYMENT.md`, with production database roles that were tested as written.
 - 159 backend tests. We also removed or weakened 38 protections one at a time. The tests caught 37; the test for the last one was fixed and now catches it too.
 
+### Phase 1, step 3: platform staff and audit log
+
+- Platform Owner, Administrator and Support roles. Only the Owner assigns them, and each permission is named explicitly.
+- `manage.py create_platform_owner`, tested in a real console. Owners cannot be changed through the API.
+- Audit log that PostgreSQL itself protects from changes, with platform and restaurant events kept apart.
+- Records of sign-ins, refused access, staff changes and suspensions, saved together with the change.
+- Endpoints for staff, restaurant accounts, suspension and the audit log.
+- 246 backend tests. We also removed or weakened 45 protections one at a time. The tests caught 44; a test was added for the last one and now catches it too.
+
 ## Not built yet
 
-Everything a restaurant or customer would use. There are no sign-in screens, no platform staff, roles or permissions, no data export, and no menu, order or payment code. The only page is the status page.
+Everything a restaurant or customer would use. There are no screens, no roles or permissions inside restaurants, no applications or approval, no data export, and no menu, order or payment code. The only page is the status page.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task (needs approval)
 
-Phase 1, step 3: platform staff and audit log. See `docs/ROADMAP.md`.
+Phase 1, step 4: restaurant roles and permissions. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -64,6 +73,9 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D10: Background jobs run from a PostgreSQL-backed queue (`django-tasks`).
 - D11: Anyone can create an account, but an account alone gives no access.
 - D12: Attempt limits are kept in PostgreSQL, with a separate count for known browsers.
+- D13: The audit log is protected in PostgreSQL, not only in code.
+- D14: Platform events and restaurant events are kept apart in the same log.
+- D15: Platform Owners are created only on the server.
 
 Made by the project owner on 2026-12-18:
 
@@ -84,6 +96,7 @@ Made while building step 1:
 - Port 8000 was already taken by another program, so the backend uses 8010.
 - Redis is only present inside WSL. Development does not need it; production does. The Redis configuration has not been run yet.
 
-## Open question
+## Open questions
 
-Which tax and invoice rules must bills follow (VAT, service charge, numbering)? Needed before Phase 4, ideally from an accountant.
+1. Which tax and invoice rules must bills follow (VAT, service charge, numbering)? Needed before Phase 4, ideally from an accountant.
+2. How long should audit records, which include IP addresses, be kept? Needed before launch.

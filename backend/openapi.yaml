@@ -202,6 +202,239 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/platform/audit-log/:
+    get:
+      operationId: platform_audit_log
+      description: Platform events only. PostgreSQL hides restaurants' internal events
+        here.
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: actor_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: query
+        name: target_id
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogPage'
+          description: ''
+  /api/v1/platform/restaurants/:
+    get:
+      operationId: platform_restaurant_list
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformRestaurantPage'
+          description: ''
+  /api/v1/platform/restaurants/{restaurant_id}/:
+    get:
+      operationId: platform_restaurant_detail
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformRestaurant'
+          description: ''
+  /api/v1/platform/restaurants/{restaurant_id}/reinstate/:
+    post:
+      operationId: platform_restaurant_reinstate
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformRestaurant'
+          description: ''
+  /api/v1/platform/restaurants/{restaurant_id}/suspend/:
+    post:
+      operationId: platform_restaurant_suspend
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Suspend'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformRestaurant'
+          description: ''
+  /api/v1/platform/staff/:
+    get:
+      operationId: platform_staff_list
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffList'
+          description: ''
+    post:
+      operationId: platform_staff_appoint
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffAppoint'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+          description: ''
+  /api/v1/platform/staff/{staff_id}/:
+    put:
+      operationId: platform_staff_change
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: staff_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffChange'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+          description: ''
+  /api/v1/platform/staff/{staff_id}/remove/:
+    post:
+      operationId: platform_staff_remove
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: staff_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/restaurants/{restaurant_id}/:
     get:
       operationId: restaurant_detail
@@ -277,6 +510,91 @@ paths:
           description: ''
 components:
   schemas:
+    AppointableRoleEnum:
+      enum:
+      - admin
+      - support
+      type: string
+      description: |-
+        * `admin` - admin
+        * `support` - support
+    AuditActor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - id
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        source:
+          type: string
+          readOnly: true
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/AuditActor'
+          nullable: true
+          readOnly: true
+        target_type:
+          type: string
+          readOnly: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+        user_agent:
+          type: string
+          readOnly: true
+        details:
+          type: object
+          additionalProperties: {}
+      required:
+      - action
+      - actor
+      - created_at
+      - details
+      - id
+      - ip
+      - source
+      - target_id
+      - target_type
+      - user_agent
+    AuditLogPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
     Branch:
       type: object
       properties:
@@ -328,6 +646,10 @@ components:
         full_name:
           type: string
           readOnly: true
+        platform:
+          allOf:
+          - $ref: '#/components/schemas/OwnPlatformAccess'
+          nullable: true
         restaurants:
           type: array
           items:
@@ -336,6 +658,7 @@ components:
       - email
       - full_name
       - id
+      - platform
       - restaurants
     Email:
       type: object
@@ -402,6 +725,19 @@ components:
       required:
       - email
       - password
+    OwnPlatformAccess:
+      type: object
+      properties:
+        role:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - permissions
+      - role
     OwnRestaurant:
       type: object
       properties:
@@ -436,6 +772,79 @@ components:
       required:
       - password
       - token
+    PermissionsEnum:
+      enum:
+      - platform.staff.manage
+      - platform.settings.manage
+      - platform.application.review
+      - platform.restaurant.view
+      - platform.restaurant.manage
+      - platform.analytics.view
+      - platform.audit.view
+      - platform.support.handle
+      type: string
+      description: |-
+        * `platform.staff.manage` - platform.staff.manage
+        * `platform.settings.manage` - platform.settings.manage
+        * `platform.application.review` - platform.application.review
+        * `platform.restaurant.view` - platform.restaurant.view
+        * `platform.restaurant.manage` - platform.restaurant.manage
+        * `platform.analytics.view` - platform.analytics.view
+        * `platform.audit.view` - platform.audit.view
+        * `platform.support.handle` - platform.support.handle
+    PlatformRestaurant:
+      type: object
+      description: Account details only. Nothing about what happens inside the restaurant.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RestaurantStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - slug
+      - status
+    PlatformRestaurantPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformRestaurant'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    PlatformRoleEnum:
+      enum:
+      - owner
+      - admin
+      - support
+      type: string
+      description: |-
+        * `owner` - Owner
+        * `admin` - Admin
+        * `support` - Support
     RegistrationConfirm:
       type: object
       properties:
@@ -489,6 +898,88 @@ components:
       description: |-
         * `active` - Active
         * `suspended` - Suspended
+    Staff:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+        role:
+          allOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          readOnly: true
+        permissions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - full_name
+      - id
+      - is_active
+      - permissions
+      - role
+    StaffAppoint:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          $ref: '#/components/schemas/AppointableRoleEnum'
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionsEnum'
+      required:
+      - email
+      - permissions
+      - role
+    StaffChange:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/AppointableRoleEnum'
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionsEnum'
+      required:
+      - permissions
+      - role
+    StaffList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Staff'
+      required:
+      - results
+    Suspend:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - reason
   securitySchemes:
     session:
       type: apiKey

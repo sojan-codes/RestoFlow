@@ -6,6 +6,8 @@ from rest_framework.permissions import AllowAny
 
 from apps.access.api import BranchAPIView, TenantAPIView
 from apps.core.authentication import CsrfSessionAuthentication
+from apps.platform_admin.access import PlatformAPIView
+from apps.platform_admin.permissions import PlatformPermission
 
 # Adding an entry here is a security decision: the endpoint is open to anyone.
 PUBLIC_ROUTES = {
@@ -48,6 +50,8 @@ def test_only_listed_routes_are_public():
 def test_routes_naming_a_restaurant_use_the_tenant_base_views():
     for path, callback in routes(get_resolver().url_patterns):
         view = getattr(callback, "cls", None)
+        if path.startswith("api/v1/platform/"):
+            continue  # Checked below. These give account details only, never tenant data.
         if "restaurant_id" in path:
             assert view and issubclass(view, TenantAPIView), path
         if "branch_id" in path:
@@ -60,3 +64,11 @@ def test_every_route_that_changes_data_checks_csrf():
         methods = {m for m in view.http_method_names if hasattr(view, m)}
         if methods - READ_ONLY:
             assert view.authentication_classes == [CsrfSessionAuthentication], path
+
+
+def test_platform_routes_name_the_permission_they_need():
+    found = [(p, c.cls) for p, c in routes(get_resolver().url_patterns) if "/platform/" in p]
+    assert found
+    for path, view in found:
+        assert issubclass(view, PlatformAPIView), path
+        assert isinstance(view.required_permission, PlatformPermission), path

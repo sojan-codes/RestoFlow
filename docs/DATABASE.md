@@ -98,12 +98,19 @@ erDiagram
 | `user` **(exists)** | `email` (unique, forced to lowercase), `full_name`, `password` (Argon2), `is_active` |
 | `rate_limit` **(exists)** | `key` (a keyed hash, so no email or address is stored), `count`, `resets_at` |
 | Sessions and jobs **(exist)** | Managed by Django and `django-tasks-db` |
-| `platform_staff` | `user_id` unique, `role` (owner, admin, support), `is_active` |
-| `platform_staff_permission` | `staff_id`, `permission`; unique together |
+| `platform_staff` **(exists)** | `user_id` unique, `role` (owner, admin, support), `is_active` |
+| `platform_staff_permission` **(exists)** | `staff_id`, `permission`; unique together |
 | `platform_setting` | `key`, `value`, `updated_by` |
 | `restaurant_application` | Applicant and restaurant details, `status` (pending, approved, rejected), `decided_by`, `decided_at`, `reason` |
 | `plan`, `plan_limit` | Plan name; limit key and value |
-| `audit_log` | `actor_id`, `restaurant_id` (optional), `action`, target, changes, `ip`, `created_at`. The app's database role may only add and read rows. |
+| `audit_log` **(exists)** | `action`, `source` (api, command), `actor_id`, `target_type`, `target_id`, `restaurant_id` (optional), `ip`, `user_agent`, `details`, `created_at` (set by PostgreSQL). See below. |
+
+#### The audit log
+
+- **Add-only.** A trigger refuses every `UPDATE`, `DELETE` and `TRUNCATE`, even from the table's owner. In production the app's role only has `SELECT` and `INSERT`.
+- **Two kinds of event.** An empty `restaurant_id` means a platform event, visible only outside a tenant context. Otherwise it is that restaurant's own event, visible only in its context. A platform event about a restaurant names it as the target.
+- **No foreign keys**, so deleting another row cannot change or remove a record.
+- It has a `restaurant_id` but is not a tenant table, so it has its own policies and its own tests, in `tests/test_audit_log.py`.
 
 ### Tenancy and access
 

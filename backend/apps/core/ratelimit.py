@@ -36,15 +36,18 @@ def hit(name, value, *, limit, window):
         cursor.execute(_HIT, {"key": _key(name, value), "window": window})
         count, seconds = cursor.fetchone()
     if count > limit:
-        raise Throttled(wait=max(1, math.ceil(seconds)), detail="Too many attempts.")
+        error = Throttled(wait=max(1, math.ceil(seconds)), detail="Too many attempts.")
+        # Lets the caller report each block once, however many attempts follow.
+        error.limit_name, error.just_reached = name, count == limit + 1
+        raise error
 
 
 def clear(name, value):
     RateLimit.objects.filter(key=_key(name, value)).delete()
 
 
-def client_address(request):
-    """The visitor's address, as reported by proxies we control.
+def client_ip(request):
+    """The visitor's IP address, as reported by proxies we control, or None.
 
     Anyone can send an X-Forwarded-For header. Each proxy adds the address it saw to the
     end, so only the last TRUSTED_PROXY_COUNT entries can be believed.
@@ -56,12 +59,16 @@ def client_address(request):
         if len(forwarded) >= count:
             address = forwarded[-count].strip()
     try:
-        ip = ipaddress.ip_address(address)
+        ip = ipaddress.ip_address(address.split("%")[0])  # Without any IPv6 zone.
     except ValueError:
-        return "unknown"
-    if ip.version == 6:
-        if ip.ipv4_mapped:
-            return str(ip.ipv4_mapped)
+        return None
+    return str(getattr(ip, "ipv4_mapped", None) or ip)
+
+
+def client_address(request):
+    """What to count attempts by."""
+    ip = client_ip(request)
+    if ip and ":" in ip:
         # One home or server usually controls a whole /64 network.
         return str(ipaddress.ip_network((ip, 64), strict=False))
-    return str(ip)
+    return ip or "unknown"

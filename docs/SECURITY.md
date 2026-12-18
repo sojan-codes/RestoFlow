@@ -42,7 +42,7 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 1. **Branches are separated by the application, not by PostgreSQL.** Row-level security covers restaurants only. An endpoint that forgets the branch filter could show one branch's data to an employee of another branch in the *same* restaurant. Each branch-level endpoint needs its own test.
 2. **Links between branches are not checked.** The database stops links between restaurants, but not, for example, an order at one branch pointing to a table at another. Tables that need this should include `branch_id` in their composite keys, starting in Phase 2.
 3. **An attacker who can run any SQL is not stopped.** They could set the restaurant themselves. Queries must always use parameters. Raw SQL exists only in the tenant context and the attempt counter, and both use parameters.
-4. **The development role owns the tables**, so it could switch the protection off. Production must use the separate roles in [DEPLOYMENT.md](DEPLOYMENT.md). We tested those on 2026-12-18: the app works, and its role was refused every attempt to weaken the protection.
+4. **The development role owns the tables**, so it could switch the protection off. Production must use the separate roles in [DEPLOYMENT.md](DEPLOYMENT.md). We tested those on 2026-12-18: the app works, and its role was refused every attempt to weaken the protection, including that of the audit log.
 5. **Suspension is enforced in the API.** Background jobs and WebSockets must check it themselves when they are built.
 6. **Restaurant names, slugs, status and currency can be read by any backend code.** This is by design, but nothing private may be added to that table.
 7. **No WebSocket carries restaurant data yet**, so access over sockets is untested. The rules for them are in [PERMISSIONS.md](PERMISSIONS.md), section 8.
@@ -65,18 +65,39 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 | Stolen session | Ends after 12 hours, on sign-out, on password reset and on deactivation | Built |
 | Session ID planted before sign-in | Replaced on sign-in | Built |
 | Takeover of a platform account | Two-factor sign-in for platform staff and restaurant owners | Phase 9; must be done before real restaurants join |
-| Platform staff misusing access | Limited, logged support grants | Phase 6. Until then they have no access to operational data. |
+| Platform staff gaining more power | Only the Owner assigns permissions; limits per role are fixed in code; checked on every request | Built |
+| Losing or hijacking the Platform Owner role | Owners are managed only on the server, never through the API | Built |
+| Platform staff misusing access | No access to operational data at all. Limited, logged support grants come later. | Built; grants Phase 6 |
+| Someone hiding what they did | Audit log that the app cannot change, saved together with each change | Built |
 
 ### Known limits of sign-in
 
 1. **There is no two-factor sign-in.** A stolen password is enough until Phase 9.
 2. **A large attack from many addresses is slowed, not stopped.** Each account is protected, but nobody is alerted.
 3. **An unattended device stays signed in** for up to 12 hours. There is no shorter limit for inactivity.
-4. **No record of sign-ins is kept** until the audit log exists (step 3).
+4. **Nobody is alerted.** Sign-ins and blocks are in the audit log, but someone has to look.
 5. **People cannot change their password or email while signed in, or see their sessions.** A password reset works instead, and signs out every device.
 6. **A stranger can use up someone's 3 emails per hour.** The links in those emails still work for the real person.
 7. **Real email delivery is untested.** Development prints emails instead of sending them.
 8. **An email job interrupted midway is not repeated.** The person has to ask again.
+
+### Audit log
+
+Recorded: registration, sign-in, failed and blocked sign-in, sign-out, password reset, refused access by a signed-in person, every change to platform staff, and restaurant suspension and reinstatement. Approval and rejection of applications have a defined format, but are recorded only once applications exist (step 5).
+
+Never recorded: passwords, tokens, links, cookies, full web addresses, or the email typed in a failed sign-in, because people sometimes type a password there.
+
+Known limits:
+
+1. **The table's owner and database administrators can still remove the protection.** The app cannot, if production uses separate roles. Only a copy sent to another system would reveal such tampering, and there is none yet.
+2. **Someone who controls the app server could add false records,** though not change existing ones.
+3. **Refusals are recorded up to 100 per person per hour,** so nobody can fill the log. Later ones in that hour are not recorded.
+4. **Visitors who are not signed in are not recorded when refused,** except for failed sign-ins.
+5. **Password reset requests are not recorded,** only completed resets.
+6. **Reading the audit log is not itself recorded.**
+7. **Restaurant owners cannot see their own events yet.** They are stored, and a page for them comes with restaurant permissions (step 4).
+8. **Free text can contain anything.** The reason for a suspension is stored as typed.
+9. **Records are kept forever.** A retention period must be decided before launch.
 
 ## 3. Web application
 

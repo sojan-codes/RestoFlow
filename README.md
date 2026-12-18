@@ -2,7 +2,7 @@
 
 A multi-tenant, web-based platform for running restaurants. Many restaurants share one installation with their data kept apart, and anyone will be able to run their own copy.
 
-The project is at an early stage. The backend has sign-in, restaurants and branches, with each restaurant's data kept apart, but there are no screens and nothing a restaurant could use yet. See [PROGRESS.md](PROGRESS.md).
+The project is at an early stage. The backend has sign-in, platform staff, an audit log, restaurants and branches, with each restaurant's data kept apart, but there are no screens and nothing a restaurant could use yet. See [PROGRESS.md](PROGRESS.md).
 
 ## Documents
 
@@ -37,6 +37,12 @@ backend/.venv/Scripts/python backend/manage.py migrate
 
 # 3. Frontend
 npm --prefix frontend install
+```
+
+To create the first Platform Owner, run this and answer the questions:
+
+```powershell
+backend/.venv/Scripts/python backend/manage.py create_platform_owner --email you@example.com
 ```
 
 On other systems, or to use your own PostgreSQL server, copy `backend/.env.example` to `backend/.env` and fill it in instead of step 1.
@@ -99,7 +105,7 @@ npm run gen:api
 
 ```
 backend/config/      settings, URLs, ASGI entry point
-backend/apps/        one Django app per area (core, accounts, tenancy, access)
+backend/apps/        one Django app per area (core, accounts, audit, tenancy, access, platform_admin)
 backend/tests/       tests, including the tenant isolation attacks
 frontend/src/api/    API client and generated types
 frontend/src/pages/  one component per route

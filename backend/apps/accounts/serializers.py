@@ -47,12 +47,21 @@ class OwnRestaurantSerializer(serializers.Serializer):
     is_owner = serializers.BooleanField()
 
 
+class OwnPlatformAccessSerializer(serializers.Serializer):
+    role = serializers.CharField()
+    permissions = serializers.SerializerMethodField()
+
+    def get_permissions(self, access) -> list[str]:
+        return sorted(access.permissions)
+
+
 class CurrentUserSerializer(serializers.ModelSerializer):
+    platform = OwnPlatformAccessSerializer(allow_null=True)
     restaurants = OwnRestaurantSerializer(many=True)
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "restaurants"]
+        fields = ["id", "email", "full_name", "platform", "restaurants"]
         read_only_fields = fields
 
 

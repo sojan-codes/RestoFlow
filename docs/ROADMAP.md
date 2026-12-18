@@ -16,9 +16,9 @@ Planning documents, backend and frontend skeletons, development database.
 
 1. **Tenant isolation core (complete).** Restaurant, Branch, Membership and BranchAssignment tables, tenant context, row-level security, composite foreign keys, three read-only endpoints, and the tests that try to break them.
 2. **Sign-in (complete).** Registration, login, logout, current user, password reset, attempt limits, error format, and the job queue for email.
-3. **Platform staff.** The three platform roles, the command that creates the first Platform Owner, audit log.
-4. **Memberships and roles.** Permission calculation and the rules on who may grant what.
-5. **Applications.** Public form, review, approval that creates the restaurant, suspension, and logged data export for owners.
+3. **Platform staff and audit log (complete).** The three platform roles, the command that creates the first Platform Owner, the audit log, and the restaurant list with suspension, moved here from item 5.
+4. **Memberships and roles.** Permission calculation, the rules on who may grant what, and the restaurant's own audit page.
+5. **Applications.** Public form, review, approval that creates the restaurant, and logged data export for owners.
 6. **Screens** for all of the above.
 
 *Done when:* a restaurant can apply, be approved, sign in, and add a manager and a waiter, and the tests in [PERMISSIONS.md](PERMISSIONS.md) section 9 pass.
@@ -77,14 +77,15 @@ If real restaurants should try the platform earlier, the security items in Phase
 
 ## The next task
 
-**Phase 1, step 3: platform staff and audit log.**
+**Phase 1, step 4: restaurant roles and permissions.**
 
 Build:
 
-- the `platform_admin` app, with staff records for the three roles: Platform Owner, Administrator and Support;
-- permission checks for platform endpoints, kept separate from restaurant permissions, including those that can never be granted;
-- a server command that creates the first Platform Owner, and the rule that the last one cannot be removed;
-- endpoints for the Owner to add, change and deactivate staff;
-- the audit log, which the app's database role can add to and read but not change, recording sign-ins and staff changes from the start.
+- roles with permissions, and a role on each branch assignment;
+- the starting roles (Manager, Waiter, Cashier, Chef, Kitchen staff, Receptionist), copied into each new restaurant;
+- permission calculation per branch, including allow and deny overrides;
+- the five rules in [PERMISSIONS.md](PERMISSIONS.md) section 5 that stop managers from giving out more than they may;
+- endpoints to manage members and roles, recorded in the restaurant's own audit log, and a page of that log for the owner;
+- a permission on every tenant endpoint, with a test that fails if one is missing.
 
-Platform staff still get no access to any restaurant's data in this step.
+This is the most complex permission work in the project, and everything restaurants do later depends on it.

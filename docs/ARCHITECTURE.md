@@ -29,7 +29,8 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 |---|---|---|
 | `core` | Health checks, error format, CSRF, attempt limits, email sending | 0, 1 (exists) |
 | `accounts` | User identity, registration, sign-in, password reset | 0, 1 (exists) |
-| `platform_admin` | Platform staff, applications, settings, audit log | 1 |
+| `audit` | Audit log | 1 (exists) |
+| `platform_admin` | Platform staff, restaurant accounts (exist); applications, settings | 1 |
 | `tenancy` | Restaurants, branches, tenant context, isolation tools | 1 (exists) |
 | `access` | Memberships, branch assignments, base views (exist); roles, permissions | 1 |
 | `menu`, `tables` | Menu; tables, QR codes, floors | 2 |
@@ -137,3 +138,9 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 **D11. Open registration, but an account is only an identity.** Anyone can create an account, because restaurant applicants, invited staff and later customers all need one. It carries no access: that comes only from a membership, which is created when a restaurant is approved or an owner adds someone. The password is chosen after the email address is confirmed, so nobody can prepare an account for someone else's address and wait for them to use it.
 
 **D12. Our own attempt limits, in PostgreSQL.** They must be shared by all server processes and work without Redis. Counting failures per account alone would let anyone lock a restaurant's staff out on a busy evening. So a browser that has signed in before has its own count, which strangers cannot use up.
+
+**D13. The audit log is protected in PostgreSQL, not only in code.** There is no policy for changing or deleting records, a trigger refuses any attempt, and in production the app's role does not hold those rights at all. Each kind of event has a fixed list of details it may carry, so a password or token cannot be logged by accident. A change and its record are saved together: if one fails, neither happens.
+
+**D14. Platform events and restaurant events are kept apart in the same log.** Without this, an administrator allowed to read the audit log would also see what happens inside every restaurant. Row-level security decides which kind is visible.
+
+**D15. Platform Owners are created only on the server.** No API can appoint, change or remove an Owner. So someone who steals an Owner's session cannot make themselves a permanent Owner or remove the real one, and the platform cannot lose its last Owner through the website.

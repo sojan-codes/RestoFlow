@@ -8,14 +8,16 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.exceptions import APIException, AuthenticationFailed
+from rest_framework.exceptions import APIException, AuthenticationFailed, Throttled
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.access.resolver import own_memberships
+from apps.audit.log import Action, record
 from apps.core import ratelimit
 from apps.core.errors import ErrorSerializer
+from apps.platform_admin.access import resolve_platform_access
 
 from .login_limits import LoginLimit, forget_account
 from .models import User
@@ -58,6 +60,7 @@ class AccountView(APIView):
 
 def current_user(user):
     user.restaurants = own_memberships(user)
+    user.platform = resolve_platform_access(user)
     return CurrentUserSerializer(user).data
 
 
@@ -85,25 +88,41 @@ class LoginView(AccountView):
     )
     def post(self, request):
         data = self.validated(LoginSerializer)
-        limit = LoginLimit(request, data["email"])
+        try:
+            limit = LoginLimit(request, data["email"])
+        except Throttled as error:
+            if error.just_reached:
+                self.record_failure(Action.LOGIN_BLOCKED, data["email"], limit=error.limit_name)
+            raise
         user = authenticate(request, username=data["email"], password=data["password"])
         if user is None:
+            self.record_failure(Action.LOGIN_FAILED, data["email"])
             # One answer for a wrong password, an unknown email and a deactivated account.
             raise AuthenticationFailed(
                 "The email or password is not correct.", code="invalid_credentials"
             )
-        login(request, user)  # Also replaces the session ID and CSRF token.
-        # A fixed end time: using the session does not extend it.
-        request.session.set_expiry(timedelta(seconds=settings.SESSION_COOKIE_AGE))
+        with transaction.atomic():
+            login(request, user)  # Also replaces the session ID and CSRF token.
+            # A fixed end time: using the session does not extend it.
+            request.session.set_expiry(timedelta(seconds=settings.SESSION_COOKIE_AGE))
+            record(Action.LOGIN, actor=user, request=request, target=user)
         response = Response(current_user(user))
         limit.succeeded(response)
         return response
+
+    def record_failure(self, action, email, **details):
+        # Nobody is proven to be the actor. The address typed is not stored, because people
+        # sometimes type a password there. The same queries run whether or not it exists.
+        target = User.objects.filter(email=email).first()
+        record(action, actor=None, request=self.request, target=target, **details)
 
 
 class LogoutView(AccountView):
     @extend_schema(operation_id="auth_logout", request=None, responses={204: None})
     def post(self, request):
-        logout(request)  # Deletes the session on the server, not only the cookie.
+        with transaction.atomic():
+            record(Action.LOGOUT, actor=request.user, request=request, target=request.user)
+            logout(request)  # Deletes the session on the server, not only the cookie.
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -172,7 +191,10 @@ class RegisterConfirmView(AccountView):
         check_new_password(data["password"], User(email=email, full_name=data["full_name"]))
         try:
             with transaction.atomic():
-                User.objects.create_user(email, data["password"], full_name=data["full_name"])
+                user = User.objects.create_user(
+                    email, data["password"], full_name=data["full_name"]
+                )
+                record(Action.REGISTERED, actor=user, request=request, target=user)
         except IntegrityError as error:  # The same link was used twice at once.
             raise InvalidLink() from error
         return Response(status=status.HTTP_201_CREATED)
@@ -211,4 +233,5 @@ class PasswordResetConfirmView(AccountView):
             user.save(update_fields=["password", "updated_at"])
             forget_account(user.email)
             send_password_changed_email.enqueue(email=user.email)
+            record(Action.PASSWORD_RESET, actor=user, request=request, target=user)
         return Response(status=status.HTTP_204_NO_CONTENT)

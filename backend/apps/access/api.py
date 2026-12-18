@@ -29,7 +29,9 @@ class TenantAPIView(APIView):
         access = resolve_access(request.user)
         if access is None:
             # The same answer as for a restaurant that does not exist.
+            request._request.denial_reason = "not_a_member"
             raise NotFound()
+        request._request.member_of = access.restaurant.id  # For apps.audit.middleware.
         if access.restaurant.status != Restaurant.Status.ACTIVE and not (
             self.owner_access_while_suspended and access.is_owner
         ):
