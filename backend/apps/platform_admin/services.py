@@ -3,6 +3,8 @@
 from django.db import connection, transaction
 from rest_framework.exceptions import NotFound, PermissionDenied
 
+from apps.access.models import Membership
+from apps.access.tasks import send_owner_notice
 from apps.audit.log import Action, record
 from apps.core.errors import Conflict
 from apps.tenancy.context import tenant_context
@@ -92,6 +94,14 @@ def remove_staff(*, request, staff_id):
     )
 
 
+def _tell_owners(notice):
+    owners = Membership.objects.filter(is_owner=True, status=Membership.Status.ACTIVE)
+    for restaurant_id, member_id in owners.values_list("restaurant_id", "id"):
+        send_owner_notice.enqueue(
+            restaurant_id=str(restaurant_id), membership_id=str(member_id), notice=notice
+        )
+
+
 def set_restaurant_status(*, request, restaurant_id, status, action, **details):
     with transaction.atomic():
         # The restaurant's context is used only to change its row. No tenant data is read.
@@ -112,6 +122,7 @@ def set_restaurant_status(*, request, restaurant_id, status, action, **details):
                 restaurant_id=restaurant.id,
                 **details,
             )
+            _tell_owners("suspended" if status == Restaurant.Status.SUSPENDED else "reinstated")
         # Outside that context, because this is a platform event.
         record(action, actor=request.user, request=request, target=restaurant, **details)
     return restaurant

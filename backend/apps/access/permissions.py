@@ -11,6 +11,8 @@ class Permission(StrEnum):
     RESTAURANT_SETTINGS = "restaurant.settings"
     BRANCH_MANAGE = "branch.manage"
     PAYMENT_PROVIDER_MANAGE = "payment_provider.manage"
+    OWNERSHIP_MANAGE = "ownership.manage"
+    DATA_EXPORT = "data.export"
     AUDIT_VIEW = "audit.view"
 
     STAFF_VIEW = "staff.view"
@@ -69,7 +71,15 @@ class Permission(StrEnum):
 P = Permission
 
 # No role can contain these.
-OWNER_ONLY = frozenset({P.RESTAURANT_SETTINGS, P.BRANCH_MANAGE, P.PAYMENT_PROVIDER_MANAGE})
+OWNER_ONLY = frozenset(
+    {
+        P.RESTAURANT_SETTINGS,
+        P.BRANCH_MANAGE,
+        P.PAYMENT_PROVIDER_MANAGE,
+        P.OWNERSHIP_MANAGE,
+        P.DATA_EXPORT,
+    }
+)
 # Only manager roles can. Otherwise two employees could change each other's access.
 MANAGER_ONLY = frozenset({P.STAFF_MANAGE, P.ROLE_MANAGE, P.AUDIT_VIEW})
 

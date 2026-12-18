@@ -32,6 +32,8 @@ INSTALLED_APPS = [
     "apps.tenancy",
     "apps.access",
     "apps.platform_admin",
+    "apps.applications",
+    "apps.exports",
 ]
 
 MIDDLEWARE = [
@@ -123,6 +125,9 @@ SPECTACULAR_SETTINGS = {
         "PlatformRoleEnum": "apps.platform_admin.models.PlatformStaff.Role",
         "AppointableRoleEnum": ["admin", "support"],
         "MembershipStatusEnum": "apps.access.models.Membership.Status",
+        "OwnershipChangeStatusEnum": "apps.access.models.OwnershipChange.Status",
+        "ApplicationStatusEnum": "apps.applications.models.RestaurantApplication.Status",
+        "ExportStatusEnum": "apps.exports.models.DataExport.Status",
         "RestaurantPermissionEnum": "apps.access.serializers.PERMISSION_CHOICES",
         "PlatformPermissionEnum": "apps.platform_admin.serializers.PERMISSION_CHOICES",
     },
@@ -132,3 +137,19 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"  # Stored and computed in UTC; branches carry their own display timezone.
 USE_TZ = True
 STATIC_URL = "static/"
+
+# Files that are never served directly. The web server and the job worker must both reach
+# them, so on several machines this needs shared storage.
+PRIVATE_FILES_ROOT = env("PRIVATE_FILES_ROOT", default=str(BASE_DIR.parent / ".local" / "private"))
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "private": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {
+            "location": PRIVATE_FILES_ROOT,
+            "file_permissions_mode": 0o600,
+            "directory_permissions_mode": 0o700,
+        },
+    },
+}

@@ -17,6 +17,8 @@ The tables marked **(exists)** are built. The rest is the plan, built phase by p
 
 Each tenant table must have all of these. `tests/test_tenant_schema.py` inspects the real database and fails if any is missing.
 
+Every tenant table must also be listed in `apps/exports/content.py`, as exported or with the reason why not.
+
 To add one: inherit from `TenantModel`, declare links to other tenant tables with `db_constraint=False`, and add `EnableTenantIsolation` and `AddTenantForeignKey` to the same migration that creates the table.
 
 1. Row-level security, enabled and *forced*, so that it also applies to the role that owns the table:
@@ -101,7 +103,7 @@ erDiagram
 | `platform_staff` **(exists)** | `user_id` unique, `role` (owner, admin, support), `is_active` |
 | `platform_staff_permission` **(exists)** | `staff_id`, `permission`; unique together |
 | `platform_settings` **(exists)** | A single row. `audit_retention_months` (24 to 120). |
-| `restaurant_application` | Applicant and restaurant details, `status` (pending, approved, rejected), `decided_by`, `decided_at`, `reason` |
+| `restaurant_application` **(exists)** | Applicant and restaurant details, `status` (unconfirmed, pending, approved, rejected), `reason`, `decided_by`, `decided_at`, `created_restaurant` |
 | `plan`, `plan_limit` | Plan name; limit key and value |
 | `audit_log` **(exists)** | `action`, `source` (api, command), `actor_id`, `target_type`, `target_id`, `restaurant_id` (optional), `ip` (platform events only), `details`, `created_at` (set by PostgreSQL). See below. |
 
@@ -124,9 +126,11 @@ erDiagram
 | `role_permission` **(exists)** | `role_id`, `permission`, `can_delegate` |
 | `branch_assignment` **(exists)** | `membership_id`, `role_id`, `branch_id` (empty means all branches) |
 | `permission_override` **(exists)** | `membership_id`, `permission`, `effect` (allow, deny), `branch_id` (empty means all branches where they work), `set_by_owner` |
+| `ownership_change` **(exists)** | `kind` (first, add, transfer, remove, recovery), `status` (unconfirmed, waiting, completed, cancelled), `email` (cleared at the end), `requested_by`, `target`, `replaces_owners`, `not_before`, `expires_at` |
+| `data_export` **(exists)** | `requested_by`, `status` (requested, ready, failed, expired), `file_name`, `file_key`, `sha256`, `size`, `expires_at`. The key exists only while the file does. |
 | `support_access_grant` | `staff_id`, `scopes`, `reason`, `approved_by`, `expires_at`, `revoked_at` |
 
-A restaurant must keep at least one active owner. The service that removes owners locks the restaurant row and checks this.
+A restaurant must keep at least one active owner. `ownership.py` locks the restaurant row and checks this. A restaurant that was just approved has none until the applicant accepts.
 
 ### Menu and tables
 

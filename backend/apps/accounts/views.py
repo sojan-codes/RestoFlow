@@ -8,7 +8,12 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.exceptions import APIException, AuthenticationFailed, Throttled
+from rest_framework.exceptions import (
+    APIException,
+    AuthenticationFailed,
+    Throttled,
+    ValidationError,
+)
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,7 +26,9 @@ from apps.platform_admin.access import resolve_platform_access
 
 from .login_limits import LoginLimit, forget_account
 from .models import User
+from .reauth import confirm_password
 from .serializers import (
+    ConfirmPasswordSerializer,
     CsrfTokenSerializer,
     CurrentUserSerializer,
     EmailSerializer,
@@ -123,6 +130,25 @@ class LogoutView(AccountView):
         with transaction.atomic():
             record(Action.LOGOUT, actor=request.user, request=request, target=request.user)
             logout(request)  # Deletes the session on the server, not only the cookie.
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ConfirmPasswordView(AccountView):
+    """Confirm the password before a sensitive action. It counts for five minutes."""
+
+    @extend_schema(
+        operation_id="auth_confirm_password",
+        request=ConfirmPasswordSerializer,
+        responses={
+            204: None,
+            (400, "application/json"): ErrorSerializer,
+            (429, "application/json"): ErrorSerializer,
+        },
+    )
+    def post(self, request):
+        if not confirm_password(request, self.validated(ConfirmPasswordSerializer)["password"]):
+            record(Action.REAUTH_FAILED, actor=request.user, request=request, target=request.user)
+            raise ValidationError({"password": ["This is not your password."]})
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

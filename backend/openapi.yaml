@@ -3,6 +3,78 @@ info:
   title: Restaurant Management Platform API
   version: 0.1.0
 paths:
+  /api/v1/applications/:
+    post:
+      operationId: application_submit
+      description: The public form. It always answers the same, whatever is known
+        about the address.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationForm'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '202':
+          description: No response body
+  /api/v1/applications/status/:
+    post:
+      operationId: application_status
+      description: Opens the link from the email. The first visit also confirms the
+        application.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Tracking'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationStatus'
+          description: ''
+  /api/v1/auth/confirm-password/:
+    post:
+      operationId: auth_confirm_password
+      description: Confirm the password before a sensitive action. It counts for five
+        minutes.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPassword'
+        required: true
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/v1/auth/csrf/:
     get:
       operationId: auth_csrf
@@ -100,6 +172,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CurrentUser'
+          description: ''
+  /api/v1/auth/ownership/accept/:
+    post:
+      operationId: ownership_accept
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptInvitation'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinedRestaurant'
+          description: ''
+  /api/v1/auth/ownership/confirm/:
+    post:
+      operationId: ownership_confirm
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptInvitation'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipChange'
           description: ''
   /api/v1/auth/password-reset/:
     post:
@@ -223,6 +335,147 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/platform/applications/:
+    get:
+      operationId: platform_application_list
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: query
+        name: status
+        schema:
+          enum:
+          - pending
+          - approved
+          - rejected
+          type: string
+          minLength: 1
+        description: |-
+          * `pending` - pending
+          * `approved` - approved
+          * `rejected` - rejected
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationPage'
+          description: ''
+  /api/v1/platform/applications/{application_id}/:
+    get:
+      operationId: platform_application_detail
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: application_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationReview'
+          description: ''
+  /api/v1/platform/applications/{application_id}/approve/:
+    post:
+      operationId: platform_application_approve
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: application_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Approve'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationReview'
+          description: ''
+  /api/v1/platform/applications/{application_id}/reject/:
+    post:
+      operationId: platform_application_reject
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: application_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reject'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationReview'
+          description: ''
+  /api/v1/platform/applications/{application_id}/resend-invitation/:
+    post:
+      operationId: platform_application_resend
+      description: Send the owner's invitation again, if the applicant lost it or
+        it expired.
+      parameters:
+      - in: path
+        name: application_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '202':
+          description: No response body
   /api/v1/platform/audit-log/:
     get:
       operationId: platform_audit_log
@@ -319,6 +572,82 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformRestaurant'
           description: ''
+  /api/v1/platform/restaurants/{restaurant_id}/recoveries/:
+    get:
+      operationId: platform_recovery_list
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryList'
+          description: ''
+    post:
+      operationId: platform_recovery_start
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Recovery'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipChange'
+          description: ''
+  /api/v1/platform/restaurants/{restaurant_id}/recoveries/{change_id}/cancel/:
+    post:
+      operationId: platform_recovery_cancel
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/platform/restaurants/{restaurant_id}/reinstate/:
     post:
       operationId: platform_restaurant_reinstate
@@ -639,6 +968,79 @@ paths:
               schema:
                 $ref: '#/components/schemas/Branch'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/exports/:
+    get:
+      operationId: export_list
+      description: The signed-in owner's own exports.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportList'
+          description: ''
+    post:
+      operationId: export_request
+      description: The signed-in owner's own exports.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Export'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/exports/{export_id}/download/:
+    get:
+      operationId: export_download
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: export_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/restaurants/{restaurant_id}/members/:
     get:
       operationId: member_list
@@ -944,6 +1346,146 @@ paths:
               schema:
                 $ref: '#/components/schemas/Member'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/owners/:
+    get:
+      operationId: owner_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Owners'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/owners/{member_id}/remove/:
+    post:
+      operationId: owner_remove
+      description: Ask to remove an owner, or to step down oneself.
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmName'
+        required: true
+      security:
+      - session: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipChange'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/owners/changes/{change_id}/cancel/:
+    post:
+      operationId: ownership_cancel
+      description: Stop a change that has not taken effect. Needs no password, so
+        it is always quick.
+      parameters:
+      - in: path
+        name: change_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/owners/invite/:
+    post:
+      operationId: owner_invite
+      description: Ask to add another owner. It continues with a link sent to the
+        owner who asks.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewOwner'
+        required: true
+      security:
+      - session: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipChange'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/owners/transfer/:
+    post:
+      operationId: ownership_transfer
+      description: Ask to hand one's own ownership to someone else. Continues like
+        an invitation.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewOwner'
+        required: true
+      security:
+      - session: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipChange'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/permissions/:
     get:
       operationId: permission_list
@@ -1088,6 +1630,162 @@ components:
           maxLength: 1000
       required:
       - token
+    ApplicationForm:
+      type: object
+      properties:
+        restaurant_name:
+          type: string
+          maxLength: 150
+        contact_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 30
+        city:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+          maxLength: 300
+        message:
+          type: string
+          maxLength: 1000
+      required:
+      - city
+      - contact_name
+      - email
+      - restaurant_name
+    ApplicationPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationReview'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    ApplicationReview:
+      type: object
+      description: What a reviewer sees.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        restaurant_name:
+          type: string
+          readOnly: true
+        contact_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        city:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ApplicationStatusEnum'
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_restaurant:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        confirmed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - address
+      - city
+      - confirmed_at
+      - contact_name
+      - created_at
+      - created_restaurant
+      - decided_at
+      - email
+      - id
+      - message
+      - phone
+      - reason
+      - restaurant_name
+      - status
+    ApplicationStatus:
+      type: object
+      description: What the applicant sees.
+      properties:
+        restaurant_name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ApplicationStatusEnum'
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - decided_at
+      - reason
+      - restaurant_name
+      - status
+    ApplicationStatusEnum:
+      enum:
+      - unconfirmed
+      - pending
+      - approved
+      - rejected
+      type: string
+      description: |-
+        * `unconfirmed` - Unconfirmed
+        * `pending` - Pending
+        * `approved` - Approved
+        * `rejected` - Rejected
     AppointableRoleEnum:
       enum:
       - admin
@@ -1096,6 +1794,14 @@ components:
       description: |-
         * `admin` - admin
         * `support` - support
+    Approve:
+      type: object
+      properties:
+        slug:
+          type: string
+          description: Chosen if left out
+          maxLength: 60
+          pattern: ^[-a-zA-Z0-9_]+$
     Assignment:
       type: object
       properties:
@@ -1247,6 +1953,24 @@ components:
             $ref: '#/components/schemas/Branch'
       required:
       - results
+    ConfirmName:
+      type: object
+      properties:
+        confirm_name:
+          type: string
+          description: The restaurant's name, typed by the person as confirmation
+          maxLength: 150
+      required:
+      - confirm_name
+    ConfirmPassword:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 128
+      required:
+      - password
     CsrfToken:
       type: object
       properties:
@@ -1323,6 +2047,62 @@ components:
       required:
       - code
       - message
+    Export:
+      type: object
+      description: Never includes the file's name or key.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ExportStatusEnum'
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+          nullable: true
+        sha256:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - expires_at
+      - id
+      - sha256
+      - size
+      - status
+    ExportList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Export'
+      required:
+      - results
+    ExportStatusEnum:
+      enum:
+      - requested
+      - ready
+      - failed
+      - expired
+      type: string
+      description: |-
+        * `requested` - Requested
+        * `ready` - Ready
+        * `failed` - Failed
+        * `expired` - Expired
     Health:
       type: object
       properties:
@@ -1369,6 +2149,20 @@ components:
       - id
       - name
       - slug
+    KindEnum:
+      enum:
+      - first
+      - add
+      - transfer
+      - remove
+      - recovery
+      type: string
+      description: |-
+        * `first` - First
+        * `add` - Add
+        * `transfer` - Transfer
+        * `remove` - Remove
+        * `recovery` - Recovery
     Login:
       type: object
       properties:
@@ -1449,6 +2243,20 @@ components:
         * `active` - Active
         * `suspended` - Suspended
         * `removed` - Removed
+    MethodsEnum:
+      enum:
+      - business_registration
+      - government_id
+      - known_phone_number
+      - in_person
+      - video_call
+      type: string
+      description: |-
+        * `business_registration` - business_registration
+        * `government_id` - government_id
+        * `known_phone_number` - known_phone_number
+        * `in_person` - in_person
+        * `video_call` - video_call
     NamedBranch:
       type: object
       properties:
@@ -1480,6 +2288,20 @@ components:
       - id
       - name
       - tier
+    NewOwner:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        confirm_name:
+          type: string
+          description: The restaurant's name, typed by the person as confirmation
+          maxLength: 150
+      required:
+      - confirm_name
+      - email
     Override:
       type: object
       properties:
@@ -1571,6 +2393,98 @@ components:
       - name
       - slug
       - status
+    Owner:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+      required:
+      - email
+      - full_name
+      - id
+    Owners:
+      type: object
+      properties:
+        owners:
+          type: array
+          items:
+            $ref: '#/components/schemas/Owner'
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnershipChange'
+      required:
+      - changes
+      - owners
+    OwnershipChange:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/KindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OwnershipChangeStatusEnum'
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        replaces_owners:
+          type: boolean
+          readOnly: true
+        not_before:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - expires_at
+      - id
+      - kind
+      - not_before
+      - replaces_owners
+      - status
+      - target_id
+    OwnershipChangeStatusEnum:
+      enum:
+      - unconfirmed
+      - waiting
+      - completed
+      - cancelled
+      type: string
+      description: |-
+        * `unconfirmed` - Unconfirmed
+        * `waiting` - Waiting
+        * `completed` - Completed
+        * `cancelled` - Cancelled
     PasswordResetConfirm:
       type: object
       properties:
@@ -1620,6 +2534,7 @@ components:
       - platform.analytics.view
       - platform.audit.view
       - platform.support.handle
+      - platform.ownership.recover
       type: string
       description: |-
         * `platform.staff.manage` - platform.staff.manage
@@ -1630,6 +2545,7 @@ components:
         * `platform.analytics.view` - platform.analytics.view
         * `platform.audit.view` - platform.audit.view
         * `platform.support.handle` - platform.support.handle
+        * `platform.ownership.recover` - platform.ownership.recover
     PlatformRestaurant:
       type: object
       description: Account details only. Nothing about what happens inside the restaurant.
@@ -1692,6 +2608,45 @@ components:
           minimum: 24
       required:
       - audit_retention_months
+    Recovery:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        confirm_name:
+          type: string
+          description: The restaurant's name, typed by the person as confirmation
+          maxLength: 150
+        methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/MethodsEnum'
+          description: How the person was verified. At least two different ways.
+        case:
+          type: string
+          description: Reference to the file with the evidence
+          maxLength: 60
+          pattern: ^[A-Za-z0-9 ._/#-]+$
+        replaces_owners:
+          type: boolean
+          description: Whether all current owners lose their access
+      required:
+      - case
+      - confirm_name
+      - email
+      - methods
+      - replaces_owners
+    RecoveryList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnershipChange'
+      required:
+      - results
     RegistrationConfirm:
       type: object
       properties:
@@ -1710,6 +2665,15 @@ components:
       - full_name
       - password
       - token
+    Reject:
+      type: object
+      properties:
+        reason:
+          type: string
+          description: The applicant will see this
+          maxLength: 500
+      required:
+      - reason
     Restaurant:
       type: object
       properties:
@@ -1795,6 +2759,8 @@ components:
       - restaurant.settings
       - branch.manage
       - payment_provider.manage
+      - ownership.manage
+      - data.export
       - audit.view
       - staff.view
       - staff.manage
@@ -1843,6 +2809,8 @@ components:
         * `restaurant.settings` - restaurant.settings
         * `branch.manage` - branch.manage
         * `payment_provider.manage` - payment_provider.manage
+        * `ownership.manage` - ownership.manage
+        * `data.export` - data.export
         * `audit.view` - audit.view
         * `staff.view` - staff.view
         * `staff.manage` - staff.manage
@@ -2062,6 +3030,15 @@ components:
       description: |-
         * `manager` - Manager
         * `employee` - Employee
+    Tracking:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          maxLength: 500
+      required:
+      - token
   securitySchemes:
     session:
       type: apiKey

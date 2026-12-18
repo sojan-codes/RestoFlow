@@ -8,6 +8,8 @@ api_v1 = [
     path("", include("apps.tenancy.urls")),
     path("", include("apps.access.urls")),
     path("", include("apps.platform_admin.urls")),
+    path("", include("apps.applications.urls")),
+    path("", include("apps.exports.urls")),
 ]
 
 urlpatterns = [

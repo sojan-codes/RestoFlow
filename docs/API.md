@@ -26,6 +26,8 @@ A 429 response has a `Retry-After` header with the number of seconds to wait.
 
 Someone at a suspended restaurant gets 403 with a message saying so. Outsiders still get 404.
 
+A sensitive action without a recent password gives 403 with the code `password_confirmation_required`. Ask for the password, send it to `/auth/confirm-password/`, and try again.
+
 A failed CSRF check gives 403 with the code `csrf_failed`. The frontend should get a new token and try once more.
 
 Where a `branch_id` is asked for, `null` means every branch. Leaving it out is an error, so that this is always a deliberate choice.
@@ -69,6 +71,7 @@ Orders and floor layouts carry a `version`. An update sends the version it was b
 | Method and path | Purpose |
 |---|---|
 | `GET /auth/csrf/` **(exists)** | Get a CSRF token |
+| `POST /auth/confirm-password/` **(exists)** | Confirm the password before a sensitive action. Counts for 5 minutes. |
 | `POST /auth/register/` **(exists)** | Email a link for creating an account |
 | `POST /auth/register/confirm/` **(exists)** | Create the account with the token, a name and a password |
 | `POST /auth/login/` **(exists)** | Sign in. Returns the same as `/auth/me/`. |
@@ -76,18 +79,22 @@ Orders and floor layouts carry a `version`. An update sends the version it was b
 | `GET /auth/me/` **(exists)** | Current user, their platform role and permissions, and their restaurants. Permissions inside a restaurant come from `GET {r}/access/`. |
 | `POST /auth/password-reset/` **(exists)** | Email a link for choosing a new password |
 | `POST /auth/password-reset/confirm/` **(exists)** | Set the new password with the token. Signs out every device. |
+| `POST /auth/ownership/confirm/`, `POST /auth/ownership/accept/` **(exist)** | The two links of an ownership change. Need a recent password. |
 | `POST /auth/invitations/accept/` **(exists)** | Join a restaurant with the token from an invitation. Needs the account with the invited email. |
 
 Registration and reset requests always answer 202, whether or not the email has an account. Failed sign-ins always give the same 401 with the code `invalid_credentials`.
 
-Links in emails open the frontend pages `/register/confirm`, `/reset-password` and `/join`, with the token after `#token=`. Those pages come in step 6.
+Links in emails open the frontend pages `/application` (exists), `/register/confirm`, `/reset-password`, `/join`, `/ownership/confirm` and `/ownership/accept`, with the token after `#token=`. The others come in step 6.
 
 ### Platform (Phase 1)
 
 | Method and path | Purpose |
 |---|---|
-| `POST /applications/` | Public application form |
-| `GET /platform/applications/`, `POST .../{id}/approve/`, `.../reject/` | Review applications |
+| `POST /applications/` **(exists)** | Public application form. Always answers 202. |
+| `POST /applications/status/` **(exists)** | Public. Confirm the application with the emailed token, and see its status. |
+| `GET /platform/applications/`, `.../{id}/` **(exist)** | Confirmed applications. Filter by `status`. Needs `platform.application.review`. |
+| `POST .../{id}/approve/`, `.../reject/`, `.../resend-invitation/` **(exist)** | Approving can set the `slug`. Rejecting needs a `reason`, which the applicant sees. |
+| `GET`, `POST /platform/restaurants/{id}/recoveries/`, `POST .../{id}/cancel/` **(exist)** | Recover ownership. Platform Owner only. Starting needs a recent password. |
 | `GET /platform/restaurants/`, `.../{id}/` **(exist)** | Restaurant accounts. Needs `platform.restaurant.view`. |
 | `POST /platform/restaurants/{id}/suspend/`, `.../reinstate/` **(exist)** | Suspending needs a `reason`. Needs `platform.restaurant.manage`. |
 | `GET`, `POST /platform/staff/` **(exist)** | List staff; appoint someone who already has an account, with `email`, `role` and `permissions`. Owner only. |
@@ -104,7 +111,11 @@ Links in emails open the frontend pages `/register/confirm`, `/reset-password` a
 | `GET {r}/branches/` **(exists)** | Branches the member may work at | 1 |
 | `GET {b}/` **(exists)** | One branch | 1 |
 | Changes to the above | Restaurant and branch settings | 2 |
-| `{r}/export/` | Data export for owners, also while suspended | 1 |
+| `GET {r}/owners/` **(exists)** | Owners, and ownership changes that are under way | 1 |
+| `POST {r}/owners/invite/`, `.../transfer/`, `.../{id}/remove/` **(exist)** | Ask for a change. Needs a recent password and the restaurant's name. | 1 |
+| `POST {r}/owners/changes/{id}/cancel/` **(exists)** | Stop a change, including a recovery | 1 |
+| `GET`, `POST {r}/exports/` **(exist)** | The owner's own exports; ask for a new one | 1 |
+| `GET {r}/exports/{id}/download/` **(exists)** | Download as ZIP, for 24 hours. Needs a recent password. | 1 |
 | `GET {r}/access/` **(exists)** | The signed-in member's own permissions, per branch | 1 |
 | `GET {r}/permissions/` **(exists)** | Every permission a role can contain, by module | 1 |
 | `GET`, `POST {r}/roles/` **(exist)** | List and create roles | 1 |

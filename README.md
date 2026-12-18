@@ -2,7 +2,7 @@
 
 A multi-tenant, web-based platform for running restaurants. Many restaurants share one installation with their data kept apart, and anyone will be able to run their own copy.
 
-The project is at an early stage. The backend has sign-in, platform staff, restaurants, branches, staff roles and permissions, and an audit log, with each restaurant's data kept apart, but there are no screens and nothing a restaurant could use yet. See [PROGRESS.md](PROGRESS.md).
+The project is at an early stage. The backend has sign-in, platform staff, restaurant applications, branches, staff roles and permissions, ownership, data export and an audit log, with each restaurant's data kept apart. The only screens are a status page and the public application form, so a restaurant cannot work with it yet. See [PROGRESS.md](PROGRESS.md).
 
 ## Documents
 
@@ -15,6 +15,7 @@ The project is at an early stage. The backend has sign-in, platform staff, resta
 - [Roadmap](docs/ROADMAP.md)
 - [Production requirements](docs/DEPLOYMENT.md)
 - [Audit log retention](docs/AUDIT_RETENTION.md)
+- [Restaurant ownership](docs/OWNERSHIP.md)
 
 ## Requirements
 
@@ -106,7 +107,8 @@ npm run gen:api
 
 ```
 backend/config/      settings, URLs, ASGI entry point
-backend/apps/        one Django app per area (core, accounts, audit, tenancy, access, platform_admin)
+backend/apps/        one Django app per area (core, accounts, audit, tenancy, access,
+                     platform_admin, applications, exports)
 backend/tests/       tests, including the tenant isolation attacks
 frontend/src/api/    API client and generated types
 frontend/src/pages/  one component per route

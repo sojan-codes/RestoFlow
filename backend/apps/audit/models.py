@@ -32,7 +32,7 @@ class AuditLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     created_at = models.DateTimeField(db_default=Now(), editable=False)
     action = models.CharField(max_length=60)
-    source = models.CharField(max_length=10)  # "api" or "command"
+    source = models.CharField(max_length=10)  # "api", "command" or "job"
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,

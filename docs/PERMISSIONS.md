@@ -28,6 +28,7 @@ Permissions are fixed names in the code, such as `menu.edit`. Roles are data: ea
 | `platform.analytics.view` | Always | If granted | Never |
 | `platform.audit.view` | Always | If granted | Never |
 | `platform.support.handle` | Always | If granted | If granted |
+| `platform.ownership.recover` | Always | Never | Never |
 
 - Only a Platform Owner can appoint, change or remove administrators and support staff.
 - Nothing is given automatically. A new administrator or support member has only the permissions the Owner names.
@@ -36,7 +37,9 @@ Permissions are fixed names in the code, such as `menu.edit`. Roles are data: ea
 - Removed staff keep their account but lose every permission. If they return, they start from none.
 - Owners cannot be appointed, changed or removed through the API. The first is created on the server with `manage.py create_platform_owner`. Adding another, for example when an Owner has lost access, needs the extra option `--allow-additional`.
 
-Permissions for applications, analytics, settings and support requests can already be assigned, but do nothing until those features exist.
+Permissions for analytics and support requests can already be assigned, but do nothing until those features exist.
+
+Nobody but a Platform Owner can decide on an application sent with their own email address.
 
 ### Access to a restaurant's data
 
@@ -57,7 +60,7 @@ Permissions a role may contain:
 
 | Area | Permissions |
 |---|---|
-| Restaurant | `restaurant.settings`*, `branch.manage`*, `payment_provider.manage`*, `audit.view` |
+| Restaurant | `restaurant.settings`*, `branch.manage`*, `payment_provider.manage`*, `ownership.manage`*, `data.export`*, `audit.view` |
 | Staff | `staff.view`, `staff.manage`, `role.manage`, `shift.manage`, `task.manage`, `salary.manage` |
 | Menu | `menu.edit`, `menu.availability` |
 | Tables | `table.view`, `table.manage`, `table.status`, `floor.edit` |
@@ -107,7 +110,7 @@ Some things concern the whole restaurant, such as defining roles or reading the 
 
 ### Owners
 
-Owners may define any role, and give, change or remove any manager's or employee's access. They cannot change another owner's access or their own.
+Owners may define any role, and give, change or remove any manager's or employee's access. They cannot use this to change another owner's access or their own. Ownership has its own rules, in [OWNERSHIP.md](OWNERSHIP.md).
 
 ### Everyone else
 
@@ -168,5 +171,6 @@ Most are in `tests/test_restaurant_access.py`. Each attempt to gain power also c
 - A deny override beats any role.
 - An owner can undo any change a manager makes.
 - Suspending a member or restaurant takes effect on the next request. (Closing open sockets comes with the first restaurant socket, in Phase 3.)
-- No owner can be removed or changed.
+- No owner can be changed through the staff endpoints, and the last owner can never be removed.
+- Nobody but the right people can complete any step of an ownership change.
 - Power taken away while a request is running no longer counts.

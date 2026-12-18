@@ -1,0 +1,95 @@
+"""What an export contains.
+
+Every tenant table must be listed here, either to be exported or with a reason why not.
+tests/test_exports.py fails if a new one is missing, so none can be forgotten.
+"""
+
+import io
+import json
+import zipfile
+
+from django.core.serializers.json import DjangoJSONEncoder
+from django.utils import timezone
+
+from apps.access.models import (
+    BranchAssignment,
+    Membership,
+    OwnershipChange,
+    PermissionOverride,
+    Role,
+    RolePermission,
+)
+from apps.audit.models import AuditLog
+from apps.tenancy.context import current_restaurant_id
+from apps.tenancy.models import Branch, Restaurant
+
+# Fields are named one by one, so a new column is not exported by accident.
+EXPORTED = {
+    "branches": (Branch, ["id", "name", "address", "timezone", "created_at"]),
+    "members": (
+        Membership,
+        [
+            "id",
+            "user__full_name",
+            "user__email",
+            "invited_email",
+            "is_owner",
+            "status",
+            "created_at",
+        ],
+    ),
+    "roles": (Role, ["id", "name", "tier", "created_at"]),
+    "role_permissions": (RolePermission, ["role_id", "permission", "can_delegate"]),
+    "member_roles": (BranchAssignment, ["membership_id", "role_id", "branch_id"]),
+    "member_exceptions": (
+        PermissionOverride,
+        ["membership_id", "branch_id", "permission", "effect", "set_by_owner"],
+    ),
+    "ownership_changes": (
+        OwnershipChange,
+        ["id", "kind", "status", "requested_by_id", "target_id", "created_at"],
+    ),
+}
+NOT_EXPORTED = {
+    "exports_dataexport": "Holds the keys of export files.",
+}
+AUDIT_FIELDS = ["created_at", "action", "actor__full_name", "target_type", "target_id", "details"]
+
+
+class WrongRestaurantError(RuntimeError):
+    """A row of another restaurant was about to be exported."""
+
+
+def _rows(queryset, fields):
+    """Read rows, and check each one once more before it leaves the database layer."""
+    expected = current_restaurant_id()
+    rows = []
+    for row in queryset.order_by("id").values(*fields, "restaurant_id").iterator():
+        if row.pop("restaurant_id") != expected:
+            raise WrongRestaurantError
+        rows.append(row)
+    return rows
+
+
+def build_archive():
+    """Return a ZIP file with everything the current restaurant owns."""
+    restaurant = Restaurant.objects.values(
+        "id", "name", "slug", "status", "currency", "created_at"
+    ).get(id=current_restaurant_id())
+    files = {"restaurant": restaurant}
+    for name, (model, fields) in EXPORTED.items():
+        files[name] = _rows(model.objects.all(), fields)
+    # PostgreSQL shows only this restaurant's own events here.
+    files["audit_log"] = _rows(AuditLog.objects.all(), AUDIT_FIELDS)
+    files["about"] = {
+        "restaurant_id": restaurant["id"],
+        "created_at": timezone.now(),
+        "format_version": 1,
+        "rows": {name: len(rows) for name, rows in files.items() if isinstance(rows, list)},
+    }
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            text = json.dumps(data, cls=DjangoJSONEncoder, ensure_ascii=False, indent=2)
+            archive.writestr(f"{name}.json", text)
+    return buffer.getvalue()

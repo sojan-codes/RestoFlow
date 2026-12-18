@@ -1,3 +1,4 @@
+import time
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -15,6 +16,13 @@ from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch
 
 PASSWORD = "correct horse battery"
+
+
+def pytest_configure():
+    """Tests delete stored files and more, so they must never use the development settings."""
+    backend = settings.STORAGES["private"]["BACKEND"]
+    if backend != "django.core.files.storage.InMemoryStorage":
+        pytest.exit("Refusing to run: these are not the test settings.", returncode=3)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -139,4 +147,12 @@ def sign_in(user):
     """A browser already signed in, for tests that are not about signing in."""
     browser = Browser()
     browser.client.force_login(user)
+    return browser
+
+
+def with_recent_password(browser):
+    """As if the password had just been confirmed. tests/test_reauth.py tests the real thing."""
+    session = browser.client.session
+    session["password_confirmed_at"] = time.time()
+    session.save()
     return browser

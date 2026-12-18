@@ -173,3 +173,57 @@ class PermissionOverride(TenantModel):
                 name="permission_override_effect_valid",
             ),
         ]
+
+
+class OwnershipChange(TenantModel):
+    """A planned change of who owns the restaurant. See apps/access/ownership.py."""
+
+    class Kind(models.TextChoices):
+        FIRST = "first"  # The owner of a newly approved restaurant.
+        ADD = "add"
+        TRANSFER = "transfer"
+        REMOVE = "remove"
+        RECOVERY = "recovery"
+
+    class Status(models.TextChoices):
+        UNCONFIRMED = "unconfirmed"  # The owner who asked must open the link sent to them.
+        WAITING = "waiting"  # The new owner must accept.
+        COMPLETED = "completed"
+        CANCELLED = "cancelled"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    status = models.CharField(max_length=20, choices=Status.choices)
+    # Of the new owner. Cleared when the change is over.
+    email = models.EmailField(blank=True)
+    # Empty when the platform started it.
+    requested_by = models.ForeignKey(
+        Membership, on_delete=models.PROTECT, related_name="+", null=True, db_constraint=False
+    )
+    # The owner to remove.
+    target = models.ForeignKey(
+        Membership, on_delete=models.PROTECT, related_name="+", null=True, db_constraint=False
+    )
+    replaces_owners = models.BooleanField(default=False)
+    not_before = models.DateTimeField(null=True)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta(TenantModel.Meta):
+        constraints = [
+            *TenantModel.Meta.constraints,
+            models.CheckConstraint(
+                condition=models.Q(kind__in=["first", "add", "transfer", "remove", "recovery"])
+                & models.Q(status__in=["unconfirmed", "waiting", "completed", "cancelled"]),
+                name="ownership_change_valid",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(kind="recovery") | models.Q(not_before__isnull=False),
+                name="ownership_recovery_must_wait",
+            ),
+            models.UniqueConstraint(
+                fields=["restaurant"],
+                condition=models.Q(kind="recovery", status="waiting"),
+                name="ownership_one_recovery",
+            ),
+        ]

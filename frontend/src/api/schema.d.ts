@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/api/v1/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The public form. It always answers the same, whatever is known about the address. */
+        post: operations["application_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Opens the link from the email. The first visit also confirms the application. */
+        post: operations["application_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/confirm-password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Confirm the password before a sensitive action. It counts for five minutes. */
+        post: operations["auth_confirm_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf/": {
         parameters: {
             query?: never;
@@ -83,6 +134,38 @@ export interface paths {
         get: operations["auth_me"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/ownership/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ownership_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/ownership/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ownership_confirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -178,6 +261,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_application_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/applications/{application_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_application_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/applications/{application_id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_application_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/applications/{application_id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_application_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/applications/{application_id}/resend-invitation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Send the owner's invitation again, if the applicant lost it or it expired. */
+        post: operations["platform_application_resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/audit-log/": {
         parameters: {
             query?: never;
@@ -223,6 +391,41 @@ export interface paths {
         get: operations["platform_restaurant_detail"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/restaurants/{restaurant_id}/recoveries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_recovery_list"];
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_recovery_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/restaurants/{restaurant_id}/recoveries/{change_id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_recovery_cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -418,6 +621,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/exports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed-in owner's own exports. */
+        get: operations["export_list"];
+        put?: never;
+        /** @description The signed-in owner's own exports. */
+        post: operations["export_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/exports/{export_id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["export_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/members/": {
         parameters: {
             query?: never;
@@ -572,6 +810,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/owners/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["owner_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/owners/{member_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask to remove an owner, or to step down oneself. */
+        post: operations["owner_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/owners/changes/{change_id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop a change that has not taken effect. Needs no password, so it is always quick. */
+        post: operations["ownership_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/owners/invite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask to add another owner. It continues with a link sent to the owner who asks. */
+        post: operations["owner_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/owners/transfer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask to hand one's own ownership to someone else. Continues like an invitation. */
+        post: operations["ownership_transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/permissions/": {
         parameters: {
             query?: never;
@@ -648,12 +971,72 @@ export interface components {
         AcceptInvitation: {
             token: string;
         };
+        ApplicationForm: {
+            restaurant_name: string;
+            contact_name: string;
+            /** Format: email */
+            email: string;
+            phone?: string;
+            city: string;
+            address?: string;
+            message?: string;
+        };
+        ApplicationPage: {
+            results: components["schemas"]["ApplicationReview"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        /** @description What a reviewer sees. */
+        ApplicationReview: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly restaurant_name: string;
+            readonly contact_name: string;
+            /** Format: email */
+            readonly email: string;
+            readonly phone: string;
+            readonly city: string;
+            readonly address: string;
+            readonly message: string;
+            readonly status: components["schemas"]["ApplicationStatusEnum"];
+            readonly reason: string;
+            /** Format: uuid */
+            readonly created_restaurant: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly confirmed_at: string | null;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+        };
+        /** @description What the applicant sees. */
+        ApplicationStatus: {
+            readonly restaurant_name: string;
+            readonly status: components["schemas"]["ApplicationStatusEnum"];
+            readonly reason: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+        };
+        /**
+         * @description * `unconfirmed` - Unconfirmed
+         *     * `pending` - Pending
+         *     * `approved` - Approved
+         *     * `rejected` - Rejected
+         * @enum {string}
+         */
+        ApplicationStatusEnum: "unconfirmed" | "pending" | "approved" | "rejected";
         /**
          * @description * `admin` - admin
          *     * `support` - support
          * @enum {string}
          */
         AppointableRoleEnum: "admin" | "support";
+        Approve: {
+            /** @description Chosen if left out */
+            slug?: string;
+        };
         Assignment: {
             /** Format: uuid */
             id: string;
@@ -712,6 +1095,13 @@ export interface components {
         BranchList: {
             results: components["schemas"]["Branch"][];
         };
+        ConfirmName: {
+            /** @description The restaurant's name, typed by the person as confirmation */
+            confirm_name: string;
+        };
+        ConfirmPassword: {
+            password: string;
+        };
         CsrfToken: {
             csrf_token: string;
         };
@@ -745,6 +1135,29 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** @description Never includes the file's name or key. */
+        Export: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly status: components["schemas"]["ExportStatusEnum"];
+            readonly size: number | null;
+            readonly sha256: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly expires_at: string | null;
+        };
+        ExportList: {
+            results: components["schemas"]["Export"][];
+        };
+        /**
+         * @description * `requested` - Requested
+         *     * `ready` - Ready
+         *     * `failed` - Failed
+         *     * `expired` - Expired
+         * @enum {string}
+         */
+        ExportStatusEnum: "requested" | "ready" | "failed" | "expired";
         Health: {
             status: components["schemas"]["HealthStatusEnum"];
             database: boolean;
@@ -766,6 +1179,15 @@ export interface components {
             name: string;
             slug: string;
         };
+        /**
+         * @description * `first` - First
+         *     * `add` - Add
+         *     * `transfer` - Transfer
+         *     * `remove` - Remove
+         *     * `recovery` - Recovery
+         * @enum {string}
+         */
+        KindEnum: "first" | "add" | "transfer" | "remove" | "recovery";
         Login: {
             /** Format: email */
             email: string;
@@ -795,6 +1217,15 @@ export interface components {
          * @enum {string}
          */
         MembershipStatusEnum: "invited" | "active" | "suspended" | "removed";
+        /**
+         * @description * `business_registration` - business_registration
+         *     * `government_id` - government_id
+         *     * `known_phone_number` - known_phone_number
+         *     * `in_person` - in_person
+         *     * `video_call` - video_call
+         * @enum {string}
+         */
+        MethodsEnum: "business_registration" | "government_id" | "known_phone_number" | "in_person" | "video_call";
         NamedBranch: {
             /** Format: uuid */
             readonly id: string;
@@ -805,6 +1236,12 @@ export interface components {
             readonly id: string;
             readonly name: string;
             readonly tier: components["schemas"]["TierEnum"];
+        };
+        NewOwner: {
+            /** Format: email */
+            email: string;
+            /** @description The restaurant's name, typed by the person as confirmation */
+            confirm_name: string;
         };
         Override: {
             /** Format: uuid */
@@ -841,6 +1278,42 @@ export interface components {
             status: string;
             is_owner: boolean;
         };
+        Owner: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: email */
+            email: string;
+            full_name: string;
+        };
+        Owners: {
+            owners: components["schemas"]["Owner"][];
+            changes: components["schemas"]["OwnershipChange"][];
+        };
+        OwnershipChange: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["KindEnum"];
+            readonly status: components["schemas"]["OwnershipChangeStatusEnum"];
+            /** Format: email */
+            readonly email: string;
+            /** Format: uuid */
+            readonly target_id: string | null;
+            readonly replaces_owners: boolean;
+            /** Format: date-time */
+            readonly not_before: string | null;
+            /** Format: date-time */
+            readonly expires_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `unconfirmed` - Unconfirmed
+         *     * `waiting` - Waiting
+         *     * `completed` - Completed
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        OwnershipChangeStatusEnum: "unconfirmed" | "waiting" | "completed" | "cancelled";
         PasswordResetConfirm: {
             token: string;
             password: string;
@@ -863,9 +1336,10 @@ export interface components {
          *     * `platform.analytics.view` - platform.analytics.view
          *     * `platform.audit.view` - platform.audit.view
          *     * `platform.support.handle` - platform.support.handle
+         *     * `platform.ownership.recover` - platform.ownership.recover
          * @enum {string}
          */
-        PlatformPermissionEnum: "platform.staff.manage" | "platform.settings.manage" | "platform.application.review" | "platform.restaurant.view" | "platform.restaurant.manage" | "platform.analytics.view" | "platform.audit.view" | "platform.support.handle";
+        PlatformPermissionEnum: "platform.staff.manage" | "platform.settings.manage" | "platform.application.review" | "platform.restaurant.view" | "platform.restaurant.manage" | "platform.analytics.view" | "platform.audit.view" | "platform.support.handle" | "platform.ownership.recover";
         /** @description Account details only. Nothing about what happens inside the restaurant. */
         PlatformRestaurant: {
             /** Format: uuid */
@@ -891,10 +1365,29 @@ export interface components {
         PlatformSettings: {
             audit_retention_months: number;
         };
+        Recovery: {
+            /** Format: email */
+            email: string;
+            /** @description The restaurant's name, typed by the person as confirmation */
+            confirm_name: string;
+            /** @description How the person was verified. At least two different ways. */
+            methods: components["schemas"]["MethodsEnum"][];
+            /** @description Reference to the file with the evidence */
+            case: string;
+            /** @description Whether all current owners lose their access */
+            replaces_owners: boolean;
+        };
+        RecoveryList: {
+            results: components["schemas"]["OwnershipChange"][];
+        };
         RegistrationConfirm: {
             token: string;
             full_name: string;
             password: string;
+        };
+        Reject: {
+            /** @description The applicant will see this */
+            reason: string;
         };
         Restaurant: {
             /** Format: uuid */
@@ -929,6 +1422,8 @@ export interface components {
          * @description * `restaurant.settings` - restaurant.settings
          *     * `branch.manage` - branch.manage
          *     * `payment_provider.manage` - payment_provider.manage
+         *     * `ownership.manage` - ownership.manage
+         *     * `data.export` - data.export
          *     * `audit.view` - audit.view
          *     * `staff.view` - staff.view
          *     * `staff.manage` - staff.manage
@@ -974,7 +1469,7 @@ export interface components {
          *     * `report.staff` - report.staff
          * @enum {string}
          */
-        RestaurantPermissionEnum: "restaurant.settings" | "branch.manage" | "payment_provider.manage" | "audit.view" | "staff.view" | "staff.manage" | "role.manage" | "shift.manage" | "task.manage" | "salary.manage" | "menu.edit" | "menu.availability" | "table.view" | "table.manage" | "table.status" | "floor.edit" | "order.view" | "order.create" | "order.update" | "order.prioritize" | "order.cancel" | "order.assign" | "order.transfer" | "kitchen.view" | "kitchen.update" | "bill.view" | "bill.manage" | "payment.record" | "refund.create" | "discount.apply" | "discount.manage" | "stock.view" | "stock.adjust" | "supplier.manage" | "purchase.manage" | "reservation.manage" | "complaint.manage" | "review.manage" | "conversation.handle" | "conversation.takeover" | "loyalty.manage" | "site.edit" | "expense.manage" | "report.shift" | "report.finance" | "report.staff";
+        RestaurantPermissionEnum: "restaurant.settings" | "branch.manage" | "payment_provider.manage" | "ownership.manage" | "data.export" | "audit.view" | "staff.view" | "staff.manage" | "role.manage" | "shift.manage" | "task.manage" | "salary.manage" | "menu.edit" | "menu.availability" | "table.view" | "table.manage" | "table.status" | "floor.edit" | "order.view" | "order.create" | "order.update" | "order.prioritize" | "order.cancel" | "order.assign" | "order.transfer" | "kitchen.view" | "kitchen.update" | "bill.view" | "bill.manage" | "payment.record" | "refund.create" | "discount.apply" | "discount.manage" | "stock.view" | "stock.adjust" | "supplier.manage" | "purchase.manage" | "reservation.manage" | "complaint.manage" | "review.manage" | "conversation.handle" | "conversation.takeover" | "loyalty.manage" | "site.edit" | "expense.manage" | "report.shift" | "report.finance" | "report.staff";
         /**
          * @description * `active` - Active
          *     * `suspended` - Suspended
@@ -1037,6 +1532,9 @@ export interface components {
          * @enum {string}
          */
         TierEnum: "manager" | "employee";
+        Tracking: {
+            token: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1046,6 +1544,89 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    application_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationForm"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    application_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Tracking"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationStatus"];
+                };
+            };
+        };
+    };
+    auth_confirm_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPassword"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     auth_csrf: {
         parameters: {
             query?: never;
@@ -1160,6 +1741,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentUser"];
+                };
+            };
+        };
+    };
+    ownership_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinedRestaurant"];
+                };
+            };
+        };
+    };
+    ownership_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipChange"];
                 };
             };
         };
@@ -1311,6 +1938,125 @@ export interface operations {
             };
         };
     };
+    platform_application_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                /**
+                 * @description * `pending` - pending
+                 *     * `approved` - approved
+                 *     * `rejected` - rejected
+                 */
+                status?: "pending" | "approved" | "rejected";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationPage"];
+                };
+            };
+        };
+    };
+    platform_application_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationReview"];
+                };
+            };
+        };
+    };
+    platform_application_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Approve"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationReview"];
+                };
+            };
+        };
+    };
+    platform_application_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reject"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationReview"];
+                };
+            };
+        };
+    };
+    platform_application_resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     platform_audit_log: {
         parameters: {
             query?: {
@@ -1376,6 +2122,73 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PlatformRestaurant"];
                 };
+            };
+        };
+    };
+    platform_recovery_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryList"];
+                };
+            };
+        };
+    };
+    platform_recovery_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Recovery"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipChange"];
+                };
+            };
+        };
+    };
+    platform_recovery_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1666,6 +2479,70 @@ export interface operations {
             };
         };
     };
+    export_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportList"];
+                };
+            };
+        };
+    };
+    export_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+        };
+    };
+    export_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+        };
+    };
     member_list: {
         parameters: {
             query?: {
@@ -1896,6 +2773,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Member"];
+                };
+            };
+        };
+    };
+    owner_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Owners"];
+                };
+            };
+        };
+    };
+    owner_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmName"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipChange"];
+                };
+            };
+        };
+    };
+    ownership_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    owner_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewOwner"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipChange"];
+                };
+            };
+        };
+    };
+    ownership_transfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewOwner"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipChange"];
                 };
             };
         };

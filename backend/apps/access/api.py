@@ -8,6 +8,7 @@ from django.db import transaction
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.views import APIView
 
+from apps.accounts.reauth import check_recent_password
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch, Restaurant
 
@@ -27,6 +28,9 @@ class TenantAPIView(APIView):
     # the whole restaurant. Set this to accept it at any branch. The endpoint must then limit
     # what it shows or changes to the branches where access.has() is true.
     any_branch = False
+
+    # Methods that also need the password to have been confirmed in the last few minutes.
+    recent_password_for = frozenset()
 
     # Only for endpoints a suspended restaurant's owner still needs, such as data export.
     # Other members stay blocked.
@@ -50,6 +54,7 @@ class TenantAPIView(APIView):
             raise PermissionDenied("This restaurant is suspended.", code="restaurant_suspended")
         self.access = access
         self.check_permission(request, *args, **kwargs)
+        check_recent_password(request, self.recent_password_for)
 
     def needed_permission(self, request):
         method = "GET" if request.method == "HEAD" else request.method

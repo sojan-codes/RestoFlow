@@ -18,7 +18,7 @@ from apps.platform_admin.services import create_owner
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Restaurant
 
-from .conftest import PASSWORD, Browser, make_user, sign_in
+from .conftest import PASSWORD, Browser, make_user, sign_in, with_recent_password
 
 ALL = sorted(PlatformPermission)
 ADMIN_MAX = sorted(ASSIGNABLE["admin"])
@@ -46,6 +46,8 @@ def as_owner(owner):
 def platform_requests(restaurant_id, staff_id):
     """Every platform endpoint, with the permission it needs and a way to call it."""
     role = {"role": "support", "permissions": []}
+    review = f"/platform/applications/{uuid.uuid7()}"
+    recoveries = f"/platform/restaurants/{restaurant_id}/recoveries"
     return [
         ("platform.staff.manage", lambda b: b.get("/platform/staff/")),
         (
@@ -58,6 +60,14 @@ def platform_requests(restaurant_id, staff_id):
         ("platform.restaurant.view", lambda b: b.get(f"/platform/restaurants/{restaurant_id}/")),
         ("platform.audit.view", lambda b: b.get("/platform/audit-log/")),
         ("platform.settings.manage", lambda b: b.get("/platform/settings/")),
+        ("platform.application.review", lambda b: b.get("/platform/applications/")),
+        ("platform.application.review", lambda b: b.get(f"{review}/")),
+        ("platform.application.review", lambda b: b.post(f"{review}/approve/")),
+        ("platform.application.review", lambda b: b.post(f"{review}/reject/", {"reason": "x"})),
+        ("platform.application.review", lambda b: b.post(f"{review}/resend-invitation/")),
+        ("platform.ownership.recover", lambda b: b.get(f"{recoveries}/")),
+        ("platform.ownership.recover", lambda b: b.post(f"{recoveries}/")),
+        ("platform.ownership.recover", lambda b: b.post(f"{recoveries}/{staff_id}/cancel/")),
         ("platform.settings.manage", lambda b: b.put("/platform/settings/", {})),
         (
             "platform.restaurant.manage",
@@ -89,6 +99,7 @@ class TestWhoMayDoWhat:
         person = make_staff("person", role, granted)
         target = make_staff("target", "support")
         browser = sign_in(person.user)
+        with_recent_password(browser)
         assert browser.get("/auth/me/").json()["platform"] == {
             "role": role,
             "permissions": sorted(effective),
@@ -191,6 +202,7 @@ class TestManagingStaff:
             ({"role": "support", "permissions": ["platform.audit.view"]}, "permissions"),
             ({"permissions": ["platform.staff.manage"]}, "permissions"),
             ({"permissions": ["platform.settings.manage"]}, "permissions"),
+            ({"permissions": ["platform.ownership.recover"]}, "permissions"),
             ({"permissions": ["made.up"]}, "permissions.0"),
             ({"permissions": None}, "permissions"),
             ({"email": "unknown@example.com"}, "email"),

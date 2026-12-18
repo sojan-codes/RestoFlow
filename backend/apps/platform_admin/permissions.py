@@ -15,6 +15,7 @@ class PlatformPermission(StrEnum):
     ANALYTICS_VIEW = "platform.analytics.view"
     AUDIT_VIEW = "platform.audit.view"
     SUPPORT_HANDLE = "platform.support.handle"
+    OWNERSHIP_RECOVER = "platform.ownership.recover"
 
 
 P = PlatformPermission
@@ -22,7 +23,7 @@ P = PlatformPermission
 # What the Owner may assign to each role. Whatever is missing here has no effect even if it
 # is somehow stored, because effective_permissions() removes it.
 ASSIGNABLE = {
-    "admin": frozenset(P) - {P.STAFF_MANAGE, P.SETTINGS_MANAGE},
+    "admin": frozenset(P) - {P.STAFF_MANAGE, P.SETTINGS_MANAGE, P.OWNERSHIP_RECOVER},
     "support": frozenset({P.RESTAURANT_VIEW, P.SUPPORT_HANDLE}),
 }
 

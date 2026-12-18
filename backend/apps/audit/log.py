@@ -14,6 +14,7 @@ class Action(StrEnum):
     LOGIN_BLOCKED = "auth.login_blocked"
     LOGOUT = "auth.logout"
     PASSWORD_RESET = "auth.password_reset"  # noqa: S105
+    REAUTH_FAILED = "auth.confirmation_failed"
     ACCESS_DENIED = "access.denied"
     OWNER_CREATED = "platform.owner_created"
     STAFF_APPOINTED = "platform.staff_appointed"
@@ -34,7 +35,19 @@ class Action(StrEnum):
     ROLE_CREATED = "role.created"
     ROLE_CHANGED = "role.changed"
     ROLE_REMOVED = "role.removed"
-    # Used once applications exist (Phase 1, step 5).
+    OWNERSHIP_REQUESTED = "ownership.requested"
+    OWNERSHIP_CONFIRMED = "ownership.confirmed"
+    OWNERSHIP_CANCELLED = "ownership.cancelled"
+    OWNERSHIP_ADDED = "ownership.added"
+    OWNERSHIP_REMOVED = "ownership.removed"
+    OWNERSHIP_TRANSFERRED = "ownership.transferred"
+    RECOVERY_STARTED = "ownership.recovery_started"
+    RECOVERY_CANCELLED = "ownership.recovery_cancelled"
+    EXPORT_REQUESTED = "export.requested"
+    EXPORT_GENERATED = "export.generated"
+    EXPORT_FAILED = "export.failed"
+    EXPORT_DOWNLOADED = "export.downloaded"
+    EXPORT_DELETED = "export.deleted"
     APPLICATION_APPROVED = "application.approved"
     APPLICATION_REJECTED = "application.rejected"
 
@@ -50,7 +63,15 @@ DETAILS = {
     Action.STAFF_CHANGED: {"role_before", "role_after", "permissions_before", "permissions_after"},
     Action.STAFF_REMOVED: {"role", "permissions"},
     Action.RESTAURANT_SUSPENDED: {"reason"},
+    Action.APPLICATION_APPROVED: {"restaurant"},
     Action.APPLICATION_REJECTED: {"reason"},
+    Action.OWNERSHIP_REQUESTED: {"kind"},
+    Action.OWNERSHIP_CONFIRMED: {"kind"},
+    Action.OWNERSHIP_CANCELLED: {"kind"},
+    Action.OWNERSHIP_ADDED: {"kind"},
+    Action.OWNERSHIP_TRANSFERRED: {"kind", "previous_owners"},
+    Action.RECOVERY_STARTED: {"case", "methods", "replaces_owners"},
+    Action.EXPORT_FAILED: {"reason"},
     Action.SETTING_CHANGED: {"setting", "before", "after"},
     Action.MEMBER_INVITED: {"roles"},
     Action.MEMBER_REMOVED: {"roles"},
@@ -82,7 +103,7 @@ def _check(action, details):
                 raise ValueError(f"{name} must be short text, true or false, or a list of those")
 
 
-def record(action, *, actor, request=None, target=None, restaurant_id=None, **details):
+def record(action, *, actor, request=None, source=None, target=None, restaurant_id=None, **details):
     """Add one record.
 
     Call it in the same transaction as the change it describes, so that neither can exist
@@ -99,7 +120,7 @@ def record(action, *, actor, request=None, target=None, restaurant_id=None, **de
         target_type, target_id = target._meta.model_name, target.pk
     return AuditLog.objects.create(
         action=action,
-        source="api" if request else "command",
+        source=source or ("api" if request else "command"),
         actor=actor,
         target_type=target_type,
         target_id=target_id,

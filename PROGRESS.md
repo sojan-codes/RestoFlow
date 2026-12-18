@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-**Current phase:** Phase 1, step 4 (restaurant roles and permissions) is complete. Waiting for approval to start step 5.
+**Current phase:** Phase 1, step 5 (applications, ownership and data export) is complete. Waiting for approval to start step 6.
 
 ## Done
 
@@ -59,15 +59,27 @@ Last updated: 2026-12-18
 - Upgrade tested with existing restaurants: staff keep their branches but get no permissions until an owner decides.
 - 329 backend tests. We also removed or weakened 51 protections one at a time. The tests caught 48; they were then improved and now catch the other three too.
 
+### Phase 1, step 5: applications, ownership and data export
+
+- Public application form and status page, the first real screens. The email is confirmed before anyone reviews.
+- Review by authorized platform staff. Approval creates the restaurant and invites the applicant as owner.
+- Several owners, with adding, transfer and removal. Each needs a password, a link from the owner's mailbox, and acceptance.
+- Recovery for owners who lost their account, started only by a Platform Owner, with a 7-day wait.
+- Password confirmation before sensitive actions.
+- Data export for owners, also while suspended: encrypted, checked three times, deleted after 24 hours.
+- Emails to owners about suspension and every ownership change.
+- 427 backend and 7 frontend tests. We also removed or weakened 61 protections one at a time. The tests caught 60; one was made stricter and now catches the last one too.
+- The tests now refuse to run with development settings. Before, loading `.env` first could have made them delete real export files.
+
 ## Not built yet
 
-Everything a restaurant or customer would use. There are no screens, no applications or approval, no data export, no way to add or replace a restaurant owner, and no menu, order or payment code. The only page is the status page.
+Everything a restaurant or customer would use. There are no screens apart from the status page and the application form, and no menu, order or payment code.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task (needs approval)
 
-Phase 1, step 5: restaurant applications and data export. See `docs/ROADMAP.md`.
+Phase 1, step 6: screens for Phase 1. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -90,7 +102,11 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D15: Platform Owners are created only on the server.
 - D16: Changes to access in one restaurant happen one at a time.
 - D17: Staff join by invitation.
-- D18: No endpoint changes a restaurant owner's access.
+- D18: The ordinary staff endpoints never change an owner's access.
+- D19: Changing ownership needs several independent proofs.
+- D20: The password is confirmed at its own endpoint.
+- D21: Applicants do not need an account.
+- D22: Exports are made by a job and stored encrypted.
 
 Made by the project owner on 2026-12-18:
 
@@ -117,4 +133,4 @@ Made while building step 1:
 
 1. Which tax and invoice rules must bills follow (VAT, service charge, numbering)? Needed before Phase 4, ideally from an accountant.
 2. What does the law in Nepal require for keeping audit records? Needed before launch. Other open points are in `docs/AUDIT_RETENTION.md`, section 4.
-3. How should a restaurant owner be added or replaced, for example when a restaurant is sold?
+3. How long should rejected applications be kept? They contain contact details.

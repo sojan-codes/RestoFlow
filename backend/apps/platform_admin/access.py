@@ -5,6 +5,8 @@ from django.views.decorators.cache import never_cache
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.views import APIView
 
+from apps.accounts.reauth import check_recent_password
+
 from .models import PlatformStaff
 from .permissions import PlatformPermission, effective_permissions
 
@@ -30,9 +32,13 @@ class PlatformAPIView(APIView):
 
     # Every view must set this. While it is None, everyone is refused, even the Owner.
     required_permission = None
+    # Methods that also need the password to have been confirmed in the last few minutes.
+    recent_password_for = frozenset()
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
         access = resolve_platform_access(request.user)
         if access is None or self.required_permission not in access.permissions:
             raise PermissionDenied()
+        self.access = access
+        check_recent_password(request, self.recent_password_for)

@@ -43,7 +43,7 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 2. **Links between branches are not checked.** The database stops links between restaurants, but not, for example, an order at one branch pointing to a table at another. Tables that need this should include `branch_id` in their composite keys, starting in Phase 2.
 3. **An attacker who can run any SQL is not stopped.** They could set the restaurant themselves. Queries must always use parameters. Raw SQL exists only in the tenant context and the attempt counter, and both use parameters.
 4. **The development role owns the tables**, so it could switch the protection off. Production must use the separate roles in [DEPLOYMENT.md](DEPLOYMENT.md). We tested those on 2026-12-18: the app works, and its role was refused every attempt to weaken the protection, including that of the audit log.
-5. **Suspension is enforced in the API and in the invitation job.** Other jobs and WebSockets must check it themselves when they are built.
+5. **Suspension is enforced in the API and in the email jobs.** Other jobs and WebSockets must check it themselves when they are built. The export job runs for suspended restaurants on purpose.
 6. **Restaurant names, slugs, status and currency can be read by any backend code.** This is by design, but nothing private may be added to that table.
 7. **No WebSocket carries restaurant data yet**, so access over sockets is untested. The rules for them are in [PERMISSIONS.md](PERMISSIONS.md), section 8.
 
@@ -54,6 +54,11 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 | Endpoint left open by mistake | Sign-in required by default; a test lists every public route | Built |
 | Stolen password database | Argon2 hashing, common-password check, 10-character minimum | Built |
 | Two accounts for one email in different case | Database constraint | Built |
+| Taking over a restaurant with a stolen session or password | Ownership changes also need a link from the owner's mailbox and a new owner who accepts; every owner is told | Built |
+| The platform taking over a restaurant | Recovery only by a Platform Owner, with two proofs of identity, a 7-day wait, notices to all owners, and never for platform staff | Built |
+| Guessing the password in a stolen session | 5 attempts in 15 minutes, recorded | Built |
+| Approving one's own application | Refused, except for a Platform Owner | Built |
+| Fake or mass applications | Email must be confirmed first; 3 a day per email and 5 an hour per address | Built |
 | Managers raising their own or a friend's access | Rules in [PERMISSIONS.md](PERMISSIONS.md), section 5, checked under a lock | Built |
 | Managers undoing an owner's decision | Suspensions and overrides remember that an owner made them | Built |
 | Adding someone to a restaurant without their knowledge | They must accept, from the invited account | Built |
@@ -87,7 +92,7 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 
 ### Audit log
 
-Recorded: registration, sign-in, failed and blocked sign-in, sign-out, password reset, refused access by a signed-in person, every change to platform staff and settings, and restaurant suspension and reinstatement. Inside a restaurant: invitations, joining, every change to roles, members and overrides, and refused attempts. Approval and rejection of applications have a defined format, but are recorded only once applications exist (step 5).
+Recorded: registration, sign-in, failed and blocked sign-in, sign-out, password reset, refused access by a signed-in person, every change to platform staff and settings, and restaurant suspension and reinstatement. Inside a restaurant: invitations, joining, every change to roles, members and overrides, and refused attempts. Also: approval and rejection of applications, every step of an ownership change or recovery, and every request, creation, download and deletion of an export.
 
 Never recorded: passwords, tokens, links, cookies, full web addresses, or the email typed in a failed sign-in, because people sometimes type a password there.
 
@@ -108,9 +113,34 @@ Known limits:
 
 1. **A manager can still harm their own branch.** Within their limits they can remove or suspend employees. The audit log shows it, but nobody is alerted.
 2. **Access given by a manager stays when the manager leaves.** The owner has to review it.
-3. **There is no way to add, replace or remove a restaurant owner.** If the only owner loses their account, someone has to change the database by hand.
+3. **Ownership has limits of its own,** listed in [OWNERSHIP.md](OWNERSHIP.md), section 5.
 4. **Most permissions protect nothing yet,** because the features do not exist. Each feature must name its permission when it is built; a test fails if it does not.
 5. **Everyone with `staff.view` sees the email addresses** of staff at their branches.
+
+### Data export
+
+| Risk | Control | Status |
+|---|---|---|
+| Another restaurant's data in an export | Tenant filter, row-level security, and a check of every row while writing | Built |
+| A manager or stranger exporting | Owners only, with a recent password | Built |
+| Someone losing ownership in between | Checked when asking, when the job runs, and at each download | Built |
+| A leaked or forgotten file | Encrypted with its own key, random name, never served directly, deleted after 24 hours | Built |
+| A link to the file being passed on | There is no link: downloading needs the right session and password | Built |
+
+Known limits:
+
+1. **Once downloaded, we cannot protect the file.** It contains staff names and email addresses. The owner is responsible for it.
+2. **The key and the file are both ours.** Someone who controls both the database and the file storage can read an export during its 24 hours.
+3. **An export is built in memory.** That is fine for today's small data, but must change before orders are exported.
+4. **Deletion depends on the job worker,** with the daily cleanup as a second chance. Downloads stop at the right time regardless.
+
+### Applications
+
+Known limits:
+
+1. **Reviewers must check the applicant themselves.** The system proves only the email address.
+2. **Rejected applications are kept** with the applicant's contact details. How long is still to be decided.
+3. **Anyone with the link from the email can see the application's status.**
 
 ## 3. Web application
 

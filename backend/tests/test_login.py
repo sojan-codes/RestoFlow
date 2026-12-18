@@ -351,6 +351,7 @@ class TestProductionSettings:
         "DEFAULT_FROM_EMAIL": "noreply@example.com",
         "EMAIL_URL": "smtp+tls://user:pw@smtp.example.com:587",
         "DJANGO_TRUSTED_PROXY_COUNT": "1",
+        "PRIVATE_FILES_ROOT": "/srv/rms/private",
     }
 
     def load(self, **changes):

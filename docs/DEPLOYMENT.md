@@ -7,8 +7,8 @@ This lists what the current code needs in production. The full installation guid
 | Process | Command | Notes |
 |---|---|---|
 | Web server | `daphne config.asgi:application` | Runs behind a reverse proxy that handles HTTPS |
-| Job worker | `python manage.py db_worker` | Without it, no email is sent. Restart it after each deployment. |
-| Daily cleanup | `python manage.py housekeeping` | From cron or another scheduler. Deletes expired sessions, old attempt counters and finished jobs. |
+| Job worker | `python manage.py db_worker` | Without it, no email is sent and no export is made or deleted. Restart it after each deployment. |
+| Daily cleanup | `python manage.py housekeeping` | From cron or another scheduler. Deletes expired sessions, old attempt counters, finished jobs, applications that were never confirmed, and forgotten export files. |
 
 PostgreSQL 15 or newer and Redis are also required.
 
@@ -82,6 +82,7 @@ Set `DJANGO_SETTINGS_MODULE=config.settings.prod`. The app refuses to start if a
 | `FRONTEND_URL` | Where links in emails point. Must start with `https://`. |
 | `DEFAULT_FROM_EMAIL` | Sender address |
 | `EMAIL_URL` | Any SMTP server, for example `smtp+tls://user:password@smtp.example.com:587` |
+| `PRIVATE_FILES_ROOT` | Folder for data exports. The web server and the job worker must both reach it, and nothing else should. Never put it where the web server publishes files. |
 | `DJANGO_TRUSTED_PROXY_COUNT` | How many proxies of yours are in front of the app, usually `1` |
 
 Optional: `DJANGO_SESSION_SECONDS` (default 12 hours), `DJANGO_HSTS_SECONDS`, `DJANGO_CSRF_TRUSTED_ORIGINS`.

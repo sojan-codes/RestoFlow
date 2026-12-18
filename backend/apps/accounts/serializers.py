@@ -21,6 +21,10 @@ class LoginSerializer(EmailSerializer):
     password = password_field()
 
 
+class ConfirmPasswordSerializer(serializers.Serializer):
+    password = password_field()
+
+
 class RegistrationConfirmSerializer(serializers.Serializer):
     token = serializers.CharField(max_length=1000, write_only=True)
     full_name = serializers.CharField(max_length=150)

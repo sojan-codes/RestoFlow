@@ -18,7 +18,7 @@ Planning documents, backend and frontend skeletons, development database.
 2. **Sign-in (complete).** Registration, login, logout, current user, password reset, attempt limits, error format, and the job queue for email.
 3. **Platform staff and audit log (complete).** The three platform roles, the command that creates the first Platform Owner, the audit log, and the restaurant list with suspension, moved here from item 5.
 4. **Restaurant roles and permissions (complete).** Custom roles, permissions per branch, the rules on who may give what, invitations, the restaurant's own audit log, and the retention setting.
-5. **Applications.** Public form, review, approval that creates the restaurant, and logged data export for owners.
+5. **Applications, ownership and data export (complete).** Public form with status page, review, approval that creates the restaurant and invites its owner, several owners, transfer, removal, recovery, and protected data export.
 6. **Screens** for all of the above.
 
 *Done when:* a restaurant can apply, be approved, sign in, and add a manager and a waiter, and the tests in [PERMISSIONS.md](PERMISSIONS.md) section 9 pass.
@@ -77,15 +77,16 @@ If real restaurants should try the platform earlier, the security items in Phase
 
 ## The next task
 
-**Phase 1, step 5: restaurant applications and data export.**
+**Phase 1, step 6: screens for Phase 1.**
 
-Build:
+Everything built so far works only through the API, apart from the application form. This step makes it usable:
 
-- a public application form, with limits against abuse and the same answer whether or not an email is known;
-- review by platform staff with `platform.application.review`: list, approve, and reject with a reason;
-- approval that creates the restaurant, first branch, starting roles and owner in one step, and emails the applicant;
-- audit records for approval and rejection, whose format already exists;
-- data export for owners, which also works while the restaurant is suspended, and is recorded each time;
-- a safe way to add or replace a restaurant owner, if you want it here. Today there is none.
+- sign-in, registration, password reset, and confirming the password;
+- the pages that email links open: joining a team, and confirming or accepting ownership;
+- for owners and managers: dashboard, staff, roles, owners, audit log and data export;
+- for the platform: applications, restaurants, staff, audit log, settings and recovery;
+- a shared design with navigation that shows only what the person may use.
 
-After this step, a restaurant can get onto the platform without anyone touching the database.
+The API keeps making every decision. Screens only hide what would be refused anyway.
+
+After this step, Phase 1 is complete: a restaurant can apply, be approved, sign in, and add a manager and a waiter.

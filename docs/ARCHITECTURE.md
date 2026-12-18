@@ -30,9 +30,11 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `core` | Health checks, error format, CSRF, attempt limits, email sending | 0, 1 (exists) |
 | `accounts` | User identity, registration, sign-in, password reset | 0, 1 (exists) |
 | `audit` | Audit log | 1 (exists) |
-| `platform_admin` | Platform staff, restaurant accounts (exist); applications, settings | 1 |
+| `platform_admin` | Platform staff, restaurant accounts, settings | 1 (exists) |
+| `applications` | Public applications, review and approval | 1 (exists) |
+| `exports` | Data export for owners | 1 (exists) |
 | `tenancy` | Restaurants, branches, tenant context, isolation tools | 1 (exists) |
-| `access` | Memberships, invitations, roles, permissions, base views | 1 (exists) |
+| `access` | Memberships, invitations, roles, permissions, ownership, base views | 1 (exists) |
 | `menu`, `tables` | Menu; tables, QR codes, floors | 2 |
 | `orders` | Table sessions, carts, orders, kitchen | 3 |
 | `billing`, `payments` | Bills and receipts; providers and verification | 4 |
@@ -149,4 +151,12 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 
 **D17. Staff join by invitation.** An owner or manager enters an email address, and the person accepts from their own account. Nobody is added to a restaurant without knowing, and a manager cannot use the form to find out who has an account.
 
-**D18. Owners are protected from everyone, including each other.** No endpoint changes an owner's access, so a restaurant cannot lose its owner by mistake or through a stolen session. Adding or replacing an owner needs its own careful design, which does not exist yet.
+**D18. Owners are protected from everyone, including each other.** The ordinary staff endpoints never change an owner's access, so a restaurant cannot lose its owner by mistake. Ownership has its own process, described in D19.
+
+**D19. Changing ownership needs several independent proofs.** The password shows it is the right person, a link to the owner's own mailbox stops someone with only a stolen session or password, and the new owner has to accept. Recovery by the platform cannot have the owner's proof, so it has a week's delay and notices to everyone who could object. See [OWNERSHIP.md](OWNERSHIP.md).
+
+**D20. The password is confirmed at its own endpoint.** It then counts for five minutes in that session. Checking it inside the sensitive request would have a flaw: refused restaurant requests are rolled back, which would also erase the count of wrong passwords.
+
+**D21. Applicants do not need an account.** The form is public, and a link sent by email proves the address before anyone reviews it. Approval creates the restaurant without an owner and invites the applicant, so approving never gives anyone access by itself.
+
+**D22. Exports are made by a job and stored encrypted.** Each file has its own key, kept only in the database. The file alone is useless, also in an old backup, and deleting the key destroys every copy. Each row is checked once more while it is written, and every tenant table must be either exported or listed with a reason.

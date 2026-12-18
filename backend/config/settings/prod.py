@@ -1,7 +1,7 @@
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import REDIS_URL, env
+from .base import REDIS_URL, STORAGES, env
 
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
@@ -16,6 +16,9 @@ if not FRONTEND_URL.startswith("https://"):
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
 # For example smtp+tls://user:password@smtp.example.com:587
 vars().update(env.email_url("EMAIL_URL"))
+
+# Required, so exports never end up somewhere nobody thought about.
+STORAGES["private"]["OPTIONS"]["location"] = env("PRIVATE_FILES_ROOT")
 
 # Required, with no default. Too low, and all visitors share the proxy's login limit. Too
 # high, and visitors can fake their address.

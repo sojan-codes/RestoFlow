@@ -19,6 +19,8 @@ PUBLIC_ROUTES = {
     "api/v1/auth/register/confirm/",
     "api/v1/auth/password-reset/",
     "api/v1/auth/password-reset/confirm/",
+    "api/v1/applications/",
+    "api/v1/applications/status/",
 }
 READ_ONLY = {"get", "head", "options"}
 

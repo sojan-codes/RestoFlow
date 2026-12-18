@@ -64,8 +64,9 @@ def exception_handler(exc, context):
         }
     else:
         error = {"code": exc.detail.code, "message": str(exc.detail)}
-    if response.status_code == 403:
-        # Picked up by apps.audit.middleware once the request's transaction is over.
+    if response.status_code == 403 and error["code"] != "password_confirmation_required":
+        # Being asked for a password is a normal step. Everything else is picked up by
+        # apps.audit.middleware once the request's transaction is over.
         context["request"]._request.denial_reason = error["code"]
     response.data = {"error": error}
     return response

@@ -53,7 +53,10 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 | REG-3 | Approval creates the restaurant, its first branch and its owner in one step. | 1 |
 | REG-4 | Only approved, unsuspended restaurants can operate. Suspension blocks everyone at the restaurant, and its records are kept. | 1 |
 | REG-5 | Applicants are told the decision, with a reason if rejected. | 1 |
-| REG-6 | The owner of a suspended restaurant can still export its data. Each export is logged. | 1 |
+| REG-6 | Owners can export their restaurant's data, also while it is suspended. Each export is logged, protected and deleted after a day. | 1 |
+| REG-7 | Applicants confirm their email address and can follow the status of their application. | 1 |
+| OWN-1 | A restaurant can have several owners. Owners add, transfer and remove ownership with password and email confirmation, and the new owner must accept. | 1 |
+| OWN-2 | A Platform Owner can start the recovery of a restaurant whose owner lost access. It needs verified identity, waits 7 days, and can be stopped by a current owner. | 1 |
 
 ### Restaurant, branches and staff
 

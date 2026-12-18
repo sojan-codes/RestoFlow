@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { StatusPage } from './StatusPage'
@@ -18,7 +19,9 @@ function renderPage(status: number, body: unknown) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status })))
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <StatusPage />
+      <MemoryRouter>
+        <StatusPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
