@@ -17,7 +17,7 @@ flowchart LR
   D -->|start payment| X
 ```
 
-Built so far: the browser app, Django, and PostgreSQL. The proxy, Redis, the job worker and the payment providers come in later phases.
+Built so far: the browser app, Django, PostgreSQL and the job worker, which sends account emails. The proxy, Redis and the payment providers come in later phases.
 
 This is a modular monolith. Orders, stock, bills and payments need to change together in one database transaction, which separate services would make much harder for no present benefit.
 
@@ -27,8 +27,8 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 
 | App | Holds | Phase |
 |---|---|---|
-| `core` | Health checks and shared building blocks | 0 (exists) |
-| `accounts` | User identity, sign-in | 0 (model exists), 1 |
+| `core` | Health checks, error format, CSRF, attempt limits, email sending | 0, 1 (exists) |
+| `accounts` | User identity, registration, sign-in, password reset | 0, 1 (exists) |
 | `platform_admin` | Platform staff, applications, settings, audit log | 1 |
 | `tenancy` | Restaurants, branches, tenant context, isolation tools | 1 (exists) |
 | `access` | Memberships, branch assignments, base views (exist); roles, permissions | 1 |
@@ -60,7 +60,7 @@ A request never chooses its tenant through a header or body field.
 
 Public pages find the restaurant by its slug (`/r/{slug}`) and then follow steps 2 and 5 with public data only.
 
-Code outside a request, such as a job or command, uses the same `tenant_context(restaurant_id)` block. It refuses to switch to a second restaurant while one is open. There is deliberately no way to see all restaurants' data at once; platform reports will need a separate, reviewed design.
+Code outside a request, such as a job or command, uses the same `tenant_context(restaurant_id)` block. It refuses to switch to a second restaurant while one is open. A separate `user_context(user_id)` lets a person list their own memberships and nothing else; the two cannot be combined. There is deliberately no way to see all restaurants' data at once; platform reports will need a separate, reviewed design.
 
 Calls to outside services, such as payment providers, must happen outside this transaction. Otherwise a slow provider would hold database locks.
 
@@ -120,7 +120,7 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 
 **D3. Composite foreign keys between tenant tables.** Our test showed row-level security does *not* stop restaurant A's row from pointing at restaurant B's row, because foreign key checks ignore it. Including `restaurant_id` in the key makes the database refuse. Django cannot declare these, so a migration operation, `AddTenantForeignKey`, adds them. This needs PostgreSQL 15 or newer.
 
-**D4. Session cookies instead of JWTs.** The app and API share one origin. An HttpOnly cookie cannot be read by injected scripts, access can be revoked at once, and WebSockets use the same login. If a mobile app or public API is added later, it can get its own token system.
+**D4. Session cookies instead of JWTs.** The app and API share one origin. An HttpOnly cookie cannot be read by injected scripts, access can be revoked at once, and WebSockets use the same login. Every request that changes data needs a CSRF token, including sign-in itself. If a mobile app or public API is added later, it can get its own token system.
 
 **D5. Separate platform and restaurant permissions.** Working for the platform gives no automatic access to a restaurant's operations. One combined role list would make it easy to grant too much.
 
@@ -132,4 +132,8 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 
 **D9. Versions.** Django 5.2 is a long-term release supported until [April 2028](https://docs.djangoproject.com/en/dev/releases/6.2/); moving to 6.2 LTS is planned work after its release, expected in April 2027. Python 3.14 provides time-ordered UUIDs (`uuid7`). TypeScript stays at 5.9 because the linter and the API type generator do not support version 7 yet.
 
-**D10. Background jobs in PostgreSQL.** Emails, payment checks and reports need a job queue. A PostgreSQL-backed one saves running another service, and a job can be saved in the same transaction as the data it concerns. The library will be chosen in Phase 1, when email first needs it.
+**D10. Background jobs in PostgreSQL.** Emails, payment checks and reports need a job queue. A PostgreSQL-backed one saves running another service, and a job can be saved in the same transaction as the data it concerns. We use `django-tasks` with its database backend, because it has the same interface as the task system built into Django 6, which makes the later upgrade simple. It does not retry failed jobs, so `apps/core/mail.py` does that for email. A job that is interrupted, for example by a power cut, stays marked as running and is not repeated. That is acceptable for account emails, but must be solved before jobs handle payments (Phase 4).
+
+**D11. Open registration, but an account is only an identity.** Anyone can create an account, because restaurant applicants, invited staff and later customers all need one. It carries no access: that comes only from a membership, which is created when a restaurant is approved or an owner adds someone. The password is chosen after the email address is confirmed, so nobody can prepare an account for someone else's address and wait for them to use it.
+
+**D12. Our own attempt limits, in PostgreSQL.** They must be shared by all server processes and work without Redis. Counting failures per account alone would let anyone lock a restaurant's staff out on a busy evening. So a browser that has signed in before has its own count, which strangers cannot use up.

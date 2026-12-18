@@ -87,10 +87,10 @@ def test_employee_without_a_branch_reaches_none(a):
 
 
 def test_anonymous_and_deactivated_people_are_refused(a):
-    assert {get(None, p).status_code for p in paths(a)} == {403}
+    assert {get(None, p).status_code for p in paths(a)} == {401}
     a.owner.is_active = False
     a.owner.save()
-    assert {get(a.owner, p).status_code for p in paths(a)} == {403}
+    assert {get(a.owner, p).status_code for p in paths(a)} == {401}
 
 
 def test_suspending_a_member_applies_to_the_next_request(a):
@@ -113,7 +113,7 @@ class TestSuspendedRestaurant:
         for path in paths(a):
             response = get(getattr(a, role), path)
             assert response.status_code == 403
-            assert "suspended" in response.json()["detail"]
+            assert response.json()["error"]["code"] == "restaurant_suspended"
         with tenant_context(a.id):
             assert Branch.objects.count() == 2
 

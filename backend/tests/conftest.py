@@ -1,17 +1,25 @@
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection
+from django.test import Client
+from django_tasks_db.management.commands.db_worker import Worker
 
 from apps.access.models import BranchAssignment, Membership
 from apps.access.services import create_restaurant
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch
 
+PASSWORD = "correct horse battery"
 
-def make_user(name):
-    return get_user_model().objects.create_user(email=f"{name}@example.com", full_name=name)
+
+def make_user(name, password=None, **fields):
+    return get_user_model().objects.create_user(
+        email=f"{name}@example.com", password=password, full_name=name, **fields
+    )
 
 
 def make_restaurant(key):
@@ -55,3 +63,48 @@ def database_setting():
     with connection.cursor() as cursor:
         cursor.execute("SELECT COALESCE(current_setting('app.restaurant_id', true), '')")
         return cursor.fetchone()[0]
+
+
+class Browser:
+    """Uses the API the way a real browser does, with CSRF checks switched on."""
+
+    def __init__(self, **environ):
+        self.client = Client(enforce_csrf_checks=True, **environ)
+
+    def csrf(self):
+        return self.client.get("/api/v1/auth/csrf/").json()["csrf_token"]
+
+    def get(self, path):
+        return self.client.get(f"/api/v1{path}")
+
+    def post(self, path, data=None, token=None, headers=None):
+        token = self.csrf() if token is None else token
+        return self.client.post(
+            f"/api/v1{path}",
+            data if data is not None else {},
+            content_type="application/json",
+            headers={"X-CSRFToken": token, **(headers or {})},
+        )
+
+    def login(self, email, password=PASSWORD):
+        return self.post("/auth/login/", {"email": email, "password": password})
+
+    def session_id(self):
+        return self.client.cookies[settings.SESSION_COOKIE_NAME].value
+
+
+def run_jobs():
+    """Run every job that is due, with the real worker."""
+    worker = Worker(
+        queue_names=["default"],
+        excluded_queue_names=[],
+        interval=0,
+        batch=True,
+        backend_name="default",
+        startup_delay=False,
+        max_tasks=None,
+        worker_id="test",
+    )
+    # The worker drops its connection between jobs, which would end the test's transaction.
+    with patch("django_tasks_db.management.commands.db_worker.close_old_connections"):
+        worker.run()

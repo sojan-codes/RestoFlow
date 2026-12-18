@@ -41,10 +41,9 @@ FOREIGN KEY (restaurant_id, category_id) REFERENCES menu_category (restaurant_id
 
 For optional links, use `ON DELETE SET NULL (category_id)`, which clears only that column. A plain `SET NULL` would try to clear `restaurant_id` too.
 
-Two exceptions are planned. Neither exists yet, and each needs its own review:
+One table has an extra policy. On `membership`, a person may read their own rows at every restaurant, so the app can list where they work. The policy is read-only, and switches itself off whenever a restaurant is set. The test above lists it explicitly, so no other can be added unnoticed.
 
-- **Membership**: people may also read their own rows, so the app can list the restaurants they work at (Phase 1, step 2).
-- **Platform reports**: these need to read across restaurants (Phase 8).
+Platform reports will need to read across restaurants (Phase 8). That needs its own review.
 
 ### The restaurant table
 
@@ -97,6 +96,8 @@ erDiagram
 | Table | Main columns and rules |
 |---|---|
 | `user` **(exists)** | `email` (unique, forced to lowercase), `full_name`, `password` (Argon2), `is_active` |
+| `rate_limit` **(exists)** | `key` (a keyed hash, so no email or address is stored), `count`, `resets_at` |
+| Sessions and jobs **(exist)** | Managed by Django and `django-tasks-db` |
 | `platform_staff` | `user_id` unique, `role` (owner, admin, support), `is_active` |
 | `platform_staff_permission` | `staff_id`, `permission`; unique together |
 | `platform_setting` | `key`, `value`, `updated_by` |

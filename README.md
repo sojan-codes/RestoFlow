@@ -2,7 +2,7 @@
 
 A multi-tenant, web-based platform for running restaurants. Many restaurants share one installation with their data kept apart, and anyone will be able to run their own copy.
 
-The project is at an early stage. Accounts, restaurants and branches exist in the backend with their data kept apart, but there is no sign-in page and nothing a restaurant could use yet. See [PROGRESS.md](PROGRESS.md).
+The project is at an early stage. The backend has sign-in, restaurants and branches, with each restaurant's data kept apart, but there are no screens and nothing a restaurant could use yet. See [PROGRESS.md](PROGRESS.md).
 
 ## Documents
 
@@ -13,6 +13,7 @@ The project is at an early stage. Accounts, restaurants and branches exist in th
 - [Permissions](docs/PERMISSIONS.md)
 - [Security risks](docs/SECURITY.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Production requirements](docs/DEPLOYMENT.md)
 
 ## Requirements
 
@@ -48,15 +49,21 @@ After a restart, start the database first:
 powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1 start
 ```
 
-Then use two terminals:
+Then use three terminals:
 
 ```powershell
 backend/.venv/Scripts/python backend/manage.py runserver 8010
 ```
 
 ```powershell
+backend/.venv/Scripts/python backend/manage.py db_worker
+```
+
+```powershell
 npm --prefix frontend run dev
 ```
+
+The second one runs background jobs. In development, emails are not sent: they appear in that terminal, including registration and password reset links.
 
 Open http://localhost:5173. Both rows on the page should say "Working".
 

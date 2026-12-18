@@ -4,12 +4,17 @@ from drf_spectacular.views import SpectacularAPIView
 
 api_v1 = [
     path("", include("apps.core.urls")),
+    path("", include("apps.accounts.urls")),
     path("", include("apps.tenancy.urls")),
 ]
 
 urlpatterns = [
     path("api/v1/", include(api_v1)),
 ]
+
+# Used when DEBUG is off, for errors that never reach an API view.
+handler404 = "apps.core.errors.not_found"
+handler500 = "apps.core.errors.server_error"
 
 if settings.DEBUG:
     urlpatterns += [path("api/schema/", SpectacularAPIView.as_view(), name="schema")]

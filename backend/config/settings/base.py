@@ -24,6 +24,8 @@ INSTALLED_APPS = [
     "channels",
     "rest_framework",
     "drf_spectacular",
+    "django_tasks",
+    "django_tasks_db",
     "apps.core",
     "apps.accounts",
     "apps.tenancy",
@@ -73,20 +75,38 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"{_VALIDATORS}.CommonPasswordValidator"},
 ]
 
+# How long a sign-in lasts, however much it is used. Covers one long working day.
+SESSION_COOKIE_AGE = env.int("DJANGO_SESSION_SECONDS", default=12 * 60 * 60)
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+# Scripts get the token from /api/v1/auth/csrf/ instead of reading the cookie.
+CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SAMESITE = "Lax"
-# The single-page app reads this cookie to send the X-CSRFToken header.
-CSRF_COOKIE_HTTPONLY = False
+DEVICE_COOKIE_NAME = "device"  # See apps/accounts/login_limits.py.
 X_FRAME_OPTIONS = "DENY"
 
+PASSWORD_RESET_TIMEOUT = 60 * 60
+REGISTRATION_TIMEOUT = 24 * 60 * 60
+
+# Proxies in front of the app that we control. See apps.core.ratelimit.client_address.
+TRUSTED_PROXY_COUNT = env.int("DJANGO_TRUSTED_PROXY_COUNT", default=0)
+
+# Where links in emails point.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173").rstrip("/")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@localhost")
+EMAIL_TIMEOUT = 10
+
+# Jobs are rows in PostgreSQL, run by "manage.py db_worker".
+TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
+
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.core.authentication.CsrfSessionAuthentication"],
     # Deny by default. Every public endpoint opts out explicitly and is listed in
     # tests/test_api_defaults.py.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "EXCEPTION_HANDLER": "apps.core.errors.exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 

@@ -5,9 +5,19 @@ from django.urls import URLPattern, get_resolver
 from rest_framework.permissions import AllowAny
 
 from apps.access.api import BranchAPIView, TenantAPIView
+from apps.core.authentication import CsrfSessionAuthentication
 
 # Adding an entry here is a security decision: the endpoint is open to anyone.
-PUBLIC_ROUTES = {"api/v1/health/"}
+PUBLIC_ROUTES = {
+    "api/v1/health/",
+    "api/v1/auth/csrf/",
+    "api/v1/auth/login/",
+    "api/v1/auth/register/",
+    "api/v1/auth/register/confirm/",
+    "api/v1/auth/password-reset/",
+    "api/v1/auth/password-reset/confirm/",
+}
+READ_ONLY = {"get", "head", "options"}
 
 
 def routes(patterns, prefix=""):
@@ -42,3 +52,11 @@ def test_routes_naming_a_restaurant_use_the_tenant_base_views():
             assert view and issubclass(view, TenantAPIView), path
         if "branch_id" in path:
             assert view and issubclass(view, BranchAPIView), path
+
+
+def test_every_route_that_changes_data_checks_csrf():
+    for path, callback in routes(get_resolver().url_patterns):
+        view = callback.cls
+        methods = {m for m in view.http_method_names if hasattr(view, m)}
+        if methods - READ_ONLY:
+            assert view.authentication_classes == [CsrfSessionAuthentication], path

@@ -6,10 +6,10 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.db import DatabaseError, IntegrityError, connection, transaction
 
-from apps.access.models import BranchAssignment
+from apps.access.models import BranchAssignment, Membership
 from apps.access.services import create_restaurant
 from apps.tenancy import role_guard
-from apps.tenancy.context import tenant_context
+from apps.tenancy.context import TenantContextError, tenant_context, user_context
 from apps.tenancy.models import Branch, Restaurant
 
 TENANT_TABLES = ["tenancy_branch", "access_membership", "access_branchassignment"]
@@ -123,3 +123,45 @@ def test_role_that_skips_row_level_security_is_refused(monkeypatch):
             with pytest.raises(ImproperlyConfigured):
                 connection.cursor()
     connection.ensure_connection()
+
+
+class TestOwnMemberships:
+    """The one policy that looks across restaurants must show only a person's own rows."""
+
+    LIST = "SELECT restaurant_id, user_id FROM access_membership"
+
+    @pytest.fixture(autouse=True)
+    def work_at_both(self, a, b):
+        with tenant_context(b.id):
+            Membership.objects.create(restaurant=b.restaurant, user=a.owner)
+
+    def test_shows_own_rows_and_nothing_else(self, a, b):
+        with user_context(a.owner.id):
+            assert set(run(self.LIST)) == {(a.id, a.owner.id), (b.id, a.owner.id)}
+            assert run("SELECT * FROM tenancy_branch") == []
+            assert run("SELECT * FROM access_branchassignment") == []
+            with pytest.raises(TenantContextError):
+                Branch.objects.all()
+        assert run(self.LIST) == []
+
+    def test_is_read_only(self, a):
+        with user_context(a.waiter.id):
+            assert run("UPDATE access_membership SET is_owner = true") == 0
+            assert run("DELETE FROM access_membership") == 0
+            with pytest.raises(DatabaseError, match=RLS_ERROR):
+                Membership(restaurant=a.restaurant, user=a.owner).save(force_insert=True)
+
+    def test_contexts_cannot_be_combined(self, a):
+        for outer, inner in [
+            (tenant_context(a.id), user_context(a.owner.id)),
+            (user_context(a.owner.id), tenant_context(a.id)),
+            (user_context(a.owner.id), user_context(a.waiter.id)),
+        ]:
+            with outer, pytest.raises(TenantContextError), inner:
+                pass
+
+    def test_policy_is_off_inside_a_restaurant_even_if_both_are_set(self, a):
+        """Checks PostgreSQL alone, as if the rule above had been bypassed."""
+        with tenant_context(a.id):
+            run("SELECT set_config('app.user_id', %s, true)", [str(a.owner.id)])
+            assert {row[0] for row in run(self.LIST)} == {a.id}

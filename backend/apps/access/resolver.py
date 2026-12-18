@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+from apps.tenancy.context import user_context
 from apps.tenancy.models import Branch, Restaurant
 
 from .models import Membership
@@ -43,3 +44,15 @@ def resolve_access(user):
         if None not in assigned:
             branch_ids = frozenset(assigned)
     return TenantAccess(membership, membership.restaurant, branch_ids)
+
+
+def own_memberships(user):
+    """A person's active memberships at every restaurant, including suspended restaurants."""
+    with user_context(user.pk):
+        return list(
+            # The usual manager needs one restaurant. Here PostgreSQL's own_memberships
+            # policy does the limiting.
+            Membership._base_manager.select_related("restaurant")
+            .filter(user_id=user.pk, status=Membership.Status.ACTIVE)
+            .order_by("restaurant__name")
+        )

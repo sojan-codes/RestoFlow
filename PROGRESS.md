@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-**Current phase:** Phase 1, step 1 (tenant isolation core) is complete. Waiting for approval to start step 2.
+**Current phase:** Phase 1, step 2 (sign-in) is complete. Waiting for approval to start step 3.
 
 ## Done
 
@@ -26,15 +26,27 @@ Last updated: 2026-12-18
 - 83 backend tests. Removing any of 18 protections makes at least one fail.
 - Migrations checked with data: upgrade, undo, redo, and a failure halfway.
 
+### Phase 1, step 2: sign-in
+
+- Registration by confirmed email, login, logout, current user and password reset. Backend only.
+- CSRF checks on every request that changes data, including before sign-in.
+- Sessions with a fixed 12-hour end, and stricter cookie settings in production.
+- Attempt limits that a stranger cannot use to lock someone out.
+- Background job queue and worker, used for account emails, with retries. A daily cleanup command.
+- One error format for the whole API, and 401 for signed-out visitors.
+- A read-only database policy that lets people list their own restaurants.
+- `docs/DEPLOYMENT.md`, with production database roles that were tested as written.
+- 159 backend tests. We also removed or weakened 38 protections one at a time. The tests caught 37; the test for the last one was fixed and now catches it too.
+
 ## Not built yet
 
-Everything a restaurant or customer would use. There is no way to sign in, no platform staff, roles or permissions, no data export, and no menu, order or payment code. The only page is the status page.
+Everything a restaurant or customer would use. There are no sign-in screens, no platform staff, roles or permissions, no data export, and no menu, order or payment code. The only page is the status page.
 
-Known security limits are listed in `docs/SECURITY.md`, section 1.
+Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task (needs approval)
 
-Phase 1, step 2: sign-in. See `docs/ROADMAP.md`.
+Phase 1, step 3: platform staff and audit log. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -49,7 +61,9 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D7: One codebase for the shared platform and for independent deployment.
 - D8: No Django admin site.
 - D9: Django 5.2 LTS, Python 3.14, TypeScript 5.9.
-- D10: Background jobs run from a PostgreSQL-backed queue.
+- D10: Background jobs run from a PostgreSQL-backed queue (`django-tasks`).
+- D11: Anyone can create an account, but an account alone gives no access.
+- D12: Attempt limits are kept in PostgreSQL, with a separate count for known browsers.
 
 Made by the project owner on 2026-12-18:
 

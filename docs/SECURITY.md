@@ -41,11 +41,11 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 
 1. **Branches are separated by the application, not by PostgreSQL.** Row-level security covers restaurants only. An endpoint that forgets the branch filter could show one branch's data to an employee of another branch in the *same* restaurant. Each branch-level endpoint needs its own test.
 2. **Links between branches are not checked.** The database stops links between restaurants, but not, for example, an order at one branch pointing to a table at another. Tables that need this should include `branch_id` in their composite keys, starting in Phase 2.
-3. **An attacker who can run any SQL is not stopped.** They could set the restaurant themselves. Queries must always use parameters. No raw SQL with user input exists today.
-4. **The development role owns the tables**, so it could switch the protection off. Production needs a separate role for the running app (section 5).
+3. **An attacker who can run any SQL is not stopped.** They could set the restaurant themselves. Queries must always use parameters. Raw SQL exists only in the tenant context and the attempt counter, and both use parameters.
+4. **The development role owns the tables**, so it could switch the protection off. Production must use the separate roles in [DEPLOYMENT.md](DEPLOYMENT.md). We tested those on 2026-12-18: the app works, and its role was refused every attempt to weaken the protection.
 5. **Suspension is enforced in the API.** Background jobs and WebSockets must check it themselves when they are built.
 6. **Restaurant names, slugs, status and currency can be read by any backend code.** This is by design, but nothing private may be added to that table.
-7. **Sign-in does not exist yet.** The tests start sessions directly, so login itself is untested.
+7. **No WebSocket carries restaurant data yet**, so access over sockets is untested. The rules for them are in [PERMISSIONS.md](PERMISSIONS.md), section 8.
 
 ## 2. Accounts and permissions
 
@@ -55,22 +55,41 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 | Stolen password database | Argon2 hashing, common-password check, 10-character minimum | Built |
 | Two accounts for one email in different case | Database constraint | Built |
 | Managers raising their own access | Rules in [PERMISSIONS.md](PERMISSIONS.md), section 5 | Phase 1 |
-| Password guessing | Limits per account and per address, without letting an attacker lock someone out for good | Phase 1 |
-| Finding out which emails are registered | Same replies and similar timing for sign-in and reset | Phase 1 |
+| Password guessing | 10 attempts per account and 100 per address every 15 minutes, counted before the password is checked | Built |
+| Locking someone out by failing on purpose | Browsers that signed in before have their own count; blocks end after 15 minutes | Built |
+| Finding out which emails are registered | Same answers and same amount of work for sign-in, registration and reset | Built |
+| Stolen or guessed reset links | Work once, for one hour, and end when the person signs in. Never stored, logged by us, or sent to a server in a URL. | Built |
+| Links in emails pointing to an attacker's site | Address comes from settings, not from the request | Built |
+| Preparing an account for someone else's email | Password is chosen only after the email is confirmed | Built |
+| Flooding someone with emails | 3 per recipient and 20 per address each hour | Built |
+| Stolen session | Ends after 12 hours, on sign-out, on password reset and on deactivation | Built |
+| Session ID planted before sign-in | Replaced on sign-in | Built |
 | Takeover of a platform account | Two-factor sign-in for platform staff and restaurant owners | Phase 9; must be done before real restaurants join |
 | Platform staff misusing access | Limited, logged support grants | Phase 6. Until then they have no access to operational data. |
+
+### Known limits of sign-in
+
+1. **There is no two-factor sign-in.** A stolen password is enough until Phase 9.
+2. **A large attack from many addresses is slowed, not stopped.** Each account is protected, but nobody is alerted.
+3. **An unattended device stays signed in** for up to 12 hours. There is no shorter limit for inactivity.
+4. **No record of sign-ins is kept** until the audit log exists (step 3).
+5. **People cannot change their password or email while signed in, or see their sessions.** A password reset works instead, and signs out every device.
+6. **A stranger can use up someone's 3 emails per hour.** The links in those emails still work for the real person.
+7. **Real email delivery is untested.** Development prints emails instead of sending them.
+8. **An email job interrupted midway is not repeated.** The person has to ask again.
 
 ## 3. Web application
 
 | Risk | Control | Status |
 |---|---|---|
-| Forged requests from another site | CSRF tokens, `SameSite` cookies | Settings built; used from Phase 1 |
+| Forged requests from another site | CSRF tokens on every change, also before sign-in; `SameSite` cookies; a test checks every route | Built |
 | Another site opening a WebSocket | Origin check | Built |
 | Script injection through names, notes, reviews or chat | React escapes text; no raw HTML; website sections store structured data, not HTML | Ongoing |
 | Injected script doing harm anyway | HttpOnly session cookie; Content Security Policy | Cookie built; policy Phase 9 |
 | Harmful uploads | Check the real file type, limit size, re-encode images, reject SVG, random file names | Phase 2 |
 | Unencrypted traffic | HTTPS redirect, secure cookies and HSTS in production settings | Built, not yet deployed |
-| Error messages revealing internals | Generic errors; debug off in production | Built for the health endpoint; rest Phase 1 |
+| Error messages revealing internals | One error format with generic messages; debug off in production | Built |
+| Subdomain planting a cookie | `__Host-` cookie names in production | Built, not yet deployed |
 
 ## 4. Ordering and payments
 
@@ -89,9 +108,9 @@ Card numbers never enter the system.
 ## 5. Operations
 
 - Secrets come from environment variables. `.env` and `.local/` are in `.gitignore`.
-- In production, use one database role for migrations and another, with fewer rights, for the running app. Development uses one role for both.
+- In production, use one database role for migrations and another, with fewer rights, for the running app. [DEPLOYMENT.md](DEPLOYMENT.md) has the exact commands.
 - Backups will be encrypted, and restoring one will be tested, before launch (Phase 9).
-- Check dependencies for known vulnerabilities in every release. On 2026-12-18 `npm audit` found none, and `pip-audit` found one, in `pip` 26.1.2 itself. Upgrading `pip` fixes it, so the setup steps now do that.
+- Check dependencies for known vulnerabilities in every release. On 2026-12-18 `npm audit` found none, and `pip-audit` found one, in `pip` 26.1.2 itself. Upgrading `pip` fixes it, so the setup steps now do that. `pip-audit` found none after the job queue was added.
 - The audit log must not contain passwords, tokens or payment secrets.
 - The reverse proxy must set `X-Forwarded-Proto` itself and discard any value from the client. Production settings trust it.
 

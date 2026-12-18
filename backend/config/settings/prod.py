@@ -9,12 +9,29 @@ CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 if not REDIS_URL:
     raise ImproperlyConfigured("REDIS_URL is required in production.")
 
+FRONTEND_URL = env("FRONTEND_URL").rstrip("/")
+if not FRONTEND_URL.startswith("https://"):
+    raise ImproperlyConfigured("FRONTEND_URL must start with https:// in production.")
+
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+# For example smtp+tls://user:password@smtp.example.com:587
+vars().update(env.email_url("EMAIL_URL"))
+
+# Required, with no default. Too low, and all visitors share the proxy's login limit. Too
+# high, and visitors can fake their address.
+TRUSTED_PROXY_COUNT = env.int("DJANGO_TRUSTED_PROXY_COUNT")
+
 # TLS ends at the reverse proxy, which must set this header itself and drop any
 # copy sent by the client.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+# Browsers accept the __Host- prefix only over HTTPS and only from this exact host, so a
+# subdomain cannot plant its own session cookie.
+SESSION_COOKIE_NAME = "__Host-sessionid"
+CSRF_COOKIE_NAME = "__Host-csrftoken"
+DEVICE_COOKIE_NAME = "__Host-device"
 # Start low; raise to a year once HTTPS is proven on the real domain.
 SECURE_HSTS_SECONDS = env.int("DJANGO_HSTS_SECONDS", default=3600)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("DJANGO_HSTS_INCLUDE_SUBDOMAINS", default=False)

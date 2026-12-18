@@ -3,6 +3,183 @@ info:
   title: Restaurant Management Platform API
   version: 0.1.0
 paths:
+  /api/v1/auth/csrf/:
+    get:
+      operationId: auth_csrf
+      description: Get the token to send as X-CSRFToken. Ask again after signing in
+        or out.
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfToken'
+          description: ''
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login
+      description: Answers here are about one person, so no cache may keep them.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout
+      description: Answers here are about one person, so no cache may keep them.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me
+      description: Answers here are about one person, so no cache may keep them.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+          description: ''
+  /api/v1/auth/password-reset/:
+    post:
+      operationId: auth_password_reset
+      description: Always answers 202, whether or not the address has an account.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Email'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '202':
+          description: No response body
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/v1/auth/password-reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm
+      description: Set a new password. This signs the person out everywhere.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/v1/auth/register/:
+    post:
+      operationId: auth_register
+      description: |-
+        Send a link for creating an account.
+
+        An account only identifies a person. It gives no access to any restaurant.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Email'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '202':
+          description: No response body
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/v1/auth/register/confirm/:
+    post:
+      operationId: auth_register_confirm
+      description: Create the account. The password is chosen only after the email
+        is proven.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationConfirm'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '201':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/v1/health/:
     get:
       operationId: v1_health_retrieve
@@ -40,7 +217,7 @@ paths:
       tags:
       - v1
       security:
-      - cookieAuth: []
+      - session: []
       responses:
         '200':
           content:
@@ -62,7 +239,7 @@ paths:
       tags:
       - v1
       security:
-      - cookieAuth: []
+      - session: []
       responses:
         '200':
           content:
@@ -90,7 +267,7 @@ paths:
       tags:
       - v1
       security:
-      - cookieAuth: []
+      - session: []
       responses:
         '200':
           content:
@@ -130,6 +307,69 @@ components:
             $ref: '#/components/schemas/Branch'
       required:
       - results
+    CsrfToken:
+      type: object
+      properties:
+        csrf_token:
+          type: string
+      required:
+      - csrf_token
+    CurrentUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        restaurants:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnRestaurant'
+      required:
+      - email
+      - full_name
+      - id
+      - restaurants
+    Email:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+      required:
+      - email
+    Error:
+      type: object
+      description: Only describes the format, for the API schema.
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+      required:
+      - error
+    ErrorDetail:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+      - code
+      - message
     Health:
       type: object
       properties:
@@ -148,6 +388,72 @@ components:
       description: |-
         * `ok` - ok
         * `unavailable` - unavailable
+    Login:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 128
+      required:
+      - email
+      - password
+    OwnRestaurant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+        is_owner:
+          type: boolean
+      required:
+      - id
+      - is_owner
+      - name
+      - slug
+      - status
+    PasswordResetConfirm:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          maxLength: 1000
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 128
+      required:
+      - password
+      - token
+    RegistrationConfirm:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          maxLength: 1000
+        full_name:
+          type: string
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 128
+      required:
+      - full_name
+      - password
+      - token
     Restaurant:
       type: object
       properties:
@@ -184,7 +490,8 @@ components:
         * `active` - Active
         * `suspended` - Suspended
   securitySchemes:
-    cookieAuth:
+    session:
       type: apiKey
       in: cookie
       name: sessionid
+      description: Requests that change data also need the X-CSRFToken header.

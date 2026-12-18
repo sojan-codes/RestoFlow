@@ -1,6 +1,6 @@
 # Permissions
 
-Built so far: membership, owners, limiting employees to their branches, suspension, and the deny-by-default API. Roles, individual permissions, overrides and platform staff are still planned for Phase 1.
+Built so far: sign-in, membership, owners, limiting employees to their branches, suspension, and the deny-by-default API. Roles, individual permissions, overrides and platform staff are still planned for Phase 1.
 
 Until roles exist, any active member can read their restaurant's basic details and the branches they are assigned to. There is no endpoint that changes anything.
 
@@ -120,7 +120,19 @@ Guests have no permissions. A random token ties them to one table session or one
 - WebSocket connections use the same checks as the API.
 - The frontend receives the member's permissions only to decide what to show.
 
-## 8. Tests required in Phase 1
+## 8. Branch rules for new code
+
+PostgreSQL separates restaurants, but **not** branches. Branch limits exist only where the code applies them, so every new feature must:
+
+- **API:** use `BranchAPIView` when the URL names a branch. When it does not, such as a list across branches, filter by `access.branch_ids`. A branch ID in the request body must be checked with `access.can_access_branch()`.
+- **WebSockets:** resolve access on connecting, join only groups for branches the member may access, and close the socket when their access, the restaurant or their session ends.
+- **Background jobs:** take the restaurant and branch IDs as arguments, open `tenant_context()`, and check that the restaurant is still active. If the job acts for a person, check their access again when it runs, since it may have changed after the job was queued.
+- **Database:** include `branch_id` in the composite foreign key when both rows must belong to the same branch.
+- **Tests:** try each endpoint, socket and job as an employee of another branch of the same restaurant.
+
+Only the API part has code today. There are no restaurant-level sockets or jobs yet.
+
+## 9. Tests required in Phase 1
 
 - A member of restaurant A gets 404 for every endpoint of restaurant B.
 - A manager cannot raise their own access, edit another manager, or pass on a permission that is missing, not delegable, or held only at another branch.

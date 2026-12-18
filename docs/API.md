@@ -7,7 +7,8 @@ Only the endpoints marked **(exists)** are built. The rest is the plan. Once an 
 - Base path `/api/v1/`. A breaking change means a new version.
 - JSON in and out, `snake_case` names, paths ending in `/`.
 - Money is a decimal string (`"450.00"`) with its currency nearby. Times are ISO 8601 in UTC.
-- Browser sessions use a secure cookie. Requests that change data must send the `X-CSRFToken` header.
+- Browser sessions use a secure cookie that scripts cannot read. Sessions end 12 hours after sign-in.
+- Every request that changes data must send the `X-CSRFToken` header, even before sign-in. Get the token from `GET /auth/csrf/`, and again after signing in or out.
 - Lists are paginated by cursor: `?cursor=...&limit=...`, returning `results` and `next_cursor`. Short lists, such as a restaurant's branches, return `results` only.
 - Changes that matter beyond one field are named actions, such as `POST .../orders/{id}/accept/`, instead of setting a status directly.
 
@@ -21,7 +22,7 @@ Only the endpoints marked **(exists)** are built. The rest is the plan. Once an 
 | 409 | Conflicts with the current state, such as editing an item already being prepared |
 | 429 | Too many requests |
 
-By default, Django REST Framework answers 403 for a missing session. Phase 1 will change that to 401, so the frontend knows when to show the sign-in page.
+A 429 response has a `Retry-After` header with the number of seconds to wait.
 
 Someone at a suspended restaurant gets 403 with a message saying so. Outsiders still get 404.
 
@@ -61,11 +62,19 @@ Orders and floor layouts carry a `version`. An update sends the version it was b
 
 | Method and path | Purpose |
 |---|---|
-| `GET /auth/csrf/` | Set the CSRF cookie |
-| `POST /auth/login/`, `POST /auth/logout/` | Sign in and out |
-| `GET /auth/me/` | Current user, memberships and permissions |
-| `POST /auth/password-reset/`, `.../confirm/` | Reset a password. The reply is the same whether or not the email exists. |
+| `GET /auth/csrf/` **(exists)** | Get a CSRF token |
+| `POST /auth/register/` **(exists)** | Email a link for creating an account |
+| `POST /auth/register/confirm/` **(exists)** | Create the account with the token, a name and a password |
+| `POST /auth/login/` **(exists)** | Sign in. Returns the same as `/auth/me/`. |
+| `POST /auth/logout/` **(exists)** | Sign out |
+| `GET /auth/me/` **(exists)** | Current user and their restaurants. Permissions are added with roles. |
+| `POST /auth/password-reset/` **(exists)** | Email a link for choosing a new password |
+| `POST /auth/password-reset/confirm/` **(exists)** | Set the new password with the token. Signs out every device. |
 | `POST /auth/invitations/{token}/accept/` | Join a restaurant or the platform team |
+
+Registration and reset requests always answer 202, whether or not the email has an account. Failed sign-ins always give the same 401 with the code `invalid_credentials`.
+
+Links in emails open the frontend pages `/register/confirm` and `/reset-password`, with the token after `#token=`. Those pages come in step 6.
 
 ### Platform (Phase 1)
 

@@ -11,6 +11,21 @@ POLICY = (
     "(restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)"
 )
 
+TENANT_POLICY = ("ALL", "PERMISSIVE", "{public}", POLICY, POLICY)
+# Policies add up, so each extra one is a security decision and must be listed here.
+EXTRA_POLICIES = {
+    "access_membership": [
+        (
+            "SELECT",
+            "PERMISSIVE",
+            "{public}",
+            "((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text) IS NULL) AND "
+            "(user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid))",
+            None,
+        )
+    ]
+}
+
 
 def query(sql, params=None):
     with connection.cursor() as cursor:
@@ -43,13 +58,12 @@ def protection_problems():
             problems.append(f"{table}: row-level security is not enabled and forced")
         if not required:
             problems.append(f"{table}: restaurant_id can be empty")
-        # Policies add up, so one extra policy could open the table. Expect exactly this one.
         policies = query(
             "SELECT cmd, permissive, roles::text, qual, with_check FROM pg_policies"
-            " WHERE schemaname = 'public' AND tablename = %s",
+            " WHERE schemaname = 'public' AND tablename = %s ORDER BY cmd",
             [table],
         )
-        if policies != [("ALL", "PERMISSIVE", "{public}", POLICY, POLICY)]:
+        if policies != [TENANT_POLICY, *EXTRA_POLICIES.get(table, [])]:
             problems.append(f"{table}: unexpected policies {policies}")
 
     foreign_keys = query(

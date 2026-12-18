@@ -15,13 +15,13 @@ Planning documents, backend and frontend skeletons, development database.
 ## Phase 1: Accounts, tenancy and permissions
 
 1. **Tenant isolation core (complete).** Restaurant, Branch, Membership and BranchAssignment tables, tenant context, row-level security, composite foreign keys, three read-only endpoints, and the tests that try to break them.
-2. **Sign-in.** Login, logout, current user, password reset, login limits, error format, and the job queue for email.
+2. **Sign-in (complete).** Registration, login, logout, current user, password reset, attempt limits, error format, and the job queue for email.
 3. **Platform staff.** The three platform roles, the command that creates the first Platform Owner, audit log.
 4. **Memberships and roles.** Permission calculation and the rules on who may grant what.
 5. **Applications.** Public form, review, approval that creates the restaurant, suspension, and logged data export for owners.
 6. **Screens** for all of the above.
 
-*Done when:* a restaurant can apply, be approved, sign in, and add a manager and a waiter, and the tests in [PERMISSIONS.md](PERMISSIONS.md) section 8 pass.
+*Done when:* a restaurant can apply, be approved, sign in, and add a manager and a waiter, and the tests in [PERMISSIONS.md](PERMISSIONS.md) section 9 pass.
 
 ## Phase 2: Restaurant setup and public menu
 
@@ -77,14 +77,14 @@ If real restaurants should try the platform earlier, the security items in Phase
 
 ## The next task
 
-**Phase 1, step 2: sign-in.**
+**Phase 1, step 3: platform staff and audit log.**
 
 Build:
 
-- endpoints for the CSRF cookie, login, logout, current user and password reset;
-- a rule letting people read their own memberships, so the app can list their restaurants, with isolation tests of its own;
-- limits on login attempts, and replies that do not reveal which emails are registered;
-- the shared error format, and 401 for requests without a session;
-- the background job queue, used first for password reset email. Development prints emails to the console.
+- the `platform_admin` app, with staff records for the three roles: Platform Owner, Administrator and Support;
+- permission checks for platform endpoints, kept separate from restaurant permissions, including those that can never be granted;
+- a server command that creates the first Platform Owner, and the rule that the last one cannot be removed;
+- endpoints for the Owner to add, change and deactivate staff;
+- the audit log, which the app's database role can add to and read but not change, recording sign-ins and staff changes from the start.
 
-The sign-in page itself comes with the other Phase 1 screens in step 6.
+Platform staff still get no access to any restaurant's data in this step.

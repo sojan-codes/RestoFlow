@@ -33,6 +33,7 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 |---|---|---|
 | ACC-1 | People sign in with email and password, sign out, and reset a forgotten password. | 1 |
 | ACC-2 | One account can belong to several restaurants, with different access in each. | 1 |
+| ACC-3 | Anyone can create an account by confirming an email address. An account alone gives no access to any restaurant. | 1 |
 | PLT-1 | The Platform Owner manages administrators and support staff and the permissions of each. | 1 |
 | PLT-2 | The platform always keeps at least one active Platform Owner. | 1 |
 | PLT-3 | Authorized staff approve, reject, suspend and reinstate restaurants. | 1 |
