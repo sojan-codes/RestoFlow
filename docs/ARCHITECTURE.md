@@ -30,8 +30,8 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `core` | Health checks and shared building blocks | 0 (exists) |
 | `accounts` | User identity, sign-in | 0 (model exists), 1 |
 | `platform_admin` | Platform staff, applications, settings, audit log | 1 |
-| `tenancy` | Restaurants, branches, tenant context, isolation tools | 1 |
-| `access` | Memberships, roles, permissions | 1 |
+| `tenancy` | Restaurants, branches, tenant context, isolation tools | 1 (exists) |
+| `access` | Memberships, branch assignments, base views (exist); roles, permissions | 1 |
 | `menu`, `tables` | Menu; tables, QR codes, floors | 2 |
 | `orders` | Table sessions, carts, orders, kitchen | 3 |
 | `billing`, `payments` | Bills and receipts; providers and verification | 4 |
@@ -50,14 +50,17 @@ Rules inside an app:
 ## 3. How a tenant request works
 
 1. The URL names the restaurant: `/api/v1/restaurants/{restaurant_id}/...`.
-2. The server finds the signed-in user's active membership in that restaurant. If there is none, it answers 404, so outsiders cannot learn which restaurants exist.
-3. It opens a transaction and tells PostgreSQL the current restaurant with `set_config('app.restaurant_id', ..., true)`. The setting ends with the transaction, so it cannot leak into the next request on that connection.
-4. It checks the required permission at the relevant branch, and answers 403 if it is missing.
-5. Queries run with an explicit `restaurant_id` filter. Row-level security repeats the same restriction underneath.
+2. `TenantAPIView` opens a transaction and tells PostgreSQL the current restaurant with `set_config('app.restaurant_id', ..., true)`. The setting ends with the transaction, so it cannot leak into the next request on that connection.
+3. Before any endpoint code runs, it looks for the signed-in user's active membership. If there is none, it answers 404, so outsiders cannot learn which restaurants exist. If the restaurant is suspended, it answers 403.
+4. `BranchAPIView` also checks that the member may work at the branch in the URL. From step 4 of Phase 1, each endpoint will check its permission here too.
+5. Queries on tenant tables are filtered by the current restaurant automatically, and raise an error if there is none. Row-level security repeats the same restriction underneath.
+6. If the request fails, everything it wrote is rolled back.
 
 A request never chooses its tenant through a header or body field.
 
-Public pages find the restaurant by its slug (`/r/{slug}`) and then follow steps 3 and 5 with public data only.
+Public pages find the restaurant by its slug (`/r/{slug}`) and then follow steps 2 and 5 with public data only.
+
+Code outside a request, such as a job or command, uses the same `tenant_context(restaurant_id)` block. It refuses to switch to a second restaurant while one is open. There is deliberately no way to see all restaurants' data at once; platform reports will need a separate, reviewed design.
 
 Calls to outside services, such as payment providers, must happen outside this transaction. Otherwise a slow provider would hold database locks.
 
@@ -113,9 +116,9 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 
 **D1. One shared database and schema.** Each tenant row carries `restaurant_id`. A schema or database per restaurant isolates more strongly, but every migration must then run once per restaurant, and platform reports must query them all. The risk of this choice is a forgotten filter, which D2 and D3 address.
 
-**D2. Row-level security as a second barrier.** If application code forgets a filter, PostgreSQL still returns only the current restaurant's rows, or none if no restaurant is set. It does not protect against code that deliberately sets the wrong restaurant, or an attacker who can run any SQL. It requires a database role that is not a superuser and lacks `BYPASSRLS`.
+**D2. Row-level security as a second barrier.** If application code forgets a filter, PostgreSQL still returns only the current restaurant's rows, or none if no restaurant is set. It does not protect against code that deliberately sets the wrong restaurant, or an attacker who can run any SQL. It requires a database role that is not a superuser and lacks `BYPASSRLS`; the app checks this on every new connection and refuses to run otherwise.
 
-**D3. Composite foreign keys between tenant tables.** Our test showed row-level security does *not* stop restaurant A's row from pointing at restaurant B's row, because foreign key checks ignore it. Including `restaurant_id` in the key makes the database refuse. Django cannot declare these, so a small shared migration helper will add them. This needs PostgreSQL 15 or newer.
+**D3. Composite foreign keys between tenant tables.** Our test showed row-level security does *not* stop restaurant A's row from pointing at restaurant B's row, because foreign key checks ignore it. Including `restaurant_id` in the key makes the database refuse. Django cannot declare these, so a migration operation, `AddTenantForeignKey`, adds them. This needs PostgreSQL 15 or newer.
 
 **D4. Session cookies instead of JWTs.** The app and API share one origin. An HttpOnly cookie cannot be read by injected scripts, access can be revoked at once, and WebSockets use the same login. If a mobile app or public API is added later, it can get its own token system.
 

@@ -1,0 +1,57 @@
+"""Base views for every endpoint under /restaurants/{restaurant_id}/.
+
+tests/test_api_defaults.py fails if such a route does not use them.
+"""
+
+from django.db import transaction
+from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.views import APIView
+
+from apps.tenancy.context import tenant_context
+from apps.tenancy.models import Branch, Restaurant
+
+from .resolver import resolve_access
+
+
+class TenantAPIView(APIView):
+    """Runs the whole request in the restaurant's tenant context, after checking membership."""
+
+    # Only for endpoints a suspended restaurant's owner still needs, such as data export.
+    # Other members stay blocked.
+    owner_access_while_suspended = False
+
+    def dispatch(self, request, *args, **kwargs):
+        with tenant_context(kwargs["restaurant_id"]):
+            return super().dispatch(request, *args, **kwargs)
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)  # Sign-in and general permissions.
+        access = resolve_access(request.user)
+        if access is None:
+            # The same answer as for a restaurant that does not exist.
+            raise NotFound()
+        if access.restaurant.status != Restaurant.Status.ACTIVE and not (
+            self.owner_access_while_suspended and access.is_owner
+        ):
+            raise PermissionDenied("This restaurant is suspended.", code="restaurant_suspended")
+        self.access = access
+
+    def handle_exception(self, exc):
+        response = super().handle_exception(exc)
+        # DRF turned the error into a normal response, so nothing would undo writes made
+        # before it. Roll back the request's transaction.
+        transaction.set_rollback(True)
+        return response
+
+
+class BranchAPIView(TenantAPIView):
+    """For paths that also contain {branch_id}."""
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        branch = Branch.objects.filter(id=kwargs["branch_id"]).first()
+        if branch is None:
+            raise NotFound()
+        if not self.access.can_access_branch(branch.id):
+            raise PermissionDenied("You do not have access to this branch.")
+        self.branch = branch

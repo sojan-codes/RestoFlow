@@ -14,11 +14,11 @@ Planning documents, backend and frontend skeletons, development database.
 
 ## Phase 1: Accounts, tenancy and permissions
 
-1. **Tenant isolation core.** Restaurant and Branch tables, tenant context, row-level security, composite foreign key helper, and the tests that try to break them.
+1. **Tenant isolation core (complete).** Restaurant, Branch, Membership and BranchAssignment tables, tenant context, row-level security, composite foreign keys, three read-only endpoints, and the tests that try to break them.
 2. **Sign-in.** Login, logout, current user, password reset, login limits, error format, and the job queue for email.
 3. **Platform staff.** The three platform roles, the command that creates the first Platform Owner, audit log.
 4. **Memberships and roles.** Permission calculation and the rules on who may grant what.
-5. **Applications.** Public form, review, approval that creates the restaurant, suspension.
+5. **Applications.** Public form, review, approval that creates the restaurant, suspension, and logged data export for owners.
 6. **Screens** for all of the above.
 
 *Done when:* a restaurant can apply, be approved, sign in, and add a manager and a waiter, and the tests in [PERMISSIONS.md](PERMISSIONS.md) section 8 pass.
@@ -77,14 +77,14 @@ If real restaurants should try the platform earlier, the security items in Phase
 
 ## The next task
 
-**Phase 1, step 1: the tenant isolation core.**
+**Phase 1, step 2: sign-in.**
 
 Build:
 
-- the `tenancy` app with `Restaurant` and `Branch`;
-- a `tenant_context(restaurant_id)` function that opens a transaction and sets the PostgreSQL setting;
-- a base class for tenant tables, and migration helpers for row-level security and composite foreign keys;
-- a start-up check that refuses a database role able to skip row-level security;
-- the six attempts in [SECURITY.md](SECURITY.md) section 1 as automated tests, plus the test that inspects every tenant table.
+- endpoints for the CSRF cookie, login, logout, current user and password reset;
+- a rule letting people read their own memberships, so the app can list their restaurants, with isolation tests of its own;
+- limits on login attempts, and replies that do not reveal which emails are registered;
+- the shared error format, and 401 for requests without a session;
+- the background job queue, used first for password reset email. Development prints emails to the console.
 
-It adds no screens or endpoints. Everything later depends on it, so it should be reviewed on its own.
+The sign-in page itself comes with the other Phase 1 screens in step 6.

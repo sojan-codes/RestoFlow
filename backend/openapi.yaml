@@ -25,19 +25,122 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/:
+    get:
+      operationId: restaurant_detail
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking membership.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restaurant'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/:
+    get:
+      operationId: branch_list
+      description: Branches the signed-in member may work at.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/:
+    get:
+      operationId: branch_detail
+      description: For paths that also contain {branch_id}.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+          description: ''
 components:
   schemas:
+    Branch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        timezone:
+          type: string
+          readOnly: true
+      required:
+      - address
+      - id
+      - name
+      - timezone
+    BranchList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Branch'
+      required:
+      - results
     Health:
       type: object
       properties:
         status:
-          $ref: '#/components/schemas/StatusEnum'
+          $ref: '#/components/schemas/HealthStatusEnum'
         database:
           type: boolean
       required:
       - database
       - status
-    StatusEnum:
+    HealthStatusEnum:
       enum:
       - ok
       - unavailable
@@ -45,3 +148,43 @@ components:
       description: |-
         * `ok` - ok
         * `unavailable` - unavailable
+    Restaurant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RestaurantStatusEnum'
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+      required:
+      - currency
+      - id
+      - name
+      - slug
+      - status
+    RestaurantStatusEnum:
+      enum:
+      - active
+      - suspended
+      type: string
+      description: |-
+        * `active` - Active
+        * `suspended` - Suspended
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

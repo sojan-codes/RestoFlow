@@ -2,7 +2,7 @@
 
 A multi-tenant, web-based platform for running restaurants. Many restaurants share one installation with their data kept apart, and anyone will be able to run their own copy.
 
-The project is at the foundation stage: no restaurant features exist yet. See [PROGRESS.md](PROGRESS.md).
+The project is at an early stage. Accounts, restaurants and branches exist in the backend with their data kept apart, but there is no sign-in page and nothing a restaurant could use yet. See [PROGRESS.md](PROGRESS.md).
 
 ## Documents
 
@@ -92,10 +92,14 @@ npm run gen:api
 
 ```
 backend/config/      settings, URLs, ASGI entry point
-backend/apps/        one Django app per area (core and accounts so far)
-backend/tests/       tests that cut across apps
+backend/apps/        one Django app per area (core, accounts, tenancy, access)
+backend/tests/       tests, including the tenant isolation attacks
 frontend/src/api/    API client and generated types
 frontend/src/pages/  one component per route
 scripts/             development helpers
 docs/                planning documents
 ```
+
+## Licence
+
+[MIT](LICENSE)

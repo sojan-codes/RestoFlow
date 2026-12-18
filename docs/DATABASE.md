@@ -1,6 +1,6 @@
 # Database design
 
-Only the `User` table exists today. The rest is the plan, built phase by phase through migrations. Columns may be refined when each phase is built; the conventions and isolation rules should not change without a recorded decision.
+The tables marked **(exists)** are built. The rest is the plan, built phase by phase through migrations. Columns may be refined when each phase is built; the conventions and isolation rules should not change without a recorded decision.
 
 ## 1. Conventions
 
@@ -15,7 +15,9 @@ Only the `User` table exists today. The rest is the plan, built phase by phase t
 
 ## 2. Isolation rules for every tenant table
 
-Each tenant table must have all of these. A test will look through the database and fail if any is missing.
+Each tenant table must have all of these. `tests/test_tenant_schema.py` inspects the real database and fails if any is missing.
+
+To add one: inherit from `TenantModel`, declare links to other tenant tables with `db_constraint=False`, and add `EnableTenantIsolation` and `AddTenantForeignKey` to the same migration that creates the table.
 
 1. Row-level security, enabled and *forced*, so that it also applies to the role that owns the table:
 
@@ -39,12 +41,16 @@ FOREIGN KEY (restaurant_id, category_id) REFERENCES menu_category (restaurant_id
 
 For optional links, use `ON DELETE SET NULL (category_id)`, which clears only that column. A plain `SET NULL` would try to clear `restaurant_id` too.
 
-Two exceptions to the policy:
+Two exceptions are planned. Neither exists yet, and each needs its own review:
 
-- **Membership**: people may also read their own rows, so the app can list the restaurants they work at.
-- **Platform reports and jobs**: these use a separate, explicit platform context. Its use is limited to named functions and covered by tests.
+- **Membership**: people may also read their own rows, so the app can list the restaurants they work at (Phase 1, step 2).
+- **Platform reports**: these need to read across restaurants (Phase 8).
 
-`Restaurant` and the platform tables have no `restaurant_id`, so application permissions protect them.
+### The restaurant table
+
+`restaurant` has its own policies. Anyone can read it, because a restaurant must be found before its context can be opened. A row can be created or changed only in that restaurant's own context, and never deleted. So it may hold only details that can be public: name, slug, status and currency. Contact, tax and similar details belong in a tenant table.
+
+Platform tables, such as applications, will be protected by application permissions.
 
 ## 3. Core relationships
 
@@ -59,9 +65,9 @@ erDiagram
   RESTAURANT ||--o{ MEMBERSHIP : employs
   RESTAURANT ||--o{ ROLE : defines
   ROLE ||--o{ ROLE_PERMISSION : grants
-  MEMBERSHIP ||--o{ ROLE_ASSIGNMENT : holds
-  ROLE ||--o{ ROLE_ASSIGNMENT : "assigned by"
-  BRANCH |o--o{ ROLE_ASSIGNMENT : "limited to"
+  MEMBERSHIP ||--o{ BRANCH_ASSIGNMENT : holds
+  ROLE ||--o{ BRANCH_ASSIGNMENT : "assigned by"
+  BRANCH |o--o{ BRANCH_ASSIGNMENT : "limited to"
   MEMBERSHIP ||--o{ PERMISSION_OVERRIDE : "adjusted by"
 ```
 
@@ -102,12 +108,12 @@ erDiagram
 
 | Table | Main columns and rules |
 |---|---|
-| `restaurant` | `name`, `slug` (unique), `status` (active, suspended), `currency`, `plan_id` |
-| `branch` | `name`, `address`, `timezone`, `is_active` |
-| `membership` | `user_id`, `is_owner`, `status`; unique `(restaurant_id, user_id)` |
+| `restaurant` **(exists)** | `name`, `slug` (unique), `status` (active, suspended), `currency` (default NPR). Later: `plan_id` |
+| `branch` **(exists)** | `name` (unique per restaurant), `address`, `timezone` (default Asia/Kathmandu). Later: `is_active` |
+| `membership` **(exists)** | `user_id`, `is_owner`, `status` (active, suspended); unique `(restaurant_id, user_id)` |
 | `role` | `name`, `tier` (manager, employee); unique name per restaurant |
 | `role_permission` | `role_id`, `permission`, `can_delegate` |
-| `role_assignment` | `membership_id`, `role_id`, `branch_id` (empty means all branches) |
+| `branch_assignment` **(exists)** | `membership_id`, `branch_id` (empty means all branches). `role_id` is added with roles. |
 | `permission_override` | `membership_id`, `permission`, `effect` (allow, deny), `branch_id` (optional) |
 | `support_access_grant` | `staff_id`, `scopes`, `reason`, `approved_by`, `expires_at`, `revoked_at` |
 

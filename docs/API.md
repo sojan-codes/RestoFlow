@@ -1,6 +1,6 @@
 # API structure
 
-Only the health endpoint and health WebSocket exist today. The rest is the plan. Once an endpoint is built, `backend/openapi.yaml` is its exact definition.
+Only the endpoints marked **(exists)** are built. The rest is the plan. Once an endpoint is built, `backend/openapi.yaml` is its exact definition.
 
 ## 1. Conventions
 
@@ -8,7 +8,7 @@ Only the health endpoint and health WebSocket exist today. The rest is the plan.
 - JSON in and out, `snake_case` names, paths ending in `/`.
 - Money is a decimal string (`"450.00"`) with its currency nearby. Times are ISO 8601 in UTC.
 - Browser sessions use a secure cookie. Requests that change data must send the `X-CSRFToken` header.
-- Lists are paginated by cursor: `?cursor=...&limit=...`, returning `results` and `next_cursor`.
+- Lists are paginated by cursor: `?cursor=...&limit=...`, returning `results` and `next_cursor`. Short lists, such as a restaurant's branches, return `results` only.
 - Changes that matter beyond one field are named actions, such as `POST .../orders/{id}/accept/`, instead of setting a status directly.
 
 ### Status codes
@@ -22,6 +22,8 @@ Only the health endpoint and health WebSocket exist today. The rest is the plan.
 | 429 | Too many requests |
 
 By default, Django REST Framework answers 403 for a missing session. Phase 1 will change that to 401, so the frontend knows when to show the sign-in page.
+
+Someone at a suspended restaurant gets 403 with a message saying so. Outsiders still get 404.
 
 ### Errors
 
@@ -79,7 +81,11 @@ Orders and floor layouts carry a `version`. An update sends the version it was b
 
 | Path | Purpose | Phase |
 |---|---|---|
-| `{r}/`, `{r}/branches/` | Restaurant and branches | 1, 2 |
+| `GET {r}/` **(exists)** | Restaurant details | 1 |
+| `GET {r}/branches/` **(exists)** | Branches the member may work at | 1 |
+| `GET {b}/` **(exists)** | One branch | 1 |
+| Changes to the above | Restaurant and branch settings | 2 |
+| `{r}/export/` | Data export for owners, also while suspended | 1 |
 | `{r}/members/`, `{r}/roles/`, `{r}/permissions/` | Staff and access | 1 |
 | `{r}/menu/categories/`, `{r}/menu/items/` | Menu | 2 |
 | `{b}/menu/items/{id}/availability/` | Availability at a branch | 2 |

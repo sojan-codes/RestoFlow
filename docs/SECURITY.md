@@ -6,18 +6,20 @@ Status: **Built** means it is in the code and tested. **Planned** gives the phas
 
 | How it could happen | Control | Status |
 |---|---|---|
-| Changing an ID in a URL | Membership check on every tenant request; 404 for outsiders | Phase 1 |
-| A query without a restaurant filter | Row-level security returns nothing from other restaurants | Design tested; Phase 1 |
-| Linking to another restaurant's row by ID | Lookups limited to the tenant, plus composite foreign keys | Design tested; Phase 1 |
-| The tenant setting left over on a reused connection | Setting lasts only for the transaction | Design tested; Phase 1 |
+| Changing an ID in a URL | Membership check on every tenant request; 404 for outsiders | Built |
+| A query without a restaurant filter | Automatic filter; row-level security underneath | Built |
+| Linking to another restaurant's row by ID | Composite foreign keys | Built |
+| The tenant setting left over on a reused connection | Setting lasts only for the transaction, and is cleared early inside longer ones | Built |
+| A failed request leaving partial changes | The request's transaction is rolled back | Built |
+| An employee reaching another branch of their own restaurant | Branch check in the application only (see limits below) | Built |
 | Joining another restaurant's live events | Server chooses the groups after checking membership | Phase 3 |
 | Background jobs, exports and caches | Every job and cache key carries the restaurant ID and opens the tenant context | With each feature |
-| A new table added without protection | Test that inspects every tenant table | Phase 1 |
-| Database role that skips row-level security | Dev role created without superuser or `BYPASSRLS`; start-up check | Role built; check Phase 1 |
+| A new table added without protection | Test that inspects every tenant table | Built |
+| Database role that skips row-level security | Checked on every new connection; the app refuses to run | Built |
 
-### What was tested
+### What is tested
 
-On 2026-12-18 we tried the design on PostgreSQL 18.4, in a temporary database, with the project's own database role:
+Automated tests try these against real PostgreSQL, using the same kind of role as the app:
 
 | Attempt | Result |
 |---|---|
@@ -25,10 +27,25 @@ On 2026-12-18 we tried the design on PostgreSQL 18.4, in a temporary database, w
 | Read with no restaurant set | No rows |
 | Add a row belonging to B while acting as A | Refused |
 | Change B's row while acting as A | 0 rows changed |
-| Link A's row to B's row, ordinary foreign key | **Allowed. This is the gap.** |
-| Link A's row to B's row, composite foreign key | Refused |
+| Move a row from A to B | Refused |
+| Link A's row to B's row | Refused by the composite foreign key. An ordinary one allows it. |
+| Delete a restaurant | 0 rows deleted |
+| Open A's restaurant, branch list or branch as someone from B | 404, identical to one that does not exist |
+| Open a branch as an employee not assigned to it | 403 |
+| Use a badly written endpoint that forgets to filter, or trusts an ID in the request | Only A's rows are read or changed |
+| Alternate, parallel and interleaved requests for A and B, including on one connection | No mixing |
 
-This proves the PostgreSQL design, not application code, which does not exist yet. The same attempts become permanent automated tests in Phase 1.
+On 2026-12-18 we also removed 18 protections one at a time. At least one test failed each time, so the tests do notice when a protection is missing.
+
+### Known limits
+
+1. **Branches are separated by the application, not by PostgreSQL.** Row-level security covers restaurants only. An endpoint that forgets the branch filter could show one branch's data to an employee of another branch in the *same* restaurant. Each branch-level endpoint needs its own test.
+2. **Links between branches are not checked.** The database stops links between restaurants, but not, for example, an order at one branch pointing to a table at another. Tables that need this should include `branch_id` in their composite keys, starting in Phase 2.
+3. **An attacker who can run any SQL is not stopped.** They could set the restaurant themselves. Queries must always use parameters. No raw SQL with user input exists today.
+4. **The development role owns the tables**, so it could switch the protection off. Production needs a separate role for the running app (section 5).
+5. **Suspension is enforced in the API.** Background jobs and WebSockets must check it themselves when they are built.
+6. **Restaurant names, slugs, status and currency can be read by any backend code.** This is by design, but nothing private may be added to that table.
+7. **Sign-in does not exist yet.** The tests start sessions directly, so login itself is untested.
 
 ## 2. Accounts and permissions
 

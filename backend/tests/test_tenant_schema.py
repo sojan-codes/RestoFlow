@@ -1,0 +1,131 @@
+"""Inspects the real database, so a new tenant table cannot be added unprotected."""
+
+import pytest
+from django.apps import apps
+from django.core.management import call_command
+from django.db import connection
+
+from apps.tenancy.models import Restaurant, TenantManager, TenantModel
+
+POLICY = (
+    "(restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)"
+)
+
+
+def query(sql, params=None):
+    with connection.cursor() as cursor:
+        cursor.execute(sql, params)
+        return cursor.fetchall()
+
+
+def tenant_tables():
+    """Every table with a restaurant_id column, with its PostgreSQL object ID."""
+    return dict(
+        query(
+            "SELECT c.relname, c.oid FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid"
+            " WHERE a.attname = 'restaurant_id' AND NOT a.attisdropped AND c.relkind IN ('r', 'p')"
+            " AND c.relnamespace = 'public'::regnamespace"
+        )
+    )
+
+
+def protection_problems():
+    tables = tenant_tables()
+    problems = []
+    for table, oid in tables.items():
+        [(enabled, forced, required)] = query(
+            "SELECT c.relrowsecurity, c.relforcerowsecurity, a.attnotnull FROM pg_class c"
+            " JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'restaurant_id'"
+            " WHERE c.oid = %s",
+            [oid],
+        )
+        if not (enabled and forced):
+            problems.append(f"{table}: row-level security is not enabled and forced")
+        if not required:
+            problems.append(f"{table}: restaurant_id can be empty")
+        # Policies add up, so one extra policy could open the table. Expect exactly this one.
+        policies = query(
+            "SELECT cmd, permissive, roles::text, qual, with_check FROM pg_policies"
+            " WHERE schemaname = 'public' AND tablename = %s",
+            [table],
+        )
+        if policies != [("ALL", "PERMISSIVE", "{public}", POLICY, POLICY)]:
+            problems.append(f"{table}: unexpected policies {policies}")
+
+    foreign_keys = query(
+        "SELECT conrelid::regclass::text, confrelid::regclass::text,"
+        " ARRAY(SELECT attname::text FROM unnest(conkey) WITH ORDINALITY k(n, i)"
+        "   JOIN pg_attribute ON attrelid = conrelid AND attnum = n ORDER BY i),"
+        " ARRAY(SELECT attname::text FROM unnest(confkey) WITH ORDINALITY k(n, i)"
+        "   JOIN pg_attribute ON attrelid = confrelid AND attnum = n ORDER BY i)"
+        " FROM pg_constraint WHERE contype = 'f'"
+    )
+    protected = set()
+    for source, target, columns, target_columns in foreign_keys:
+        if source in tables and target in tables:
+            if ("restaurant_id", "restaurant_id") in zip(columns, target_columns, strict=True):
+                protected.update((source, column) for column in columns)
+            else:
+                problems.append(f"{source}: {columns} can point at another restaurant's {target}")
+
+    # Links declared in Django must really exist in the database.
+    for model in apps.get_models():
+        table = model._meta.db_table
+        for field in model._meta.concrete_fields:
+            target = field.related_model
+            if table in tables and target and target._meta.db_table in tables:
+                if (table, field.column) not in protected:
+                    problems.append(f"{table}: {field.column} has no composite foreign key")
+    return problems
+
+
+@pytest.mark.django_db
+def test_every_tenant_table_is_protected():
+    expected = {"tenancy_branch", "access_membership", "access_branchassignment"}
+    assert expected <= set(tenant_tables())
+    assert protection_problems() == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "CREATE TABLE forgotten (id uuid PRIMARY KEY, restaurant_id uuid NOT NULL)",
+        "ALTER TABLE tenancy_branch NO FORCE ROW LEVEL SECURITY",
+        "CREATE POLICY extra ON tenancy_branch FOR SELECT USING (true)",
+        "ALTER TABLE access_branchassignment DROP CONSTRAINT"
+        " access_branchassignment_branch_id_tenant_fk",
+        "ALTER TABLE access_branchassignment ADD FOREIGN KEY (branch_id)"
+        " REFERENCES tenancy_branch (id)",
+    ],
+)
+def test_the_inspection_notices_missing_protection(sql):
+    with connection.cursor() as cursor:
+        cursor.execute(sql)
+    assert protection_problems() != []
+
+
+def test_every_model_linked_to_a_restaurant_is_a_tenant_model():
+    for model in apps.get_models():
+        if any(f.related_model is Restaurant for f in model._meta.concrete_fields):
+            assert issubclass(model, TenantModel), model
+            assert isinstance(model._default_manager, TenantManager), model
+
+
+@pytest.mark.django_db(transaction=True)
+def test_migrations_can_be_undone_and_reapplied():
+    def policies():
+        return set(query("SELECT tablename, policyname, cmd FROM pg_policies"))
+
+    before = policies()
+    assert before
+    try:
+        call_command("migrate", "access", "zero", verbosity=0)
+        assert set(tenant_tables()) == {"tenancy_branch"}
+        call_command("migrate", "tenancy", "zero", verbosity=0)
+        assert tenant_tables() == {}
+        assert policies() == set()
+    finally:
+        call_command("migrate", verbosity=0)
+    assert policies() == before
+    assert protection_problems() == []

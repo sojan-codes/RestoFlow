@@ -1,6 +1,6 @@
 # Software Requirements Specification
 
-Each requirement has an ID so code, tests and commits can refer to it. The last column is the roadmap phase that delivers it (see [ROADMAP.md](ROADMAP.md)). Nothing marked Phase 1 or later is built yet.
+Each requirement has an ID so code, tests and commits can refer to it. The last column is the roadmap phase that delivers it (see [ROADMAP.md](ROADMAP.md)). [PROGRESS.md](../PROGRESS.md) says what is built so far.
 
 ## 1. Purpose and scope
 
@@ -49,8 +49,9 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 | REG-1 | Anyone can submit a restaurant application through a public form. | 1 |
 | REG-2 | An application is Pending, Approved or Rejected. An approved restaurant can later be Suspended. | 1 |
 | REG-3 | Approval creates the restaurant, its first branch and its owner in one step. | 1 |
-| REG-4 | Only approved, unsuspended restaurants can operate. | 1 |
+| REG-4 | Only approved, unsuspended restaurants can operate. Suspension blocks everyone at the restaurant, and its records are kept. | 1 |
 | REG-5 | Applicants are told the decision, with a reason if rejected. | 1 |
+| REG-6 | The owner of a suspended restaurant can still export its data. Each export is logged. | 1 |
 
 ### Restaurant, branches and staff
 
@@ -155,11 +156,16 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 | NFR-8 | **Cost.** Only free, open-source dependencies. Payment providers may charge merchant fees. |
 | NFR-9 | **Portability.** A single restaurant can run its own copy from the same code. |
 
-## 6. Assumptions
+## 6. Decisions and assumptions
 
-These are assumptions, not facts from the brief. Please correct any that are wrong.
+Decided by the project owner:
 
+- The licence is MIT.
 - The launch market is Nepal: NPR and Asia/Kathmandu are the defaults, and both can be changed per restaurant or branch.
+- Nepal's tax and invoice rules will be settled before billing is built. Until then, the billing design stays flexible.
+
+Assumed, so please correct any that are wrong:
+
 - Each restaurant uses one currency across its branches.
 - A menu belongs to the restaurant. Branches can override price and availability.
 - Delivery to customers' homes is not in the brief, so it is not planned.

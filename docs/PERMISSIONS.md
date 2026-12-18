@@ -1,6 +1,8 @@
 # Permissions
 
-Planned for Phase 1. The only part that exists today is the deny-by-default API setting and its test.
+Built so far: membership, owners, limiting employees to their branches, suspension, and the deny-by-default API. Roles, individual permissions, overrides and platform staff are still planned for Phase 1.
+
+Until roles exist, any active member can read their restaurant's basic details and the branches they are assigned to. There is no endpoint that changes anything.
 
 ## 1. Two separate systems
 
@@ -81,7 +83,7 @@ Copied into each new restaurant, then fully editable by its owner.
 
 For a member at a branch:
 
-1. If the restaurant or the membership is not active: nothing.
+1. If the restaurant or the membership is not active: nothing. The one exception is that the owner of a suspended restaurant can export its data.
 2. If the member is an owner: everything. Overrides do not apply to owners.
 3. Otherwise, add together the permissions of roles assigned for that branch or for all branches.
 4. Add their "allow" overrides.
@@ -112,7 +114,8 @@ Guests have no permissions. A random token ties them to one table session or one
 ## 7. How this is enforced
 
 - Every API endpoint requires sign-in unless it is listed in `tests/test_api_defaults.py`.
-- Every tenant endpoint declares the permission it needs. A test will fail if one does not.
+- Every route that names a restaurant must use `TenantAPIView`, and every route that names a branch must use `BranchAPIView`. A test fails otherwise.
+- Every tenant endpoint will declare the permission it needs, and a test will fail if one does not (Phase 1, step 4).
 - Denied inside your own restaurant: 403. Anything belonging to another restaurant: 404.
 - WebSocket connections use the same checks as the API.
 - The frontend receives the member's permissions only to decide what to show.
