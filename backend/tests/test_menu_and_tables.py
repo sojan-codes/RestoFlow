@@ -338,7 +338,7 @@ class TestBranchesAndSettings:
         data = settings | {
             "is_listed": True,
             "city": "Kathmandu",
-            "cuisine": "Newari",
+            "cuisines": ["newari"],
             "description": "Since 1982.",
         }
         assert owner.put("settings/", data).json() == data

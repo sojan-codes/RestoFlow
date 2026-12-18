@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db.models import Exists, OuterRef
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound
@@ -7,7 +8,9 @@ from rest_framework.response import Response
 from apps.access.api import BranchAPIView
 from apps.access.permissions import Permission
 from apps.access.resources import SameBranch, audit_change
-from apps.core.errors import validated
+from apps.core import live
+from apps.core.errors import Conflict, validated
+from apps.orders.models import TableSession
 from apps.tenancy.public import PublicRestaurantView
 
 from .models import DiningTable, Floor, TableQr
@@ -23,11 +26,25 @@ class FloorSerializer(serializers.ModelSerializer):
 class DiningTableSerializer(serializers.ModelSerializer):
     floor_id = SameBranch(queryset=Floor.objects, source="floor")
     seats = serializers.IntegerField(min_value=1, max_value=100)
+    is_occupied = serializers.SerializerMethodField()
 
     class Meta:
         model = DiningTable
-        fields = ["id", "floor_id", "label", "seats", "cleaning_status"]
+        fields = ["id", "floor_id", "label", "seats", "cleaning_status", "is_occupied"]
         read_only_fields = ["id", "cleaning_status"]
+
+    def get_is_occupied(self, table) -> bool:
+        return getattr(table, "is_occupied", False)
+
+
+def with_occupancy(tables, view=None):
+    visits = TableSession.objects.filter(table=OuterRef("pk"), closed_at=None)
+    return tables.annotate(is_occupied=Exists(visits))
+
+
+def refuse_occupied(table):
+    if table.is_occupied:
+        raise Conflict("Guests are sitting there.", code="table_occupied")
 
 
 class TableQrSerializer(serializers.Serializer):
@@ -92,7 +109,9 @@ class TableCleaningView(TableView):
         table = self.table(table_id)
         table.cleaning_status = validated(CleaningSerializer, request.data)["cleaning_status"]
         table.save()
-        return Response(DiningTableSerializer(table).data)
+        live.table_changed(table)
+        fresh = with_occupancy(DiningTable.objects.filter(id=table.id)).get()
+        return Response(DiningTableSerializer(fresh).data)
 
 
 class PublicTableView(PublicRestaurantView):

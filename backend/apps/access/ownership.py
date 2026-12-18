@@ -22,6 +22,7 @@ from rest_framework.exceptions import APIException, NotFound, PermissionDenied
 from apps.accounts.models import User
 from apps.audit.log import Action, record
 from apps.core.errors import Conflict
+from apps.core.live import access_changed
 from apps.platform_admin.models import PlatformStaff
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Restaurant
@@ -141,6 +142,7 @@ def _make_owner(restaurant, user):
 def _end_ownership(member):
     member.is_owner, member.status = False, Membership.Status.REMOVED
     member.save()
+    access_changed(member.restaurant_id)
     # Nothing they started may still take effect.
     _close(OwnershipChange.objects.filter(requested_by=member))
 

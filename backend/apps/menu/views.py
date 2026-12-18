@@ -10,6 +10,7 @@ from apps.access.resources import audit, audit_change, list_of, save_or_conflict
 from apps.audit.log import Action
 from apps.core.errors import Conflict, validated
 from apps.core.images import ImageUploadSerializer, delete_image, store_image
+from apps.discovery.tasks import refresh_listing
 from apps.tenancy.models import Branch
 from apps.tenancy.public import PublicRestaurantView
 
@@ -74,6 +75,7 @@ class ItemView(TenantAPIView):
             setattr(item, field, value)
         save_or_conflict(item.save)
         services.save_options(item, groups)
+        refresh_listing.enqueue(restaurant_id=str(item.restaurant_id))
         return item
 
 
@@ -119,6 +121,7 @@ class ItemRemoveView(ItemView):
         item = self.item(item_id)
         item.is_archived = True
         item.save()
+        refresh_listing.enqueue(restaurant_id=str(restaurant_id))
         audit(self, Action.RECORD_REMOVED, item, name=item.name)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -138,6 +141,7 @@ class ItemImageView(ItemView):
         old, item.image = item.image, store_image(file, restaurant_id=restaurant_id)
         item.save()
         delete_image(old)
+        refresh_listing.enqueue(restaurant_id=str(restaurant_id))
         return self.answer(item_id)
 
 
@@ -150,6 +154,7 @@ class ItemImageRemoveView(ItemView):
         delete_image(item.image)
         item.image = ""
         item.save()
+        refresh_listing.enqueue(restaurant_id=str(restaurant_id))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

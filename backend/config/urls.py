@@ -13,6 +13,8 @@ api_v1 = [
     path("", include("apps.exports.urls")),
     path("", include("apps.menu.urls")),
     path("", include("apps.tables.urls")),
+    path("", include("apps.orders.urls")),
+    path("discover/", include("apps.discovery.urls")),
 ]
 
 urlpatterns = [

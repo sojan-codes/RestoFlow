@@ -13,6 +13,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 
 from apps.audit.log import Action, record
 from apps.core.errors import Conflict
+from apps.core.live import access_changed
 from apps.tenancy.context import current_restaurant_id
 from apps.tenancy.models import Branch, Restaurant
 
@@ -101,6 +102,7 @@ class Change:
         return branch
 
     def record(self, action, target, **details):
+        access_changed(current_restaurant_id())
         record(
             action,
             actor=self.request.user,

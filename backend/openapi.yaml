@@ -3,6 +3,21 @@ info:
   title: Restaurant Management Platform API
   version: 0.1.0
 paths:
+  /api/v1/account/visits/:
+    get:
+      operationId: own_visits
+      description: What the signed-in person ordered, at every restaurant.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnVisitList'
+          description: ''
   /api/v1/applications/:
     post:
       operationId: application_submit
@@ -312,6 +327,150 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+          description: ''
+  /api/v1/discover/:
+    get:
+      operationId: discover
+      description: Open to everyone, so it is limited by address.
+      parameters:
+      - in: query
+        name: city
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: cuisine
+        schema:
+          enum:
+          - nepali
+          - newari
+          - thakali
+          - momo
+          - indian
+          - tibetan
+          - chinese
+          - japanese
+          - korean
+          - thai
+          - italian
+          - pizza
+          - burgers
+          - barbecue
+          - seafood
+          - vegetarian
+          - bakery
+          - cafe
+          - desserts
+          - drinks
+          type: string
+          minLength: 1
+        description: |-
+          * `nepali` - nepali
+          * `newari` - newari
+          * `thakali` - thakali
+          * `momo` - momo
+          * `indian` - indian
+          * `tibetan` - tibetan
+          * `chinese` - chinese
+          * `japanese` - japanese
+          * `korean` - korean
+          * `thai` - thai
+          * `italian` - italian
+          * `pizza` - pizza
+          * `burgers` - burgers
+          * `barbecue` - barbecue
+          * `seafood` - seafood
+          * `vegetarian` - vegetarian
+          * `bakery` - bakery
+          * `cafe` - cafe
+          * `desserts` - desserts
+          * `drinks` - drinks
+      - in: query
+        name: latitude
+        schema:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 48
+          minimum: 1
+          default: 24
+      - in: query
+        name: longitude
+        schema:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 0
+          default: 0
+      - in: query
+        name: open_now
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: pickup
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: sort
+        schema:
+          enum:
+          - popular
+          - near
+          - new
+          - rating
+          type: string
+          default: popular
+          minLength: 1
+        description: |-
+          * `popular` - popular
+          * `near` - near
+          * `new` - new
+          * `rating` - rating
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+          description: ''
+  /api/v1/discover/home/:
+    get:
+      operationId: discover_home
+      description: What the start page shows before anyone searches.
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoverHome'
           description: ''
   /api/v1/health/:
     get:
@@ -884,6 +1043,96 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicRestaurant'
           description: ''
+  /api/v1/public/{slug}/cart/:
+    post:
+      operationId: guest_cart_add
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineInput'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+          description: ''
+  /api/v1/public/{slug}/cart/{cart_item_id}/:
+    put:
+      operationId: guest_cart_change
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: cart_item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartChange'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+          description: ''
+  /api/v1/public/{slug}/cart/{cart_item_id}/remove/:
+    post:
+      operationId: guest_cart_remove
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: cart_item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+          description: ''
   /api/v1/public/{slug}/menu/:
     get:
       operationId: public_menu
@@ -915,6 +1164,180 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicMenu'
           description: ''
+  /api/v1/public/{slug}/order-items/{item_id}/:
+    put:
+      operationId: guest_order_change
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemChange'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+          description: ''
+  /api/v1/public/{slug}/order-items/{item_id}/cancel/:
+    post:
+      operationId: guest_order_cancel
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+          description: ''
+  /api/v1/public/{slug}/orders/:
+    post:
+      operationId: guest_order
+      description: Send the table's cart to the kitchen.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: A random value. Repeat it when repeating the request.
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceCart'
+      security:
+      - session: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+          description: ''
+  /api/v1/public/{slug}/pickup/:
+    post:
+      operationId: guest_pickup
+      description: Begin an order to pick up, from anywhere. Needs an account.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pickup'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+          description: ''
+  /api/v1/public/{slug}/session/:
+    get:
+      operationId: guest_session
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+          description: ''
+  /api/v1/public/{slug}/sessions/:
+    post:
+      operationId: guest_join
+      description: Sit down at the table of a scanned code, alone or with those already
+        there.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Join'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+          description: ''
   /api/v1/public/{slug}/tables/{token}/:
     get:
       operationId: public_table
@@ -941,6 +1364,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicTable'
+          description: ''
+  /api/v1/public/{slug}/waiter-calls/:
+    post:
+      operationId: guest_call
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Call'
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
           description: ''
   /api/v1/restaurants/{restaurant_id}/:
     get:
@@ -1284,6 +1734,209 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/kitchen/:
+    get:
+      operationId: kitchen
+      description: 'What the kitchen has to do: urgent orders first, then the oldest.'
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/kitchen/items/{item_id}/ready/:
+    post:
+      operationId: kitchen_item_ready
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/kitchen/items/{item_id}/undo/:
+    post:
+      operationId: kitchen_item_undo
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/kitchen/orders/{order_id}/accept/:
+    post:
+      operationId: kitchen_accept
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/kitchen/orders/{order_id}/ready/:
+    post:
+      operationId: kitchen_ready
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/kitchen/orders/{order_id}/start/:
+    post:
+      operationId: kitchen_start
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/menu/:
     get:
       operationId: branch_menu
@@ -1393,6 +2046,536 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BranchOffer'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/order-items/{item_id}/:
+    put:
+      operationId: order_item_change
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemChange'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/order-items/{item_id}/cancel/:
+    post:
+      operationId: order_item_cancel
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/order-items/{item_id}/serve/:
+    post:
+      operationId: order_item_serve
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/orders/:
+    get:
+      operationId: order_list
+      description: Every order of the branch, newest first.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: day
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/orders/{order_id}/cancel/:
+    post:
+      operationId: order_cancel
+      description: Once the kitchen has started, it takes order.cancel and a reason.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/orders/{order_id}/priority/:
+    post:
+      operationId: order_priority
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Priority'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/orders/{order_id}/serve/:
+    post:
+      operationId: order_serve
+      description: Everything that is ready was brought to the table.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/:
+    get:
+      operationId: session_list
+      description: Parties that are here now.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+          description: ''
+    post:
+      operationId: session_open
+      description: Parties that are here now.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TableChoice'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/:
+    get:
+      operationId: session_detail
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/close/:
+    post:
+      operationId: session_close
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/orders/:
+    post:
+      operationId: session_order
+      description: Take an order for a table.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: A random value. Repeat it when repeating the request.
+        required: true
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/transfer/:
+    post:
+      operationId: session_transfer
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TableChoice'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/waiter/:
+    post:
+      operationId: session_waiter
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaiterChoice'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
           description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/tables/:
     get:
@@ -1638,6 +2821,95 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TableQr'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/waiter-calls/:
+    get:
+      operationId: waiter_call_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaiterCallList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/waiter-calls/{call_id}/done/:
+    post:
+      operationId: waiter_call_done
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: call_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/waiters/:
+    get:
+      operationId: waiter_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaiterList'
           description: ''
   /api/v1/restaurants/{restaurant_id}/exports/:
     get:
@@ -2652,6 +3924,54 @@ paths:
               schema:
                 $ref: '#/components/schemas/RestaurantSettings'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/settings/cover/:
+    post:
+      operationId: restaurant_cover
+      description: The cover picture or the logo. Sending no picture removes it.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImageUpload'
+        required: true
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/settings/logo/:
+    post:
+      operationId: restaurant_logo
+      description: The cover picture or the logo. Sending no picture removes it.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImageUpload'
+        required: true
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
 components:
   schemas:
     AcceptInvitation:
@@ -2964,6 +4284,18 @@ components:
           type: string
           maxLength: 64
         opening_hours: {}
+        accepts_pickup:
+          type: boolean
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,5})?$
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,5})?$
+          nullable: true
         day_starts_at:
           type: string
           format: time
@@ -3073,6 +4405,74 @@ components:
           description: null means the price of the menu
       required:
       - price_override
+    Call:
+      type: object
+      properties:
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/WaiterCallReasonEnum'
+          default: waiter
+    CartChange:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          maximum: 50
+          minimum: 1
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - quantity
+    CartItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        item_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+        is_available:
+          type: boolean
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        added_by:
+          type: string
+        is_mine:
+          type: boolean
+          readOnly: true
+      required:
+      - added_by
+      - id
+      - is_available
+      - is_mine
+      - item_id
+      - name
+      - note
+      - options
+      - quantity
+      - unit_price
     Cleaning:
       type: object
       properties:
@@ -3108,6 +4508,16 @@ components:
           maxLength: 128
       required:
       - password
+    Count:
+      type: object
+      properties:
+        name:
+          type: string
+        places:
+          type: integer
+      required:
+      - name
+      - places
     CsrfToken:
       type: object
       properties:
@@ -3115,6 +4525,50 @@ components:
           type: string
       required:
       - csrf_token
+    CuisinesEnum:
+      enum:
+      - nepali
+      - newari
+      - thakali
+      - momo
+      - indian
+      - tibetan
+      - chinese
+      - japanese
+      - korean
+      - thai
+      - italian
+      - pizza
+      - burgers
+      - barbecue
+      - seafood
+      - vegetarian
+      - bakery
+      - cafe
+      - desserts
+      - drinks
+      type: string
+      description: |-
+        * `nepali` - nepali
+        * `newari` - newari
+        * `thakali` - thakali
+        * `momo` - momo
+        * `indian` - indian
+        * `tibetan` - tibetan
+        * `chinese` - chinese
+        * `japanese` - japanese
+        * `korean` - korean
+        * `thai` - thai
+        * `italian` - italian
+        * `pizza` - pizza
+        * `burgers` - burgers
+        * `barbecue` - barbecue
+        * `seafood` - seafood
+        * `vegetarian` - vegetarian
+        * `bakery` - bakery
+        * `cafe` - cafe
+        * `desserts` - desserts
+        * `drinks` - drinks
     CurrentUser:
       type: object
       properties:
@@ -3164,10 +4618,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/CleaningStatusEnum'
           readOnly: true
+        is_occupied:
+          type: boolean
+          readOnly: true
       required:
       - cleaning_status
       - floor_id
       - id
+      - is_occupied
       - label
       - seats
     DiningTableList:
@@ -3179,6 +4637,35 @@ components:
             $ref: '#/components/schemas/DiningTable'
       required:
       - results
+    DiscoverHome:
+      type: object
+      properties:
+        cities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Count'
+        cuisines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Count'
+        popular:
+          type: array
+          items:
+            $ref: '#/components/schemas/Listing'
+        newest:
+          type: array
+          items:
+            $ref: '#/components/schemas/Listing'
+        dishes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListedDish'
+      required:
+      - cities
+      - cuisines
+      - dishes
+      - newest
+      - popular
     EffectEnum:
       enum:
       - allow
@@ -3302,6 +4789,53 @@ components:
             $ref: '#/components/schemas/Floor'
       required:
       - results
+    GuestSession:
+      type: object
+      description: The visit as the guests at the table see it.
+      properties:
+        kind:
+          $ref: '#/components/schemas/VisitKindEnum'
+        table:
+          type: string
+        branch_id:
+          type: string
+          format: uuid
+        branch_name:
+          type: string
+        my_name:
+          type: string
+        people:
+          type: array
+          items:
+            type: string
+        cart:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Of everything ordered so far
+        open_calls:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaiterCallReasonEnum'
+      required:
+      - branch_id
+      - branch_name
+      - cart
+      - kind
+      - my_name
+      - open_calls
+      - orders
+      - people
+      - table
+      - total
     Health:
       type: object
       properties:
@@ -3342,6 +4876,36 @@ components:
       required:
       - assignments
       - email
+    ItemChange:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          maximum: 50
+          minimum: 1
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+        version:
+          type: integer
+          description: Of the order this change is based on
+      required:
+      - quantity
+      - version
+    Join:
+      type: object
+      properties:
+        token:
+          type: string
+          description: From the QR code
+          maxLength: 40
+        display_name:
+          type: string
+          maxLength: 40
+      required:
+      - display_name
+      - token
     JoinedRestaurant:
       type: object
       properties:
@@ -3356,20 +4920,69 @@ components:
       - id
       - name
       - slug
-    KindEnum:
-      enum:
-      - first
-      - add
-      - transfer
-      - remove
-      - recovery
-      type: string
-      description: |-
-        * `first` - First
-        * `add` - Add
-        * `transfer` - Transfer
-        * `remove` - Remove
-        * `recovery` - Recovery
+    LineInput:
+      type: object
+      description: 'A dish someone wants. There is no price here on purpose: the server
+        decides it.'
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        options:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: IDs of choices
+          maxItems: 100
+        quantity:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 1
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - item_id
+    ListedDish:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        image:
+          type: string
+          nullable: true
+          readOnly: true
+        restaurant:
+          type: string
+        slug:
+          type: string
+        branch_id:
+          type: string
+          format: uuid
+        currency:
+          type: string
+      required:
+      - branch_id
+      - currency
+      - id
+      - image
+      - name
+      - price
+      - restaurant
+      - slug
     ListedRestaurant:
       type: object
       properties:
@@ -3383,12 +4996,15 @@ components:
         city:
           type: string
           readOnly: true
-        cuisine:
-          type: string
+        cuisines:
+          type: array
+          items:
+            type: string
+            maxLength: 20
           readOnly: true
       required:
       - city
-      - cuisine
+      - cuisines
       - name
       - slug
     ListedRestaurantPage:
@@ -3405,6 +5021,88 @@ components:
       required:
       - next_cursor
       - results
+    Listing:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        branch_name:
+          type: string
+          readOnly: true
+        city:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        cuisines:
+          type: array
+          items:
+            type: string
+            maxLength: 20
+          readOnly: true
+        cover_image:
+          type: string
+          nullable: true
+          readOnly: true
+        logo:
+          type: string
+          nullable: true
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        accepts_pickup:
+          type: boolean
+          readOnly: true
+        typical_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        rating:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        review_count:
+          type: integer
+          readOnly: true
+        is_open:
+          type: boolean
+        distance_km:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+      required:
+      - accepts_pickup
+      - address
+      - branch_name
+      - city
+      - cover_image
+      - cuisines
+      - currency
+      - distance_km
+      - id
+      - is_open
+      - logo
+      - name
+      - rating
+      - review_count
+      - slug
+      - typical_price
     Login:
       type: object
       properties:
@@ -3696,6 +5394,193 @@ components:
       required:
       - name
       - options
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        session_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/VisitKindEnum'
+        table:
+          type: string
+          description: Or the name for a pickup
+        waiter:
+          type: string
+          nullable: true
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderStatusEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        placed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ready_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        served_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - id
+      - items
+      - kind
+      - note
+      - number
+      - placed_at
+      - priority
+      - ready_at
+      - served_at
+      - session_id
+      - started_at
+      - status
+      - table
+      - total
+      - version
+      - waiter
+    OrderInput:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineInput'
+        note:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - items
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        note:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderItemStatusEnum'
+          readOnly: true
+        cancel_reason:
+          type: string
+          readOnly: true
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemOption'
+        ordered_by:
+          type: string
+          nullable: true
+          readOnly: true
+        is_mine:
+          type: boolean
+          readOnly: true
+          description: Whether the guest who asks ordered it
+      required:
+      - cancel_reason
+      - id
+      - is_mine
+      - name
+      - note
+      - options
+      - ordered_by
+      - quantity
+      - status
+      - total
+      - unit_price
+    OrderItemOption:
+      type: object
+      properties:
+        name:
+          type: string
+          readOnly: true
+        price_change:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - name
+      - price_change
+    OrderItemStatusEnum:
+      enum:
+      - waiting
+      - preparing
+      - ready
+      - served
+      - cancelled
+      type: string
+      description: |-
+        * `waiting` - Waiting
+        * `preparing` - Preparing
+        * `ready` - Ready
+        * `served` - Served
+        * `cancelled` - Cancelled
+    OrderList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+      required:
+      - results
     OrderOfCategories:
       type: object
       properties:
@@ -3707,6 +5592,38 @@ components:
           maxItems: 200
       required:
       - ids
+    OrderPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    OrderStatusEnum:
+      enum:
+      - placed
+      - accepted
+      - preparing
+      - ready
+      - served
+      - completed
+      - cancelled
+      type: string
+      description: |-
+        * `placed` - Placed
+        * `accepted` - Accepted
+        * `preparing` - Preparing
+        * `ready` - Ready
+        * `served` - Served
+        * `completed` - Completed
+        * `cancelled` - Cancelled
     Override:
       type: object
       properties:
@@ -3798,6 +5715,58 @@ components:
       - name
       - slug
       - status
+    OwnVisit:
+      type: object
+      description: A past or present visit, for the person whose account it was.
+      properties:
+        id:
+          type: string
+          format: uuid
+        restaurant:
+          type: string
+        slug:
+          type: string
+        currency:
+          type: string
+        branch:
+          type: string
+        kind:
+          $ref: '#/components/schemas/VisitKindEnum'
+        opened_at:
+          type: string
+          format: date-time
+        is_open:
+          type: boolean
+          readOnly: true
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - branch
+      - currency
+      - id
+      - is_open
+      - kind
+      - opened_at
+      - orders
+      - restaurant
+      - slug
+      - total
+    OwnVisitList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnVisit'
+      required:
+      - results
     Owner:
       type: object
       properties:
@@ -3837,7 +5806,7 @@ components:
           readOnly: true
         kind:
           allOf:
-          - $ref: '#/components/schemas/KindEnum'
+          - $ref: '#/components/schemas/OwnershipKindEnum'
           readOnly: true
         status:
           allOf:
@@ -3890,6 +5859,20 @@ components:
         * `waiting` - Waiting
         * `completed` - Completed
         * `cancelled` - Cancelled
+    OwnershipKindEnum:
+      enum:
+      - first
+      - add
+      - transfer
+      - remove
+      - recovery
+      type: string
+      description: |-
+        * `first` - First
+        * `add` - Add
+        * `transfer` - Transfer
+        * `remove` - Remove
+        * `recovery` - Recovery
     PasswordResetConfirm:
       type: object
       properties:
@@ -3929,6 +5912,30 @@ components:
             $ref: '#/components/schemas/PermissionInfo'
       required:
       - results
+    Pickup:
+      type: object
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 20
+          pattern: ^[+()\d\s-]{7,20}$
+      required:
+      - branch_id
+      - name
+      - phone
+    PlaceCart:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+          maxLength: 300
     PlatformPermissionEnum:
       enum:
       - platform.staff.manage
@@ -4013,6 +6020,21 @@ components:
           minimum: 24
       required:
       - audit_retention_months
+    Priority:
+      type: object
+      properties:
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+      required:
+      - priority
+    PriorityEnum:
+      enum:
+      - 0
+      - 1
+      type: integer
+      description: |-
+        * `0` - Normal
+        * `1` - High
     PublicBranch:
       type: object
       properties:
@@ -4034,9 +6056,27 @@ components:
           readOnly: true
         opening_hours:
           readOnly: true
+        accepts_pickup:
+          type: boolean
+          readOnly: true
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,5})?$
+          readOnly: true
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,5})?$
+          readOnly: true
+          nullable: true
       required:
+      - accepts_pickup
       - address
       - id
+      - latitude
+      - longitude
       - name
       - opening_hours
       - phone
@@ -4088,8 +6128,19 @@ components:
         city:
           type: string
           readOnly: true
-        cuisine:
+        cuisines:
+          type: array
+          items:
+            type: string
+            maxLength: 20
+          readOnly: true
+        cover_image:
           type: string
+          nullable: true
+          readOnly: true
+        logo:
+          type: string
+          nullable: true
           readOnly: true
         profile:
           $ref: '#/components/schemas/PublicProfile'
@@ -4100,8 +6151,10 @@ components:
       required:
       - branches
       - city
-      - cuisine
+      - cover_image
+      - cuisines
       - currency
+      - logo
       - name
       - profile
       - slug
@@ -4119,6 +6172,13 @@ components:
       - branch_id
       - branch_name
       - label
+    Reason:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 200
     Recovery:
       type: object
       properties:
@@ -4379,9 +6439,11 @@ components:
         city:
           type: string
           maxLength: 100
-        cuisine:
-          type: string
-          maxLength: 100
+        cuisines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CuisinesEnum'
+          maxItems: 5
         is_listed:
           type: boolean
         description:
@@ -4396,13 +6458,23 @@ components:
             format: email
           - type: string
             maxLength: 0
+        cover_image:
+          type: string
+          nullable: true
+          readOnly: true
+        logo:
+          type: string
+          nullable: true
+          readOnly: true
       required:
       - city
-      - cuisine
+      - cover_image
+      - cuisines
       - currency
       - description
       - email
       - is_listed
+      - logo
       - name
       - phone
     RestaurantStatusEnum:
@@ -4491,6 +6563,82 @@ components:
             $ref: '#/components/schemas/Role'
       required:
       - results
+    SearchResult:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Listing'
+        total:
+          type: integer
+      required:
+      - results
+      - total
+    Session:
+      type: object
+      description: A visit as staff see it. With its orders.
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/VisitKindEnum'
+        table_id:
+          type: string
+          format: uuid
+          nullable: true
+        table:
+          type: string
+          description: Or the name for a pickup
+        contact_phone:
+          type: string
+        waiter:
+          allOf:
+          - $ref: '#/components/schemas/Waiter'
+          nullable: true
+        opened_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        guests:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - closed_at
+      - contact_phone
+      - guests
+      - id
+      - kind
+      - opened_at
+      - orders
+      - table
+      - table_id
+      - total
+      - waiter
+    SessionList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
+      required:
+      - results
     Staff:
       type: object
       properties:
@@ -4573,6 +6721,14 @@ components:
           maxLength: 500
       required:
       - reason
+    TableChoice:
+      type: object
+      properties:
+        table_id:
+          type: string
+          format: uuid
+      required:
+      - table_id
     TableQr:
       type: object
       properties:
@@ -4605,6 +6761,88 @@ components:
           maxLength: 500
       required:
       - token
+    VisitKindEnum:
+      enum:
+      - dine_in
+      - pickup
+      type: string
+      description: |-
+        * `dine_in` - Dine In
+        * `pickup` - Pickup
+    Waiter:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+    WaiterCall:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        session_id:
+          type: string
+          format: uuid
+        table:
+          type: string
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/WaiterCallReasonEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - reason
+      - session_id
+      - table
+    WaiterCallList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaiterCall'
+      required:
+      - results
+    WaiterCallReasonEnum:
+      enum:
+      - waiter
+      - bill
+      - cleaning
+      type: string
+      description: |-
+        * `waiter` - Waiter
+        * `bill` - Bill
+        * `cleaning` - Cleaning
+    WaiterChoice:
+      type: object
+      properties:
+        member_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - member_id
+    WaiterList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Waiter'
+      required:
+      - results
   securitySchemes:
     session:
       type: apiKey

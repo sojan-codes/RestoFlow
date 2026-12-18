@@ -26,6 +26,20 @@ PUBLIC_ROUTES = {
     "api/v1/public/<slug:slug>/",
     "api/v1/public/<slug:slug>/menu/",
     "api/v1/public/<slug:slug>/tables/<str:token>/",
+    "api/v1/discover/",
+    "api/v1/discover/home/",
+    "api/v1/public/<slug:slug>/sessions/",
+    # Asks for an account by itself.
+    "api/v1/public/<slug:slug>/pickup/",
+    # These need the secret of someone on a visit.
+    "api/v1/public/<slug:slug>/session/",
+    "api/v1/public/<slug:slug>/cart/",
+    "api/v1/public/<slug:slug>/cart/<uuid:cart_item_id>/",
+    "api/v1/public/<slug:slug>/cart/<uuid:cart_item_id>/remove/",
+    "api/v1/public/<slug:slug>/orders/",
+    "api/v1/public/<slug:slug>/order-items/<uuid:item_id>/",
+    "api/v1/public/<slug:slug>/order-items/<uuid:item_id>/cancel/",
+    "api/v1/public/<slug:slug>/waiter-calls/",
 }
 READ_ONLY = {"get", "head", "options"}
 

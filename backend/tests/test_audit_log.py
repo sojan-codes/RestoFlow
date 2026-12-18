@@ -317,7 +317,8 @@ def test_migration_can_be_undone_and_reapplied():
     def protection():
         return run(
             "SELECT (SELECT count(*) FROM pg_policies WHERE tablename = 'audit_auditlog'),"
-            " (SELECT count(*) FROM pg_trigger WHERE tgname = 'append_only'),"
+            " (SELECT count(*) FROM pg_trigger"
+            "  WHERE tgname = 'append_only' AND tgrelid = to_regclass('audit_auditlog')),"
             " (SELECT count(*) FROM pg_proc WHERE proname = 'audit_refuse_change')"
         )
 

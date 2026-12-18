@@ -93,7 +93,7 @@ def fill(people):
 
 
 def describe(restaurant, branch):
-    restaurant.city, restaurant.cuisine = "Kathmandu", "Newari and Thakali"
+    restaurant.city, restaurant.cuisines = "Kathmandu", ["newari", "thakali", "momo"]
     restaurant.is_listed = True
     restaurant.save()
     profile = RestaurantProfile.current()

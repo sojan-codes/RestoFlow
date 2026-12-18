@@ -23,7 +23,17 @@ EXTRA_POLICIES = {
             "(user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid))",
             None,
         )
-    ]
+    ],
+    "orders_customer": [
+        (
+            "SELECT",
+            "PERMISSIVE",
+            "{public}",
+            "((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text) IS NULL) AND "
+            "(user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid))",
+            None,
+        )
+    ],
 }
 
 

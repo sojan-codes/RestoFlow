@@ -36,6 +36,8 @@ INSTALLED_APPS = [
     "apps.exports",
     "apps.menu",
     "apps.tables",
+    "apps.orders",
+    "apps.discovery",
 ]
 
 MIDDLEWARE = [
@@ -130,6 +132,11 @@ SPECTACULAR_SETTINGS = {
         "OwnershipChangeStatusEnum": "apps.access.models.OwnershipChange.Status",
         "ApplicationStatusEnum": "apps.applications.models.RestaurantApplication.Status",
         "ExportStatusEnum": "apps.exports.models.DataExport.Status",
+        "OwnershipKindEnum": "apps.access.models.OwnershipChange.Kind",
+        "VisitKindEnum": "apps.orders.models.TableSession.Kind",
+        "WaiterCallReasonEnum": "apps.orders.models.WaiterCall.Reason",
+        "OrderStatusEnum": "apps.orders.models.Order.Status",
+        "OrderItemStatusEnum": "apps.orders.models.OrderItem.Status",
         "RestaurantPermissionEnum": "apps.access.serializers.PERMISSION_CHOICES",
         "PlatformPermissionEnum": "apps.platform_admin.serializers.PERMISSION_CHOICES",
     },

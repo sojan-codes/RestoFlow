@@ -8,7 +8,11 @@ from django.utils import timezone
 
 from apps.applications.models import RestaurantApplication
 from apps.core.models import RateLimit
+from apps.discovery.tasks import refresh_listing
 from apps.exports.services import delete_forgotten_files
+from apps.orders.models import IdempotencyKey, TableSession
+from apps.tenancy.context import tenant_context
+from apps.tenancy.models import Restaurant
 
 
 class Command(BaseCommand):
@@ -21,5 +25,15 @@ class Command(BaseCommand):
             status="unconfirmed", created_at__lte=timezone.now() - timedelta(days=7)
         ).delete()
         delete_forgotten_files()
+        # There is no way to see every restaurant's data at once, so one after the other.
+        yesterday = timezone.now() - timedelta(days=1)
+        for restaurant_id in Restaurant.objects.values_list("id", flat=True):
+            with tenant_context(restaurant_id):
+                IdempotencyKey.objects.filter(created_at__lte=yesterday).delete()
+                # Pickups that were begun but never ordered.
+                TableSession.objects.filter(
+                    kind="pickup", closed_at=None, orders=None, opened_at__lte=yesterday
+                ).delete()
+            refresh_listing.enqueue(restaurant_id=str(restaurant_id))
         # Job arguments contain email addresses, so they are not kept for long.
         call_command("prune_db_task_results", min_age_days=1, failed_min_age_days=14)

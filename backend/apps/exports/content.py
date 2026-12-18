@@ -21,6 +21,15 @@ from apps.access.models import (
 )
 from apps.audit.models import AuditLog
 from apps.menu.models import BranchMenuItem, MenuCategory, MenuItem, Option, OptionGroup
+from apps.orders.models import (
+    Customer,
+    Order,
+    OrderEvent,
+    OrderItem,
+    OrderItemOption,
+    TableSession,
+    WaiterCall,
+)
 from apps.tables.models import DiningTable, Floor
 from apps.tenancy.context import current_restaurant_id
 from apps.tenancy.models import Branch, Restaurant, RestaurantProfile
@@ -36,6 +45,9 @@ EXPORTED = {
             "phone",
             "timezone",
             "opening_hours",
+            "latitude",
+            "longitude",
+            "accepts_pickup",
             "day_starts_at",
             "is_active",
             "created_at",
@@ -81,8 +93,65 @@ EXPORTED = {
         OwnershipChange,
         ["id", "kind", "status", "requested_by_id", "target_id", "created_at"],
     ),
+    "customers": (Customer, ["id", "user__full_name", "user__email", "created_at"]),
+    "visits": (
+        TableSession,
+        [
+            "id",
+            "branch_id",
+            "kind",
+            "table_id",
+            "waiter_id",
+            "contact_name",
+            "contact_phone",
+            "opened_at",
+            "closed_at",
+        ],
+    ),
+    "orders": (
+        Order,
+        [
+            "id",
+            "branch_id",
+            "session_id",
+            "business_day",
+            "number",
+            "status",
+            "priority",
+            "note",
+            "member_id",
+            "placed_at",
+            "started_at",
+            "ready_at",
+            "served_at",
+        ],
+    ),
+    "order_items": (
+        OrderItem,
+        [
+            "id",
+            "order_id",
+            "item_id",
+            "name",
+            "unit_price",
+            "quantity",
+            "note",
+            "status",
+            "cancel_reason",
+        ],
+    ),
+    "order_item_options": (OrderItemOption, ["id", "order_item_id", "name", "price_change"]),
+    "order_events": (OrderEvent, ["id", "order_id", "type", "actor_id", "data", "created_at"]),
+    "waiter_calls": (
+        WaiterCall,
+        ["id", "branch_id", "session_id", "reason", "created_at", "handled_at", "handled_by_id"],
+    ),
 }
 NOT_EXPORTED = {
+    "orders_sessionparticipant": "Names that guests made up for one evening.",
+    "orders_cartitem": "Never ordered.",
+    "orders_ordercounter": "Only counts. The orders have their numbers.",
+    "orders_idempotencykey": "Technical, and deleted after a day.",
     "exports_dataexport": "Holds the keys of export files.",
     "tables_tableqr": "Holds the codes that let someone order at a table.",
 }

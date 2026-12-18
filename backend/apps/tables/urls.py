@@ -26,6 +26,8 @@ urlpatterns = [
         order=("floor__position", "label"),
         archive=True,
         label=lambda table: table.label,
+        limit_to=views.with_occupancy,
+        before_remove=views.refuse_occupied,
     ),
     path(f"{TABLE}qr/", views.TableQrView.as_view()),
     path(f"{TABLE}cleaning/", views.TableCleaningView.as_view()),

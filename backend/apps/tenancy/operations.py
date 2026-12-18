@@ -99,6 +99,41 @@ class AddTenantForeignKey(_TableOperation):
         return f"Keep {self.model_name}.{self.field_name} within one {place}"
 
 
+class AppendOnly(_TableOperation):
+    """Rows can be added, but never changed or deleted. For ledgers and histories.
+
+    Emptying the whole table stays possible for its owner, which the app is not in production.
+    """
+
+    def __init__(self, model_name):
+        self.model_name = model_name
+
+    def database_forwards(self, app_label, schema_editor, from_state, to_state):
+        def sql(model, quote):
+            table = quote(model._meta.db_table)
+            function = quote(f"{model._meta.db_table}_refuse")
+            return (
+                f"CREATE FUNCTION {function}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
+                f"RAISE EXCEPTION '{model._meta.db_table} is append-only' "
+                f"USING ERRCODE = 'insufficient_privilege'; END $$;"
+                f"CREATE TRIGGER append_only BEFORE UPDATE OR DELETE ON {table} "
+                f"FOR EACH ROW EXECUTE FUNCTION {function}()"
+            )
+
+        self._run(schema_editor, to_state, app_label, sql)
+
+    def database_backwards(self, app_label, schema_editor, from_state, to_state):
+        def sql(model, quote):
+            table = quote(model._meta.db_table)
+            function = quote(f"{model._meta.db_table}_refuse")
+            return f"DROP TRIGGER append_only ON {table}; DROP FUNCTION {function}()"
+
+        self._run(schema_editor, from_state, app_label, sql)
+
+    def describe(self):
+        return f"Refuse changes to existing rows of {self.model_name}"
+
+
 def protections(migration, get_model):
     """The operations above that a new migration needs. Used by our makemigrations."""
     from .models import BranchModel, TenantModel
@@ -123,6 +158,8 @@ def protections(migration, get_model):
             model = get_model(migration.app_label, operation.name)
             if issubclass(model, TenantModel):
                 enable.append(EnableTenantIsolation(operation.name))
+                if model.append_only:
+                    enable.append(AppendOnly(operation.name))
                 for field_name, _ in operation.fields:
                     add_link(model, model._meta.get_field(field_name))
         elif name == "AddField":

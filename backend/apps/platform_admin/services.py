@@ -7,6 +7,8 @@ from apps.access.models import Membership
 from apps.access.tasks import send_owner_notice
 from apps.audit.log import Action, record
 from apps.core.errors import Conflict
+from apps.core.live import access_changed
+from apps.discovery.tasks import refresh_listing
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Restaurant
 
@@ -123,6 +125,8 @@ def set_restaurant_status(*, request, restaurant_id, status, action, **details):
                 restaurant_id=restaurant.id,
                 **details,
             )
+            access_changed(restaurant.id)
+            refresh_listing.enqueue(restaurant_id=str(restaurant.id))
             _tell_owners("suspended" if status == Restaurant.Status.SUSPENDED else "reinstated")
         # Outside that context, because this is a platform event.
         record(action, actor=request.user, request=request, target=restaurant, **details)

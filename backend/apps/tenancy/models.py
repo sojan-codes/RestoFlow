@@ -3,6 +3,7 @@ import re
 import uuid
 import zoneinfo
 
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -36,7 +37,9 @@ class Restaurant(models.Model):
     # For the public list of restaurants. An owner decides whether to be in it.
     is_listed = models.BooleanField(default=False)
     city = models.CharField(max_length=100, blank=True)
-    cuisine = models.CharField(max_length=100, blank=True)
+    cuisines = ArrayField(models.CharField(max_length=20), default=list, blank=True)
+    cover_image = models.CharField(max_length=120, blank=True)
+    logo = models.CharField(max_length=120, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -67,8 +70,11 @@ class TenantModel(models.Model):
 
     A subclass with its own Meta must inherit TenantModel.Meta and extend its constraints.
     Its migration must use EnableTenantIsolation, and AddTenantForeignKey for each link to
-    another tenant table.
+    another tenant table. Our makemigrations adds both.
     """
+
+    # PostgreSQL then refuses to change or delete rows. For ledgers and histories.
+    append_only = False
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     restaurant = models.ForeignKey(Restaurant, on_delete=models.PROTECT, related_name="+")
@@ -107,12 +113,29 @@ def validate_opening_hours(value):
                 raise ValidationError("Write times as 09:00, with a different start and end.")
 
 
+def is_open(opening_hours, zone, moment=None):
+    """Whether a place with these hours is open. The website works it out the same way."""
+    local = (moment or timezone.now()).astimezone(zoneinfo.ZoneInfo(zone))
+    today, yesterday = DAYS[local.weekday()], DAYS[local.weekday() - 1]
+    now = f"{local:%H:%M}"
+    for start, end in opening_hours.get(today, []):
+        if start <= now and (now < end or end < start):
+            return True
+    # Last night's opening time may still be running after midnight.
+    return any(now < end < start for start, end in opening_hours.get(yesterday, []))
+
+
 class Branch(TenantModel):
     name = models.CharField(max_length=150)
     address = models.TextField(blank=True)
     phone = models.CharField(max_length=30, blank=True)
     # In the branch's own time. An end before the start means after midnight.
     opening_hours = models.JSONField(default=dict, blank=True, validators=[validate_opening_hours])
+    # Whether guests with an account can order from anywhere and pick it up.
+    accepts_pickup = models.BooleanField(default=False)
+    # Where it is, for "near me".
+    latitude = models.DecimalField(max_digits=8, decimal_places=5, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=8, decimal_places=5, null=True, blank=True)
     # Guests cannot see or use a closed branch. Its records stay.
     is_active = models.BooleanField(default=True)
     # Sales after midnight still belong to the evening before, until this time.
@@ -131,6 +154,9 @@ class Branch(TenantModel):
 
     def __str__(self):
         return self.name
+
+    def is_open(self, moment=None):
+        return is_open(self.opening_hours, self.timezone, moment)
 
     def business_day(self, moment=None):
         """The date a sale belongs to."""
