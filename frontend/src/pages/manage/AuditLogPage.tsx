@@ -23,6 +23,12 @@ const ACTIONS = [
   'ownership.transferred',
   'export.requested',
   'export.downloaded',
+  'bill.voided',
+  'payment.refunded',
+  'visit.left_unpaid',
+  'record.added',
+  'record.changed',
+  'record.removed',
   'access.denied',
 ]
 

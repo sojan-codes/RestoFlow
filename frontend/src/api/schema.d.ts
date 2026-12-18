@@ -626,6 +626,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/{slug}/bills/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For someone sitting at a table. */
+        get: operations["guest_bills"];
+        put?: never;
+        /** @description For someone sitting at a table. */
+        post: operations["guest_bill_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/{slug}/bills/{bill_id}/coupon/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For someone sitting at a table. */
+        post: operations["guest_coupon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/{slug}/bills/{bill_id}/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Start an online payment. The answer says where to pay, not that anything is paid. */
+        post: operations["guest_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/{slug}/cart/": {
         parameters: {
             query?: never;
@@ -750,6 +802,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/{slug}/payments/{payment_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What became of a payment. Asks the company itself, whatever the browser claims.
+         *
+         *     Works without the visit's cookie, because people often come back in another browser. The
+         *     ID is random, and the answer names nobody.
+         */
+        get: operations["guest_payment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/{slug}/pickup/": {
         parameters: {
             query?: never;
@@ -761,6 +835,23 @@ export interface paths {
         put?: never;
         /** @description Begin an order to pick up, from anywhere. Needs an account. */
         post: operations["guest_pickup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/{slug}/receipts/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A digital receipt, for whoever has its link. */
+        get: operations["receipt"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -886,6 +977,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/billing-settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["billing_settings"];
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["billing_settings_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/branches/": {
         parameters: {
             query?: never;
@@ -915,6 +1024,125 @@ export interface paths {
         get: operations["branch_detail"];
         /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
         put: operations["branch_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["bill_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["bill_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record cash, or a card payment taken on the restaurant's own terminal. */
+        post: operations["payment_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/reductions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["bill_reduce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/reductions/{reduction_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["bill_reduction_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/void/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancel a bill nobody has paid. It keeps its number. */
+        post: operations["bill_void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/discounts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What staff may take off a bill here. */
+        get: operations["branch_discounts"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1246,6 +1474,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/payments/{payment_id}/refund/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Note that money was given back. Sending it is up to the restaurant. */
+        post: operations["payment_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/": {
         parameters: {
             query?: never;
@@ -1281,6 +1526,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/bills/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The bills of one party, and what is on none yet. */
+        get: operations["session_bills"];
+        put?: never;
+        /** @description The bills of one party, and what is on none yet. */
+        post: operations["bill_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/close/": {
         parameters: {
             query?: never;
@@ -1290,7 +1553,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        /** @description The guests have left. If they still owe something, it takes bill.manage and a reason. */
         post: operations["session_close"];
         delete?: never;
         options?: never;
@@ -1498,6 +1761,110 @@ export interface paths {
         get: operations["waiter_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/coupons/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["coupon_list"];
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["coupon_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/coupons/{record_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["coupon_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/coupons/{record_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["coupon_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/discounts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["discount_list"];
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["discount_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/discounts/{record_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["discount_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/discounts/{record_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["discount_remove"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2054,6 +2421,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/simulated-payments/{reference}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The pretend company's own page. It exists only where pretend payments are allowed. */
+        get: operations["simulated_payment"];
+        put?: never;
+        /** @description The pretend company's own page. It exists only where pretend payments are allowed. */
+        post: operations["simulated_payment_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2117,6 +2502,12 @@ export interface components {
          * @enum {string}
          */
         ApplicationStatusEnum: "unconfirmed" | "pending" | "approved" | "rejected";
+        /** @description One of the two. */
+        Apply: {
+            /** Format: uuid */
+            discount_id?: string;
+            code?: string;
+        };
         /**
          * @description * `admin` - admin
          *     * `support` - support
@@ -2171,6 +2562,102 @@ export interface components {
         };
         Availability: {
             is_available: boolean;
+        };
+        Bill: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly number: number;
+            /** Format: uuid */
+            session_id: string;
+            table: string;
+            readonly status: components["schemas"]["BillStatusEnum"];
+            /** Format: date */
+            readonly business_day: string;
+            readonly currency: string;
+            /** Format: decimal */
+            readonly subtotal: string;
+            /** Format: decimal */
+            readonly discount: string;
+            /** Format: decimal */
+            readonly service_charge: string;
+            /** Format: decimal */
+            readonly service_charge_rate: string;
+            readonly tax_name: string;
+            /** Format: decimal */
+            readonly tax_rate: string;
+            readonly prices_include_tax: boolean;
+            /** Format: decimal */
+            readonly tax: string;
+            /** Format: decimal */
+            readonly total: string;
+            /** Format: decimal */
+            readonly paid: string;
+            /**
+             * Format: decimal
+             * @description Below zero if too much was paid
+             */
+            readonly outstanding: string;
+            /** @description Whether any of it was paid with pretend money */
+            readonly is_simulated: boolean;
+            lines: components["schemas"]["BillLine"][];
+            reductions: components["schemas"]["BillReduction"][];
+            readonly payments: components["schemas"]["Payment"][];
+            readonly receipt_token: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            readonly void_reason: string;
+        };
+        BillCreate: {
+            /** @description Leave out for all that is left */
+            items?: components["schemas"]["Pick"][];
+        };
+        BillLine: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            readonly options: string[];
+            readonly ordered_by: string | null;
+            /** Format: decimal */
+            unit_price: string;
+            readonly quantity: number;
+            /** Format: decimal */
+            readonly amount: string;
+        };
+        BillPage: {
+            results: components["schemas"]["Bill"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        BillReduction: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly kind: components["schemas"]["ReductionKindEnum"];
+            /** Format: decimal */
+            readonly value: string;
+            /** Format: decimal */
+            readonly amount: string;
+        };
+        /**
+         * @description * `open` - Open
+         *     * `paid` - Paid
+         *     * `void` - Void
+         * @enum {string}
+         */
+        BillStatusEnum: "open" | "paid" | "void";
+        BillingSettings: {
+            tax_name?: string;
+            /** Format: decimal */
+            tax_rate: string;
+            prices_include_tax?: boolean;
+            /** Format: decimal */
+            service_charge_rate: string;
+            legal_name?: string;
+            tax_number?: string;
+            footer?: string;
+            demo_payments?: boolean;
         };
         Branch: {
             /** Format: uuid */
@@ -2261,6 +2748,9 @@ export interface components {
          * @enum {string}
          */
         CleaningStatusEnum: "clean" | "needed" | "cleaning";
+        Code: {
+            code: string;
+        };
         ConfirmName: {
             /** @description The restaurant's name, typed by the person as confirmation */
             confirm_name: string;
@@ -2271,6 +2761,29 @@ export interface components {
         Count: {
             name: string;
             places: number;
+        };
+        Coupon: {
+            /** Format: uuid */
+            readonly id: string;
+            code: string;
+            name: string;
+            kind: components["schemas"]["ReductionKindEnum"];
+            /** Format: decimal */
+            value: string;
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            minimum: string;
+            /** Format: date */
+            valid_from?: string | null;
+            /** Format: date */
+            valid_until?: string | null;
+            usage_limit?: number | null;
+            readonly used: number;
+        };
+        CouponList: {
+            results: components["schemas"]["Coupon"][];
         };
         CsrfToken: {
             csrf_token: string;
@@ -2320,6 +2833,17 @@ export interface components {
         };
         DiningTableList: {
             results: components["schemas"]["DiningTable"][];
+        };
+        Discount: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            kind: components["schemas"]["ReductionKindEnum"];
+            /** Format: decimal */
+            value: string;
+        };
+        DiscountList: {
+            results: components["schemas"]["Discount"][];
         };
         DiscoverHome: {
             cities: components["schemas"]["Count"][];
@@ -2380,6 +2904,20 @@ export interface components {
         };
         FloorList: {
             results: components["schemas"]["Floor"][];
+        };
+        GuestBillCreate: {
+            scope: components["schemas"]["ScopeEnum"];
+        };
+        GuestBills: {
+            bills: components["schemas"]["Bill"][];
+            /** Format: decimal */
+            unpaid: string;
+            /**
+             * Format: decimal
+             * @description What the guest who asks ordered, and is on no bill yet
+             */
+            mine: string;
+            providers: components["schemas"]["Provider"][];
         };
         /** @description The visit as the guests at the table see it. */
         GuestSession: {
@@ -2746,6 +3284,8 @@ export interface components {
             orders: components["schemas"]["Order"][];
             /** Format: decimal */
             readonly total: string;
+            /** @description Tokens of the digital receipts */
+            readonly receipts: string[];
         };
         OwnVisitList: {
             results: components["schemas"]["OwnVisit"][];
@@ -2799,6 +3339,63 @@ export interface components {
             token: string;
             password: string;
         };
+        PayOnline: {
+            provider: string;
+            /**
+             * Format: decimal
+             * @description Leave out to pay all that is left
+             */
+            amount?: string | null;
+        };
+        Payment: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly method: components["schemas"]["PaymentMethodEnum"];
+            readonly is_simulated: boolean;
+            /** Format: decimal */
+            readonly amount: string;
+            /** Format: decimal */
+            readonly tendered: string | null;
+            readonly status: components["schemas"]["PaymentStatusEnum"];
+            /** Format: decimal */
+            readonly refunded: string;
+            /** @description The guest, if they paid online */
+            readonly paid_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly verified_at: string | null;
+        };
+        /**
+         * @description * `cash` - Cash
+         *     * `card` - Card
+         *     * `online` - Online
+         * @enum {string}
+         */
+        PaymentMethodEnum: "cash" | "card" | "online";
+        PaymentStarted: {
+            /** Format: uuid */
+            payment_id: string;
+            pay_url: string;
+        };
+        PaymentStatus: {
+            status: components["schemas"]["PaymentStatusEnum"];
+            /** Format: decimal */
+            amount: string;
+            currency: string;
+            is_simulated: boolean;
+            receipt_token: string;
+        };
+        /**
+         * @description * `created` - Created
+         *     * `pending` - Pending
+         *     * `verified` - Verified
+         *     * `failed` - Failed
+         *     * `expired` - Expired
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        PaymentStatusEnum: "created" | "pending" | "verified" | "failed" | "expired" | "cancelled";
         PermissionInfo: {
             name: string;
             module: string;
@@ -2807,6 +3404,11 @@ export interface components {
         };
         PermissionList: {
             results: components["schemas"]["PermissionInfo"][];
+        };
+        Pick: {
+            /** Format: uuid */
+            order_item_id: string;
+            quantity: number;
         };
         Pickup: {
             /** Format: uuid */
@@ -2865,6 +3467,11 @@ export interface components {
          * @enum {integer}
          */
         PriorityEnum: 0 | 1;
+        Provider: {
+            name: string;
+            label: string;
+            is_simulated: boolean;
+        };
         PublicBranch: {
             /** Format: uuid */
             readonly id: string;
@@ -2910,6 +3517,29 @@ export interface components {
             /** @default  */
             reason: string;
         };
+        Receipt: {
+            restaurant: string;
+            legal_name: string;
+            tax_number: string;
+            branch: string;
+            address: string;
+            timezone: string;
+            footer: string;
+            bill: components["schemas"]["Bill"];
+        };
+        RecordPayment: {
+            method: components["schemas"]["RecordedMethodEnum"];
+            /** Format: decimal */
+            amount: string;
+            /** Format: decimal */
+            tendered?: string | null;
+        };
+        /**
+         * @description * `cash` - cash
+         *     * `card` - card
+         * @enum {string}
+         */
+        RecordedMethodEnum: "cash" | "card";
         Recovery: {
             /** Format: email */
             email: string;
@@ -2924,6 +3554,17 @@ export interface components {
         };
         RecoveryList: {
             results: components["schemas"]["OwnershipChange"][];
+        };
+        /**
+         * @description * `percent` - Percent
+         *     * `amount` - Amount
+         * @enum {string}
+         */
+        ReductionKindEnum: "percent" | "amount";
+        RefundInput: {
+            /** Format: decimal */
+            amount: string;
+            reason: string;
         };
         RegistrationConfirm: {
             token: string;
@@ -3056,6 +3697,12 @@ export interface components {
         RoleList: {
             results: components["schemas"]["Role"][];
         };
+        /**
+         * @description * `all` - all
+         *     * `mine` - mine
+         * @enum {string}
+         */
+        ScopeEnum: "all" | "mine";
         SearchResult: {
             results: components["schemas"]["Listing"][];
             total: number;
@@ -3080,9 +3727,42 @@ export interface components {
             /** Format: decimal */
             readonly total: string;
         };
+        SessionBills: {
+            bills: components["schemas"]["Bill"][];
+            unbilled: components["schemas"]["UnbilledItem"][];
+            /**
+             * Format: decimal
+             * @description Everything the party still owes, on bills or not
+             */
+            unpaid: string;
+        };
         SessionList: {
             results: components["schemas"]["Session"][];
         };
+        SimulatedCharge: {
+            readonly payee: string;
+            /** Format: decimal */
+            readonly amount: string;
+            readonly currency: string;
+            readonly status: components["schemas"]["SimulatedStatusEnum"];
+            readonly return_url: string;
+        };
+        SimulatedOutcome: {
+            outcome: components["schemas"]["SimulatedOutcomeEnum"];
+        };
+        /**
+         * @description * `paid` - paid
+         *     * `refused` - refused
+         * @enum {string}
+         */
+        SimulatedOutcomeEnum: "paid" | "refused";
+        /**
+         * @description * `waiting` - Waiting
+         *     * `paid` - Paid
+         *     * `refused` - Refused
+         * @enum {string}
+         */
+        SimulatedStatusEnum: "waiting" | "paid" | "refused";
         SoldDish: {
             name: string;
             quantity: number;
@@ -3155,12 +3835,24 @@ export interface components {
         Tracking: {
             token: string;
         };
+        UnbilledItem: {
+            /** Format: uuid */
+            order_item_id: string;
+            name: string;
+            ordered_by: string | null;
+            /** Format: decimal */
+            unit_price: string;
+            quantity: number;
+        };
         /**
          * @description * `dine_in` - Dine In
          *     * `pickup` - Pickup
          * @enum {string}
          */
         VisitKindEnum: "dine_in" | "pickup";
+        Void: {
+            reason: string;
+        };
         Waiter: {
             /** Format: uuid */
             id: string;
@@ -4165,6 +4857,107 @@ export interface operations {
             };
         };
     };
+    guest_bills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestBills"];
+                };
+            };
+        };
+    };
+    guest_bill_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestBillCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestBills"];
+                };
+            };
+        };
+    };
+    guest_coupon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Code"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestBills"];
+                };
+            };
+        };
+    };
+    guest_pay: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random value. Repeat it when repeating the request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                bill_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayOnline"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentStarted"];
+                };
+            };
+        };
+    };
     guest_cart_add: {
         parameters: {
             query?: never;
@@ -4337,6 +5130,28 @@ export interface operations {
             };
         };
     };
+    guest_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentStatus"];
+                };
+            };
+        };
+    };
     guest_pickup: {
         parameters: {
             query?: never;
@@ -4358,6 +5173,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuestSession"];
+                };
+            };
+        };
+    };
+    receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receipt"];
                 };
             };
         };
@@ -4524,6 +5361,52 @@ export interface operations {
             };
         };
     };
+    billing_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSettings"];
+                };
+            };
+        };
+    };
+    billing_settings_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSettings"];
+                };
+            };
+        };
+    };
     branch_list: {
         parameters: {
             query?: never;
@@ -4614,6 +5497,186 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Branch"];
+                };
+            };
+        };
+    };
+    bill_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                /** @description A business day */
+                day?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillPage"];
+                };
+            };
+        };
+    };
+    bill_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+        };
+    };
+    payment_record: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random value. Repeat it when repeating the request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                bill_id: string;
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPayment"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+        };
+    };
+    bill_reduce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Apply"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+        };
+    };
+    bill_reduction_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+                branch_id: string;
+                reduction_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+        };
+    };
+    bill_void: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Void"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+        };
+    };
+    branch_discounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountList"];
                 };
             };
         };
@@ -5009,6 +6072,7 @@ export interface operations {
         parameters: {
             query?: {
                 cursor?: string;
+                /** @description A business day */
                 day?: string;
                 limit?: number;
             };
@@ -5108,6 +6172,36 @@ export interface operations {
             };
         };
     };
+    payment_refund: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random value. Repeat it when repeating the request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                branch_id: string;
+                payment_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+        };
+    };
     session_list: {
         parameters: {
             query?: never;
@@ -5179,7 +6273,7 @@ export interface operations {
             };
         };
     };
-    session_close: {
+    session_bills: {
         parameters: {
             query?: never;
             header?: never;
@@ -5191,6 +6285,60 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionBills"];
+                };
+            };
+        };
+    };
+    bill_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BillCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+        };
+    };
+    session_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
         responses: {
             /** @description No response body */
             204: {
@@ -5540,6 +6688,192 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WaiterList"];
                 };
+            };
+        };
+    };
+    coupon_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponList"];
+                };
+            };
+        };
+    };
+    coupon_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Coupon"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Coupon"];
+                };
+            };
+        };
+    };
+    coupon_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Coupon"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Coupon"];
+                };
+            };
+        };
+    };
+    coupon_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    discount_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountList"];
+                };
+            };
+        };
+    };
+    discount_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Discount"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Discount"];
+                };
+            };
+        };
+    };
+    discount_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Discount"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Discount"];
+                };
+            };
+        };
+    };
+    discount_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6422,6 +7756,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    simulated_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatedCharge"];
+                };
+            };
+        };
+    };
+    simulated_payment_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulatedOutcome"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatedCharge"];
+                };
             };
         };
     };

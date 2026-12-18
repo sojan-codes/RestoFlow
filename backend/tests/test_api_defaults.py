@@ -40,6 +40,15 @@ PUBLIC_ROUTES = {
     "api/v1/public/<slug:slug>/order-items/<uuid:item_id>/",
     "api/v1/public/<slug:slug>/order-items/<uuid:item_id>/cancel/",
     "api/v1/public/<slug:slug>/waiter-calls/",
+    "api/v1/public/<slug:slug>/bills/",
+    "api/v1/public/<slug:slug>/bills/<uuid:bill_id>/coupon/",
+    "api/v1/public/<slug:slug>/bills/<uuid:bill_id>/payments/",
+    # Says only whether a payment went through.
+    "api/v1/public/<slug:slug>/payments/<uuid:payment_id>/",
+    # For whoever has the link.
+    "api/v1/public/<slug:slug>/receipts/<str:token>/",
+    # Answers only where pretend payments are allowed.
+    "api/v1/simulated-payments/<str:reference>/",
 }
 READ_ONLY = {"get", "head", "options"}
 

@@ -159,6 +159,23 @@ Known limits:
 1. **A photo of a table's QR code lets someone join from elsewhere** while the code is valid. Staff see the order and the name, can cancel it, and can replace the code.
 2. **People at one table see each other's names and dishes.** That is the point of ordering together, but someone who joins a visit that was not closed sees it too. Staff should end visits when guests leave.
 
+### Money
+
+| Risk | Control | Status |
+|---|---|---|
+| A forged "paid" message or return address | Ignored. The server asks the provider and compares amount and currency. | Built |
+| Counting a payment twice | One lock and one state change, tested with six checks at once; a key per request | Built |
+| Two people paying the same part | Payments under way are set aside from what is left | Built |
+| Pretend money taken for real | Marked in the database and on every screen and receipt; off unless the server and the owner allow it | Built |
+| Staff hiding money | Refunds, cancelled bills and unpaid visits are in the audit log with a reason; payment history cannot be changed | Built |
+| Guessing coupon codes | 30 tries an hour from one address, and one answer for nearly every refusal | Built |
+
+Known limits:
+
+1. **Tax and invoice rules are not checked by the software.** Each restaurant sets its own rates. Whether the receipts meet Nepal's rules has to be confirmed by an accountant.
+2. **Recording cash or a card payment is trusted.** The software cannot see the till or the terminal. Shift reports (Phase 5) compare the cash.
+3. **No real payment provider has been connected**, so that part is proven only against the simulated one.
+
 ### Every endpoint
 
 `tests/test_every_endpoint.py` reads the list of endpoints from the code and tries each one as a visitor, as another restaurant's owner, as a member without permissions, and as a manager of another branch. It also checks that the named permission, and no other, opens it. New endpoints are covered without anyone adding them.

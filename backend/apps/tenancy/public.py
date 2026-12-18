@@ -21,6 +21,10 @@ class PublicRestaurantView(APIView):
 
     permission_classes = [AllowAny]
 
+    # For views that wait for another company, which must not happen inside a transaction.
+    # They have to open tenant_context() themselves.
+    manages_transactions = False
+
     def dispatch(self, request, *args, **kwargs):
         self.restaurant = Restaurant.objects.filter(
             slug=kwargs["slug"], status=Restaurant.Status.ACTIVE
@@ -33,6 +37,8 @@ class PublicRestaurantView(APIView):
             self.count_attempt(request)
         except Throttled as error:
             self.blocked = error
+        if self.manages_transactions:
+            return super().dispatch(request, *args, **kwargs)
         with tenant_context(self.restaurant.id):
             return super().dispatch(request, *args, **kwargs)
 
@@ -48,6 +54,6 @@ class PublicRestaurantView(APIView):
 
     def handle_exception(self, exc):
         response = super().handle_exception(exc)
-        if self.restaurant is not None:
+        if self.restaurant is not None and not self.manages_transactions:
             transaction.set_rollback(True)
         return response

@@ -11,6 +11,16 @@ from django.utils import timezone
 from apps.access.models import BranchAssignment, Membership, Role
 from apps.access.services import create_restaurant
 from apps.accounts.models import User
+from apps.billing.models import (
+    Bill,
+    BillCounter,
+    BillingSettings,
+    BillLine,
+    Coupon,
+    Discount,
+    Payment,
+)
+from apps.billing.services import charges
 from apps.discovery.services import refresh
 from apps.menu.models import MenuCategory, MenuItem, Option, OptionGroup
 from apps.menu.services import offers
@@ -56,6 +66,8 @@ def fill(people):
             for branch in branches:
                 if not Order.objects.filter(branch=branch).exists():
                     create_history(branch, busy=12 - index)
+                if not Bill.objects.filter(branch=branch).exists():
+                    create_payments(branch)
         refresh(restaurant.id)
 
 
@@ -76,6 +88,16 @@ def describe(restaurant, data):
     profile.description = data["description"]
     profile.phone, profile.email = "+977 1 5550000", f"hello@{data['slug']}.test"
     profile.save()
+    rules = BillingSettings.current()
+    if not rules.tax_rate:
+        rules.tax_rate, rules.service_charge_rate = 13, 10
+        rules.legal_name, rules.tax_number = f"{data['name']} (demo)", "000000000"
+        rules.footer, rules.demo_payments = "Thank you. Feri aunuhos!", True
+        rules.save()
+        Discount.objects.create(restaurant=restaurant, name="Neighbours", kind="percent", value=10)
+        Coupon.objects.create(
+            restaurant=restaurant, code="NAMASTE", name="Welcome", kind="percent", value=15
+        )
     branches = []
     for name, address, latitude, longitude, pickup in data["branches"]:
         branch, _ = Branch.objects.update_or_create(
@@ -245,3 +267,63 @@ def add_dish(order, owner, offer, dice):
         )
         for option in options
     )
+
+
+def create_payments(branch):
+    """A paid bill for every finished visit, dated as the visit was.
+
+    Written in bulk, because there are thousands. The sums come from the real rules.
+    """
+    dice = random.Random(branch.name)  # noqa: S311 - sample data, not a secret.
+    rules = BillingSettings.current()
+    owner = {"restaurant_id": branch.restaurant_id, "branch_id": branch.id}
+    items = {}
+    for item in OrderItem.objects.filter(
+        branch=branch, order__status=Order.Status.COMPLETED
+    ).select_related("order__session"):
+        items.setdefault(item.order.session, []).append(item)
+    bills, lines, payments = [], [], []
+    for number, visit in enumerate(sorted(items, key=lambda v: v.opened_at), start=1):
+        subtotal = sum(item.total for item in items[visit])
+        service, tax, total = charges(subtotal, rules)
+        bill = Bill(
+            **owner,
+            session=visit,
+            number=number,
+            business_day=branch.business_day(visit.opened_at),
+            status=Bill.Status.PAID,
+            currency="NPR",
+            subtotal=subtotal,
+            service_charge=service,
+            tax=tax,
+            total=total,
+            service_charge_rate=rules.service_charge_rate,
+            tax_name=rules.tax_name,
+            tax_rate=rules.tax_rate,
+            paid_at=visit.closed_at,
+        )
+        bills.append(bill)
+        lines += [
+            BillLine(**owner, bill=bill, order_item=i, quantity=i.quantity, amount=i.total)
+            for i in items[visit]
+        ]
+        payments.append(
+            Payment(
+                **owner,
+                bill=bill,
+                method=dice.choice(["cash", "cash", "card"]),
+                amount=total,
+                currency="NPR",
+                status=Payment.Status.VERIFIED,
+                verified_at=visit.closed_at,
+            )
+        )
+    for model, rows in ((Bill, bills), (BillLine, lines), (Payment, payments)):
+        model.objects.bulk_create(rows, batch_size=500)
+    for model in (Bill, Payment):  # Set by the database to now, when they were written.
+        for row in bills if model is Bill else payments:
+            row.created_at = row.paid_at if model is Bill else row.verified_at
+        model.objects.bulk_update(
+            bills if model is Bill else payments, ["created_at"], batch_size=500
+        )
+    BillCounter.objects.update_or_create(**owner, defaults={"last_number": len(bills)})

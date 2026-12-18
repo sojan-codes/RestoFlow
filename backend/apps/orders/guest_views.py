@@ -173,7 +173,8 @@ class OwnVisitsView(APIView):
                     .exclude(orders=None)
                     .select_related("branch", "table")
                     .prefetch_related(
-                        Prefetch("orders", orders_for_display(Order.objects.order_by("id")))
+                        "bills",
+                        Prefetch("orders", orders_for_display(Order.objects.order_by("id"))),
                     )
                     .distinct()
                     .order_by("-opened_at")[: self.per_restaurant]

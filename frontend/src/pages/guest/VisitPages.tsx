@@ -43,6 +43,7 @@ import {
   type Visit,
 } from '../../lib/visit'
 import { MenuList } from './MenuPages'
+import { PayView } from './PayPages'
 import { WithRestaurant } from './RestaurantPages'
 
 type Restaurant = Schemas['PublicRestaurant']
@@ -200,7 +201,7 @@ function OpenVisit({
   offline: boolean
 }) {
   const { base, options } = useGuest(restaurant.slug)
-  const [view, setView] = useState<'menu' | 'orders'>(visit.orders.length ? 'orders' : 'menu')
+  const [view, setView] = useState<'menu' | 'orders' | 'pay'>(visit.orders.length ? 'orders' : 'menu')
   const [dish, setDish] = useState<Offer | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
   const add = useAction((choice: Choice) => apiPost<Visit>(`${base}/cart/`, choice), {
@@ -246,6 +247,7 @@ function OpenVisit({
           options={[
             ['menu', 'Menu'],
             ['orders', `Orders${visit.orders.length ? ` (${visit.orders.length})` : ''}`],
+            ['pay', 'Pay'],
           ]}
         />
       </div>
@@ -257,7 +259,10 @@ function OpenVisit({
       )}
       <div className="mt-4 grid items-start gap-8 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0">
-          {view === 'menu' ? (
+          {view === 'pay' && (
+            <PayView slug={restaurant.slug} currency={restaurant.currency} visit={visit} />
+          )}
+          {view === 'menu' && (
             <MenuList
               slug={restaurant.slug}
               branchId={visit.branch_id}
@@ -272,7 +277,8 @@ function OpenVisit({
                   .reduce((sum, row) => sum + row.quantity, 0)
               }
             />
-          ) : (
+          )}
+          {view === 'orders' && (
             <Orders restaurant={restaurant} visit={visit} onMenu={() => setView('menu')} />
           )}
         </div>

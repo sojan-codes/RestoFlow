@@ -103,6 +103,15 @@ def person(tenant, name, *permissions, tier="employee"):
     return Staff(make_member(tenant, name, (role, tenant.main)).user, tenant)
 
 
+def settle(tenant, session_id):
+    """Pay everything a party owes, in cash."""
+    owner = Staff(tenant.owner, tenant)
+    bill = owner.do(f"sessions/{session_id}/bills/").json()
+    data = {"method": "cash", "amount": bill["total"]}
+    paid = owner.do(f"bills/{bill['id']}/payments/", data, **{"Idempotency-Key": uuid.uuid4().hex})
+    assert paid.json()["status"] == "paid"
+
+
 @pytest.fixture
 def cook(shop):
     return person(shop, "cook", P.KITCHEN_VIEW, P.KITCHEN_UPDATE)
@@ -156,6 +165,7 @@ class TestFromCodeToTable:
 
         [visit] = waiter.see("sessions/")
         assert visit["total"] == "520.50" and visit["guests"] == ["Asha"]
+        settle(shop, visit["id"])
         assert waiter.do(f"sessions/{visit['id']}/close/").status_code == 204
         assert guest.see().status_code == 410
         tables = {t["label"]: t for t in waiter.see("tables/")}
@@ -675,6 +685,7 @@ class TestPickup:
         assert code(boss.do(f"sessions/{visit['id']}/transfer/", move)) == "pickup"
         cook.do(f"kitchen/orders/{ticket['id']}/ready/")
         waiter.do(f"orders/{ticket['id']}/serve/")
+        settle(shop, visit["id"])
         assert waiter.do(f"sessions/{visit['id']}/close/").status_code == 204
         [past] = guest.browser.get("/account/visits/").json()["results"]
         assert (past["restaurant"], past["total"], past["is_open"]) == (

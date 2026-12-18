@@ -17,6 +17,7 @@ import { useAction } from '../../lib/action'
 import { CUISINES, Picture } from '../../lib/brand'
 import { DAYS, dayText, type Hours } from '../../lib/hours'
 import { useRestaurant } from '../../lib/restaurant'
+import { BillingSettings } from './BillingPages'
 
 type Branch = Schemas['Branch']
 
@@ -37,6 +38,9 @@ export function SettingsPage() {
           <Pictures settings={settings.data} />
         </div>
       )}
+      <div className="mt-6">
+        <BillingSettings />
+      </div>
       <Branches />
     </>
   )

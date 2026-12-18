@@ -38,7 +38,7 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `menu`, `tables` | Menu; tables, QR codes, floors | 2 (exists) |
 | `orders` | Visits, carts, orders, kitchen, pickup | 3 (exists) |
 | `discovery` | The public marketplace: search across restaurants | 3 (exists) |
-| `billing`, `payments` | Bills and receipts; providers and verification | 4 |
+| `billing` | Bills, receipts, discounts, payments, and the payment providers | 4 (exists) |
 | `inventory`, `workforce` | Stock and suppliers; shifts, tasks, pay | 5 |
 | `engagement`, `messaging` | Reservations, reviews, loyalty; chat and support | 6 |
 | `site` | Branding and website sections | 7 |
@@ -96,21 +96,25 @@ React-Konva and Three.js are the chosen floor-plan libraries. They will be insta
 
 ## 6. Payments
 
-Every provider implements the same small interface: start a payment, verify a payment, and refund if the provider supports it.
+Every provider implements the same small interface in `apps/billing/providers/`: start a payment, and check what became of it.
 
 1. The server creates a payment record with the amount taken from the bill.
 2. The customer pays on the provider's page.
 3. Any return to our site, callback or screenshot is only a hint that it is time to check.
 4. The server asks the provider directly and compares reference, amount and status with its own record.
 5. In one transaction, with the payment row locked, it marks the payment verified and updates the bill. A repeated callback finds the work already done and changes nothing.
-6. A background job re-checks payments that stay pending, covering customers who close the page.
+6. Background jobs re-check payments that stay pending, covering customers who close the page. `manage.py check_payments` runs every few minutes and makes up for jobs that were lost.
+
+No transaction is open while the server waits for a provider. A payment with another amount or currency than expected is marked as failed and logged. Money that arrives late is still accepted, and shows up as too much if the bill was paid in the meantime.
 
 What the providers' documentation says today:
 
 - **eSewa** has a status check that takes `product_code`, `total_amount` and `transaction_uuid` ([eSewa ePay v2](https://developer.esewa.com.np/pages/Epay-V2)). Sources disagree on the test server's address, so confirm it before building.
 - **Khalti** has a lookup request that takes the payment's `pidx`, and tells merchants to use it as the final check ([Khalti ePayment](https://docs.khalti.com/khalti-epayment)). Confirm the full list of statuses before building.
 
-Neither integration has been written or tested. Development will use test credentials only.
+On 2026-12-18 the eSewa page above answered 404, so nothing about it could be confirmed. Khalti's page could be read: a sandbox at `https://dev.khalti.com/api/v2/` with `/epayment/initiate/` and `/epayment/lookup/`, amounts in paisa, and only `Completed` counts as paid. It needs a merchant account, and its answers include a merchant fee.
+
+Because nothing may cost money without permission (decision D25), neither is built. The **simulated** provider stands in for them. It has its own records and its own page, so the code around it is what a real one would use.
 
 ## 7. Independent deployment
 
@@ -180,4 +184,8 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 **D28. A repeated request does its work once.** Placing an order needs a random key from the browser. The answer is stored in the same transaction as the order, so there is never one without the other, and a second request with the same key waits for the first and gets its answer.
 
 **D29. Pickup needs an account, ordering at a table does not.** At a table, the staff can see who ordered. Someone ordering from elsewhere must be reachable, and a confirmed email address stops most pranks. Home delivery is not planned.
+
+**D30. Splitting by dish makes several bills; splitting by amount makes several payments.** A bill lists dishes, so people who pay for their own dishes each get a bill. People who share everything pay parts of one bill. A dish can be on one valid bill only, and cannot change while it is.
+
+**D31. Simulated payments are a provider like any other, but never count as money.** They run through the same steps as real ones would, so the path is tested. Each is marked in the database, every screen and receipt says so, and sums of income must leave them out. The server has to allow them (`ALLOW_SIMULATED_PAYMENTS`, off by default), and the restaurant has to switch them on.
 

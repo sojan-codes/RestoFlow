@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   BookOpenText,
   ChefHat,
+  ClipboardList,
   ConciergeBell,
   Crown,
   HardDriveDownload,
@@ -11,6 +12,7 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
+  TicketPercent,
   UsersRound,
   UtensilsCrossed,
   type LucideIcon,
@@ -128,7 +130,8 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
     entries: [
       ['service', 'Service', ConciergeBell, 'order.view'],
       ['kitchen', 'Kitchen', ChefHat, 'kitchen.view'],
-      ['orders', 'Orders', ReceiptText, 'order.view'],
+      ['orders', 'Orders', ClipboardList, 'order.view'],
+      ['bills', 'Bills', ReceiptText, 'bill.view'],
       ['menu-today', "Today's menu", UtensilsCrossed, 'member'],
     ],
   },
@@ -137,6 +140,7 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
     entries: [
       ['menu', 'Menu and prices', BookOpenText, 'menu.edit'],
       ['tables', 'Tables and QR codes', QrCode, 'table.manage'],
+      ['offers', 'Discounts and coupons', TicketPercent, 'discount.manage'],
     ],
   },
   {

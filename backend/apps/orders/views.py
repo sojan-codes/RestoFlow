@@ -3,7 +3,7 @@
 from django.db.models import Prefetch
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
@@ -11,9 +11,10 @@ from apps.access.api import BranchAPIView
 from apps.access.models import Membership
 from apps.access.permissions import Permission
 from apps.access.resolver import load_access
-from apps.access.resources import list_of
+from apps.access.resources import audit, list_of
+from apps.audit.log import Action
 from apps.core import live
-from apps.core.errors import validated
+from apps.core.errors import Conflict, validated
 from apps.core.pagination import PageQuerySerializer, newest_first
 
 from . import services
@@ -43,6 +44,10 @@ IDEMPOTENCY = OpenApiParameter(
     required=True,
     description="A random value. Repeat it when repeating the request.",
 )
+
+
+class DayFilterSerializer(serializers.Serializer):
+    day = serializers.DateField(required=False, help_text="A business day")
 
 
 def order_answer(order, code=status.HTTP_200_OK):
@@ -132,11 +137,21 @@ class SessionOrderView(SessionView):
 
 
 class SessionCloseView(SessionView):
+    """The guests have left. If they still owe something, it takes bill.manage and a reason."""
+
     required_permissions = {"POST": P.ORDER_UPDATE}
 
-    @extend_schema(operation_id="session_close", request=None, responses={204: None})
+    @extend_schema(operation_id="session_close", request=ReasonSerializer, responses={204: None})
     def post(self, request, restaurant_id, branch_id, session_id):
-        services.close_session(services.lock_session(session_id, self.branch))
+        from apps.billing.services import unpaid
+
+        reason = validated(ReasonSerializer, request.data)["reason"]
+        session = services.lock_session(session_id, self.branch)
+        services.close_session(session)
+        if owed := unpaid(session):
+            if not reason or not self.access.has(P.BILL_MANAGE, self.branch.id):
+                raise Conflict(f"{owed} has not been paid yet.", code="unpaid")
+            audit(self, Action.VISIT_UNPAID, session, amount=str(owed), reason=reason)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -208,16 +223,13 @@ class OrderListView(OrderView):
 
     @extend_schema(
         operation_id="order_list",
-        parameters=[PageQuerySerializer, OpenApiParameter("day", OpenApiTypes.DATE)],
+        parameters=[PageQuerySerializer, DayFilterSerializer],
         responses=OrderPageSerializer,
     )
     def get(self, request, restaurant_id, branch_id):
         orders = Order.objects.filter(branch=self.branch)
-        if day := request.query_params.get("day"):
-            try:
-                orders = orders.filter(business_day=day)
-            except Exception as error:
-                raise ValidationError({"day": ["Write it as 2026-12-31."]}) from error
+        if day := validated(DayFilterSerializer, request.query_params).get("day"):
+            orders = orders.filter(business_day=day)
         page, cursor = newest_first(orders_for_display(orders), request)
         return Response({"results": OrderSerializer(page, many=True).data, "next_cursor": cursor})
 

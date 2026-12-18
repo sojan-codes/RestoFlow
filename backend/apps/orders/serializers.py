@@ -237,6 +237,10 @@ class OwnVisitSerializer(serializers.Serializer):
     is_open = serializers.SerializerMethodField()
     orders = OrderSerializer(many=True)
     total = serializers.SerializerMethodField()
+    receipts = serializers.SerializerMethodField(help_text="Tokens of the digital receipts")
+
+    def get_receipts(self, visit) -> list[str]:
+        return [bill.receipt_token for bill in visit.bills.all() if bill.status == "paid"]
 
     def get_is_open(self, visit) -> bool:
         return visit.closed_at is None

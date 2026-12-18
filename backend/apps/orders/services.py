@@ -475,6 +475,7 @@ def change_item(order, item, *, quantity, note, version, actor=None):
     _check_version(order, version)
     if item.status != Item.WAITING:
         raise Conflict("The kitchen has already started on this.", code="already_started")
+    refuse_billed([item])
     before = item.quantity
     item.quantity, item.note = quantity, note
     item.save()
@@ -484,6 +485,7 @@ def change_item(order, item, *, quantity, note, version, actor=None):
 def cancel_item(order, item, *, reason="", actor=None, may_stop_kitchen=False):
     if item.status in (Item.SERVED, Item.CANCELLED) or order.status == Status.COMPLETED:
         raise Conflict("This cannot be cancelled any more.", code="wrong_status")
+    refuse_billed([item])
     if item.status != Item.WAITING:
         _require_stop(may_stop_kitchen, reason)
     item.status, item.cancel_reason = Item.CANCELLED, reason
@@ -497,11 +499,19 @@ def cancel_order(order, *, reason="", actor=None, may_stop_kitchen=False):
     rows = order.items.exclude(status=Item.CANCELLED)
     if rows.filter(status=Item.SERVED).exists():
         raise Conflict("Part of it was served already.", code="wrong_status")
+    refuse_billed(rows)
     if rows.exclude(status=Item.WAITING).exists():
         _require_stop(may_stop_kitchen, reason)
     rows.update(status=Item.CANCELLED, cancel_reason=reason)
     update_status(order)
     _save(order, "cancelled", actor, reason=reason)
+
+
+def refuse_billed(items):
+    # Billing builds on orders, so this one step back is looked up only when needed.
+    from apps.billing.services import refuse_billed as check
+
+    check(items)
 
 
 def _require_stop(may_stop_kitchen, reason):

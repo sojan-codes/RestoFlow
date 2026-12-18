@@ -133,8 +133,11 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `{b}/orders/`, `{b}/order-items/{id}/` **(exist)** | All orders; serve, cancel, change, set priority | 3 |
 | `{b}/kitchen/` **(exists)** | Open orders, with `orders/{id}/accept/`, `start/`, `ready/` and `items/{id}/ready/`, `undo/` | 3 |
 | `{b}/waiter-calls/`, `{b}/waiters/`, `{b}/today/` **(exist)** | Calls, who can be assigned, and how the day is going | 3 |
-| `{b}/bills/`, `{b}/payments/`, `{b}/refunds/` | Billing | 4 |
-| `{r}/discounts/`, `{r}/coupons/` | Promotions | 4 |
+| `{b}/sessions/{id}/bills/` **(exists)** | A party's bills and what is on none yet; make a bill | 4 |
+| `{b}/bills/{id}/`, with `void/`, `reductions/`, `payments/` **(exist)** | One bill, discounts and codes, record cash or card | 4 |
+| `{b}/payments/{id}/refund/` **(exists)** | Record money given back | 4 |
+| `{r}/billing-settings/` **(exists)** | Tax, service charge, receipts. Owner only. | 4 |
+| `{r}/discounts/`, `{r}/coupons/`, `{b}/discounts/` **(exist)** | Manage promotions; which ones staff may use | 4 |
 | `{b}/stock/`, `{r}/ingredients/`, `{r}/suppliers/`, `{b}/purchases/` | Stock | 5 |
 | `{b}/shifts/`, `{b}/tasks/`, `{b}/shift-reports/`, `{r}/salaries/`, `{b}/expenses/` | Staff and finance | 5 |
 | `{b}/reservations/`, `{b}/complaints/`, `{b}/reviews/`, `{r}/loyalty/` | Customers | 6 |
@@ -155,11 +158,16 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `/public/{slug}/cart/`, `POST .../orders/`, `.../order-items/{id}/` **(exist)** | Fill the shared cart, send it, change or cancel one's own dishes | 3 |
 | `POST /public/{slug}/waiter-calls/` **(exists)** | Call a waiter, ask for the bill or for cleaning | 3 |
 | `GET /account/visits/` **(exists)** | What the signed-in person ordered, everywhere | 3 |
-| `POST /public/{slug}/bills/{id}/payments/` | Start a payment | 4 |
+| `GET`, `POST /public/{slug}/bills/` **(exist)** | The party's bills; make one for everyone (`all`) or for oneself (`mine`) | 4 |
+| `POST /public/{slug}/bills/{id}/coupon/`, `.../payments/` **(exist)** | Use a code; start an online payment | 4 |
+| `GET /public/{slug}/payments/{id}/` **(exists)** | What became of a payment. Asks the provider. | 4 |
+| `GET /public/{slug}/receipts/{token}/` **(exists)** | A digital receipt, for whoever has its link | 4 |
 
-### Payment callbacks (Phase 4)
+### Payment providers (Phase 4)
 
-`/payments/{provider}/callback/{restaurant_id}/{payment_id}/` is public, because providers and returning customers call it. It treats everything it receives as untrusted and only triggers the server's own check with the provider.
+There is no address that a provider calls. People return to the page `/r/{slug}/payment/{id}`, which asks `GET /public/{slug}/payments/{id}/`, and the server then asks the provider itself. Whatever the browser brings back is ignored.
+
+`GET`, `POST /simulated-payments/{reference}/` **(exist)** belong to the pretend provider. They answer 404 unless the server allows simulated payments.
 
 ## 3. WebSockets
 

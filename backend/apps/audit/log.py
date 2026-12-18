@@ -50,6 +50,9 @@ class Action(StrEnum):
     EXPORT_DELETED = "export.deleted"
     APPLICATION_APPROVED = "application.approved"
     APPLICATION_REJECTED = "application.rejected"
+    BILL_VOIDED = "bill.voided"
+    PAYMENT_REFUNDED = "payment.refunded"
+    VISIT_UNPAID = "visit.left_unpaid"
     # Ordinary records, such as dishes, tables and suppliers. The target says which kind.
     RECORD_ADDED = "record.added"
     RECORD_CHANGED = "record.changed"
@@ -93,6 +96,9 @@ DETAILS = {
         "may_give_removed",
     },
     Action.ROLE_REMOVED: {"name"},
+    Action.BILL_VOIDED: {"number", "reason"},
+    Action.PAYMENT_REFUNDED: {"amount", "method", "reason"},
+    Action.VISIT_UNPAID: {"amount", "reason"},
     Action.RECORD_ADDED: {"name"},
     Action.RECORD_CHANGED: {"name", "fields", "changes"},
     Action.RECORD_REMOVED: {"name"},

@@ -35,11 +35,11 @@ Table sessions, carts, group ordering, order changes before preparation, live or
 
 *Done when:* an order goes from a guest's phone to the kitchen and back to "served", live, and screens recover after losing their connection.
 
-## Phase 4: Billing and payments
+## Phase 4: Billing and payments (complete, with simulated online payments)
 
 Bills, splitting, cash and card recording, discounts and coupons, receipts, refunds, eSewa and Khalti in test mode, re-checking of pending payments.
 
-*Needs first:* tax and invoice rules, and provider test accounts.
+*Still open:* the tax and invoice rules, which each restaurant sets itself for now, and a real payment provider, which needs a merchant account and the project owner's permission.
 
 *Done when:* repeated, forged, late and wrong-amount callbacks are all tested and handled.
 

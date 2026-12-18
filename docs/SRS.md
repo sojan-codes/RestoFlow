@@ -109,7 +109,7 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 |---|---|---|
 | PAY-1 | Bills can be split by item, equally, or by amount. | 4 |
 | PAY-2 | Cash and card-terminal payments are recorded by staff. | 4 |
-| PAY-3 | Online payments go through replaceable provider modules, starting with eSewa and Khalti. | 4 |
+| PAY-3 | Online payments go through replaceable provider modules. A simulated provider, clearly labelled, shows the whole path. Real ones are added only if they are free or the project owner agrees. | 4 |
 | PAY-4 | An online payment counts as paid only after the server confirms it with the provider. | 4 |
 | PAY-5 | Repeated requests and callbacks never charge or credit twice. | 4 |
 | PAY-6 | Every payment keeps a status history, including failures and expiry. | 4 |

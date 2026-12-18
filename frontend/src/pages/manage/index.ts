@@ -1,5 +1,6 @@
 export { AuditLogPage } from './AuditLogPage'
 export { ExportPage, SuspendedExportPage } from './ExportPage'
+export { BillsPage, OffersPage } from './BillingPages'
 export { BranchMenuPage } from './BranchMenuPage'
 export { BranchPage, ManageLayout } from './ManageLayout'
 export { KitchenPage } from './KitchenPage'

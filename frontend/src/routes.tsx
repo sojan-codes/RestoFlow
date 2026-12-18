@@ -21,6 +21,7 @@ import { ApplyPage } from './pages/ApplyPage'
 import { MarketHomePage, SearchPage } from './pages/guest/DiscoverPages'
 import { OldMenuAddress } from './pages/guest/MenuPages'
 import { PartnerPage } from './pages/guest/PartnerPage'
+import { PaymentResultPage, ReceiptPage, SimulatedPaymentPage } from './pages/guest/PayPages'
 import { RestaurantPage } from './pages/guest/RestaurantPages'
 import { TablePage, VisitPage } from './pages/guest/VisitPages'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -68,6 +69,7 @@ export const routes: RouteObject[] = [
           { path: '/r/:slug/menu/:branchId', element: <OldMenuAddress /> },
           { path: '/r/:slug/t/:token', element: <TablePage /> },
           { path: '/r/:slug/visit', element: <VisitPage /> },
+          { path: '/r/:slug/payment/:paymentId', element: <PaymentResultPage /> },
           { path: '/my-orders', element: <MyOrdersPage /> },
           { path: '/account', element: <AccountPage /> },
           { path: '/partner', element: <PartnerPage /> },
@@ -77,6 +79,9 @@ export const routes: RouteObject[] = [
           { path: '*', element: <NotFoundPage /> },
         ],
       },
+      { path: '/r/:slug/receipt/:token', element: <ReceiptPage /> },
+      // Not inside the site's frame, because it plays another company.
+      { path: '/simulated-payment/:reference', element: <SimulatedPaymentPage /> },
       { path: '/status', element: <StatusPage /> },
       { path: '/login', element: <SignInPage /> },
       { path: '/register', element: <RegisterPage /> },
@@ -99,11 +104,13 @@ export const routes: RouteObject[] = [
               { path: 'service', lazy: manage('ServicePage') },
               { path: 'kitchen', lazy: manage('KitchenPage') },
               { path: 'orders', lazy: manage('OrdersPage') },
+              { path: 'bills', lazy: manage('BillsPage') },
               { path: 'tables', lazy: manage('TablesPage') },
               { path: 'menu-today', lazy: manage('BranchMenuPage') },
             ],
           },
           { path: 'menu', lazy: manage('MenuPage') },
+          { path: 'offers', lazy: manage('OffersPage') },
           { path: 'settings', lazy: manage('SettingsPage') },
           { path: 'staff', lazy: manage('StaffPage') },
           { path: 'roles', lazy: manage('RolesPage') },

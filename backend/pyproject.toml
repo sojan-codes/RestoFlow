@@ -11,6 +11,8 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests", "apps"]
 # On the command line, so that DJANGO_SETTINGS_MODULE from a loaded .env cannot replace it.
 addopts = "--ds=config.settings.test"
+# Shows where a test hangs, instead of waiting without a word.
+faulthandler_timeout = 120
 
 [tool.ruff]
 line-length = 100

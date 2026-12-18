@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.tables",
     "apps.orders",
     "apps.discovery",
+    "apps.billing",
 ]
 
 MIDDLEWARE = [
@@ -137,10 +138,21 @@ SPECTACULAR_SETTINGS = {
         "WaiterCallReasonEnum": "apps.orders.models.WaiterCall.Reason",
         "OrderStatusEnum": "apps.orders.models.Order.Status",
         "OrderItemStatusEnum": "apps.orders.models.OrderItem.Status",
+        "BillStatusEnum": "apps.billing.models.Bill.Status",
+        "PaymentStatusEnum": "apps.billing.models.Payment.Status",
+        "PaymentMethodEnum": "apps.billing.models.Payment.Method",
+        "RecordedMethodEnum": ["cash", "card"],
+        "ReductionKindEnum": "apps.billing.models.Reduction.Kind",
+        "SimulatedStatusEnum": "apps.billing.models.SimulatedCharge.Status",
+        "SimulatedOutcomeEnum": ["paid", "refused"],
         "RestaurantPermissionEnum": "apps.access.serializers.PERMISSION_CHOICES",
         "PlatformPermissionEnum": "apps.platform_admin.serializers.PERMISSION_CHOICES",
     },
 }
+
+# Pretend payments, for development and demonstrations. Off unless asked for, so a real
+# restaurant cannot mistake them for money. A restaurant must also switch them on itself.
+ALLOW_SIMULATED_PAYMENTS = env.bool("ALLOW_SIMULATED_PAYMENTS", default=False)
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"  # Stored and computed in UTC; branches carry their own display timezone.

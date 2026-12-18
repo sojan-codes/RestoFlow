@@ -81,11 +81,18 @@ function Visits() {
           </ul>
           <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
             <span className="tabular font-bold">{formatMoney(visit.total, visit.currency)}</span>
-            {visit.is_open && (
-              <ButtonLink to={`/r/${visit.slug}/visit`} size="small" variant="accent">
-                Follow this order
-              </ButtonLink>
-            )}
+            <span className="flex flex-wrap gap-2">
+              {visit.receipts.map((token, index) => (
+                <ButtonLink key={token} to={`/r/${visit.slug}/receipt/${token}`} size="small">
+                  Receipt {visit.receipts.length > 1 && index + 1}
+                </ButtonLink>
+              ))}
+              {visit.is_open && (
+                <ButtonLink to={`/r/${visit.slug}/visit`} size="small" variant="accent">
+                  Follow this order
+                </ButtonLink>
+              )}
+            </span>
           </div>
         </li>
       ))}

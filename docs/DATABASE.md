@@ -173,15 +173,16 @@ Order status: `placed → accepted → preparing → ready → served → comple
 
 | Table | Main columns and rules |
 |---|---|
-| `bill` (B) | `session_id`, `number`, `currency`, subtotal, discount, tax, service charge, total, `status` |
-| `bill_line` (B) | `bill_id`, `order_item_id`, `quantity`, `amount`. Lines for an item may not exceed the item itself. |
-| `payment_provider_account` | `provider`, `credentials` (encrypted), `is_test`, `is_active` |
-| `payment` (B) | `bill_id`, `method`, `provider`, `amount`, `currency`, `status`, `provider_reference`, `verified_at`; unique `(provider, provider_reference)` |
-| `payment_event` (B) | `payment_id`, `type`, `data` with secrets removed. Add-only. |
-| `refund` (B) | `payment_id`, `amount`, `status`, `reason`, `approved_by` |
+| `billing_settings` **(exists)** | Tax name and rate, whether prices include it, service charge, name and number for receipts, `demo_payments`. One per restaurant. |
+| `bill` (B) **(exists)** | `session_id`, `number` (unique per branch, without gaps), `business_day`, `status` (open, paid, void), copied rates, stored sums, `receipt_token` |
+| `bill_line` (B) **(exists)** | `bill_id`, `order_item_id`, `quantity`, `amount`. Lines for an item may not exceed the item itself. |
+| `bill_reduction` (B) **(exists)** | A discount or coupon on a bill, copied |
+| `discount`, `coupon` **(exist)** | Name, kind (percent, amount), value; coupons also have a code, minimum, dates and usage limit |
+| `payment` (B) **(exists)** | `bill_id`, `method` (cash, card, online), `provider`, `is_simulated`, `amount`, `tendered`, `status`, `provider_reference` (unique per provider), `verified_at` |
+| `payment_event` (B) **(exists)** | `payment_id`, `type`, `data`. Add-only. |
+| `refund` (B) **(exists)** | `payment_id`, `amount`, `reason`, `approved_by`. Add-only. |
+| `billing_simulatedcharge` **(exists)** | The pretend payment company's own records. Not a tenant table. |
 | `idempotency_key` **(exists)** | `key`, `caller`, `request_hash`, `status`, `response`; unique per caller. Deleted after a day. |
-| `discount`, `coupon` | Type, value, conditions, validity, usage limit |
-| `coupon_redemption` (B) | `coupon_id`, `bill_id`, `customer_id` |
 
 Payment status: `created → pending → verified`, or `failed`, `expired`, `cancelled`. A late success found by a later check may move `expired` to `verified`; nothing moves `verified` back. Money returned is recorded as a refund.
 

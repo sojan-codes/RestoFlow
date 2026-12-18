@@ -9,6 +9,7 @@ This lists what the current code needs in production. The full installation guid
 | Web server | `daphne config.asgi:application` | Runs behind a reverse proxy that handles HTTPS |
 | Job worker | `python manage.py db_worker` | Without it, no email is sent and no export is made or deleted. Restart it after each deployment. |
 | Daily cleanup | `python manage.py housekeeping` | From cron or another scheduler. Deletes expired sessions, old attempt counters, finished jobs, applications that were never confirmed, and forgotten export files. |
+| Payment check | `python manage.py check_payments` | Every five minutes. Finds payments whose background job was lost. Needed once a payment provider is connected. |
 
 PostgreSQL 15 or newer and Redis are also required.
 
@@ -85,6 +86,8 @@ Set `DJANGO_SETTINGS_MODULE=config.settings.prod`. The app refuses to start if a
 | `PRIVATE_FILES_ROOT` | Folder for data exports. The web server and the job worker must both reach it, and nothing else should. Never put it where the web server publishes files. |
 | `PUBLIC_FILES_ROOT` | Folder for pictures uploaded by restaurants. The web server must publish it at `/media/`, only as files and never as programs. |
 | `DJANGO_TRUSTED_PROXY_COUNT` | How many proxies of yours are in front of the app, usually `1` |
+
+Leave `ALLOW_SIMULATED_PAYMENTS` unset, except on an installation that is only for demonstrations.
 
 Optional: `DJANGO_SESSION_SECONDS` (default 12 hours), `DJANGO_HSTS_SECONDS`, `DJANGO_CSRF_TRUSTED_ORIGINS`.
 

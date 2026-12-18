@@ -1043,6 +1043,130 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicRestaurant'
           description: ''
+  /api/v1/public/{slug}/bills/:
+    get:
+      operationId: guest_bills
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestBills'
+          description: ''
+    post:
+      operationId: guest_bill_create
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuestBillCreate'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestBills'
+          description: ''
+  /api/v1/public/{slug}/bills/{bill_id}/coupon/:
+    post:
+      operationId: guest_coupon
+      description: For someone sitting at a table.
+      parameters:
+      - in: path
+        name: bill_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Code'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestBills'
+          description: ''
+  /api/v1/public/{slug}/bills/{bill_id}/payments/:
+    post:
+      operationId: guest_pay
+      description: Start an online payment. The answer says where to pay, not that
+        anything is paid.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: A random value. Repeat it when repeating the request.
+        required: true
+      - in: path
+        name: bill_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayOnline'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentStarted'
+          description: ''
   /api/v1/public/{slug}/cart/:
     post:
       operationId: guest_cart_add
@@ -1259,6 +1383,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/GuestSession'
           description: ''
+  /api/v1/public/{slug}/payments/{payment_id}/:
+    get:
+      operationId: guest_payment
+      description: |-
+        What became of a payment. Asks the company itself, whatever the browser claims.
+
+        Works without the visit's cookie, because people often come back in another browser. The
+        ID is random, and the answer names nobody.
+      parameters:
+      - in: path
+        name: payment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentStatus'
+          description: ''
   /api/v1/public/{slug}/pickup/:
     post:
       operationId: guest_pickup
@@ -1286,6 +1442,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GuestSession'
+          description: ''
+  /api/v1/public/{slug}/receipts/{token}/:
+    get:
+      operationId: receipt
+      description: A digital receipt, for whoever has its link.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
           description: ''
   /api/v1/public/{slug}/session/:
     get:
@@ -1487,6 +1670,57 @@ paths:
               schema:
                 $ref: '#/components/schemas/RestaurantAuditPage'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/billing-settings/:
+    get:
+      operationId: billing_settings
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSettings'
+          description: ''
+    put:
+      operationId: billing_settings_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingSettings'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSettings'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/branches/:
     get:
       operationId: branch_list
@@ -1598,6 +1832,283 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Branch'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/:
+    get:
+      operationId: bill_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: day
+        schema:
+          type: string
+          format: date
+        description: A business day
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillPage'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/:
+    get:
+      operationId: bill_detail
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: bill_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/payments/:
+    post:
+      operationId: payment_record
+      description: Record cash, or a card payment taken on the restaurant's own terminal.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: A random value. Repeat it when repeating the request.
+        required: true
+      - in: path
+        name: bill_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordPayment'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/reductions/:
+    post:
+      operationId: bill_reduce
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: bill_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Apply'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/reductions/{reduction_id}/remove/:
+    post:
+      operationId: bill_reduction_remove
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: bill_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: reduction_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/bills/{bill_id}/void/:
+    post:
+      operationId: bill_void
+      description: Cancel a bill nobody has paid. It keeps its number.
+      parameters:
+      - in: path
+        name: bill_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Void'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/discounts/:
+    get:
+      operationId: branch_discounts
+      description: What staff may take off a bill here.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountList'
           description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/:
     get:
@@ -2184,6 +2695,7 @@ paths:
         schema:
           type: string
           format: date
+        description: A business day
       - in: query
         name: limit
         schema:
@@ -2322,6 +2834,52 @@ paths:
               schema:
                 $ref: '#/components/schemas/Order'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/payments/{payment_id}/refund/:
+    post:
+      operationId: payment_refund
+      description: Note that money was given back. Sending it is up to the restaurant.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: A random value. Repeat it when repeating the request.
+        required: true
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: payment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/:
     get:
       operationId: session_list
@@ -2418,11 +2976,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/Session'
           description: ''
-  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/close/:
-    post:
-      operationId: session_close
-      description: For paths that also contain {branch_id}. The permission is checked
-        at that branch.
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/bills/:
+    get:
+      operationId: session_bills
+      description: The bills of one party, and what is on none yet.
       parameters:
       - in: path
         name: branch_id
@@ -2444,6 +3001,84 @@ paths:
         required: true
       tags:
       - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionBills'
+          description: ''
+    post:
+      operationId: bill_create
+      description: The bills of one party, and what is on none yet.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillCreate'
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/{session_id}/close/:
+    post:
+      operationId: session_close
+      description: The guests have left. If they still owe something, it takes bill.manage
+        and a reason.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
       security:
       - session: []
       responses:
@@ -2940,6 +3575,228 @@ paths:
               schema:
                 $ref: '#/components/schemas/WaiterList'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/coupons/:
+    get:
+      operationId: coupon_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponList'
+          description: ''
+    post:
+      operationId: coupon_add
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Coupon'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/coupons/{record_id}/:
+    put:
+      operationId: coupon_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Coupon'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/coupons/{record_id}/remove/:
+    post:
+      operationId: coupon_remove
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/restaurants/{restaurant_id}/discounts/:
+    get:
+      operationId: discount_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountList'
+          description: ''
+    post:
+      operationId: discount_add
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Discount'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discount'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/discounts/{record_id}/:
+    put:
+      operationId: discount_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Discount'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discount'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/discounts/{record_id}/remove/:
+    post:
+      operationId: discount_remove
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/restaurants/{restaurant_id}/exports/:
     get:
       operationId: export_list
@@ -4001,6 +4858,57 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/simulated-payments/{reference}/:
+    get:
+      operationId: simulated_payment
+      description: The pretend company's own page. It exists only where pretend payments
+        are allowed.
+      parameters:
+      - in: path
+        name: reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatedCharge'
+          description: ''
+    post:
+      operationId: simulated_payment_decide
+      description: The pretend company's own page. It exists only where pretend payments
+        are allowed.
+      parameters:
+      - in: path
+        name: reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulatedOutcome'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatedCharge'
+          description: ''
 components:
   schemas:
     AcceptInvitation:
@@ -4168,6 +5076,16 @@ components:
         * `pending` - Pending
         * `approved` - Approved
         * `rejected` - Rejected
+    Apply:
+      type: object
+      description: One of the two.
+      properties:
+        discount_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 30
     AppointableRoleEnum:
       enum:
       - admin
@@ -4294,6 +5212,273 @@ components:
           type: boolean
       required:
       - is_available
+    Bill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        session_id:
+          type: string
+          format: uuid
+        table:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/BillStatusEnum'
+          readOnly: true
+        business_day:
+          type: string
+          format: date
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        service_charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        service_charge_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        tax_name:
+          type: string
+          readOnly: true
+        tax_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        prices_include_tax:
+          type: boolean
+          readOnly: true
+        tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        paid:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        outstanding:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          description: Below zero if too much was paid
+        is_simulated:
+          type: boolean
+          readOnly: true
+          description: Whether any of it was paid with pretend money
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillLine'
+        reductions:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillReduction'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+          readOnly: true
+        receipt_token:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        void_reason:
+          type: string
+          readOnly: true
+      required:
+      - business_day
+      - created_at
+      - currency
+      - discount
+      - id
+      - is_simulated
+      - lines
+      - number
+      - outstanding
+      - paid
+      - paid_at
+      - payments
+      - prices_include_tax
+      - receipt_token
+      - reductions
+      - service_charge
+      - service_charge_rate
+      - session_id
+      - status
+      - subtotal
+      - table
+      - tax
+      - tax_name
+      - tax_rate
+      - total
+      - void_reason
+    BillCreate:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pick'
+          description: Leave out for all that is left
+    BillLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        ordered_by:
+          type: string
+          nullable: true
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - amount
+      - id
+      - name
+      - options
+      - ordered_by
+      - quantity
+      - unit_price
+    BillPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bill'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    BillReduction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ReductionKindEnum'
+          readOnly: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - amount
+      - id
+      - kind
+      - name
+      - value
+    BillStatusEnum:
+      enum:
+      - open
+      - paid
+      - void
+      type: string
+      description: |-
+        * `open` - Open
+        * `paid` - Paid
+        * `void` - Void
+    BillingSettings:
+      type: object
+      properties:
+        tax_name:
+          type: string
+          maxLength: 30
+        tax_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        prices_include_tax:
+          type: boolean
+        service_charge_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        legal_name:
+          type: string
+          maxLength: 150
+        tax_number:
+          type: string
+          maxLength: 50
+        footer:
+          type: string
+          maxLength: 300
+        demo_payments:
+          type: boolean
+      required:
+      - service_charge_rate
+      - tax_rate
     Branch:
       type: object
       properties:
@@ -4519,6 +5704,14 @@ components:
         * `clean` - Clean
         * `needed` - Needed
         * `cleaning` - Cleaning
+    Code:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 30
+      required:
+      - code
     ConfirmName:
       type: object
       properties:
@@ -4547,6 +5740,62 @@ components:
       required:
       - name
       - places
+    Coupon:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          pattern: ^[A-Za-z0-9-]{3,30}$
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/ReductionKindEnum'
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        minimum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        usage_limit:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        used:
+          type: integer
+          readOnly: true
+      required:
+      - code
+      - id
+      - kind
+      - name
+      - used
+      - value
+    CouponList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Coupon'
+      required:
+      - results
     CsrfToken:
       type: object
       properties:
@@ -4664,6 +5913,36 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DiningTable'
+      required:
+      - results
+    Discount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/ReductionKindEnum'
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - id
+      - kind
+      - name
+      - value
+    DiscountList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Discount'
       required:
       - results
     DiscoverHome:
@@ -4818,6 +6097,38 @@ components:
             $ref: '#/components/schemas/Floor'
       required:
       - results
+    GuestBillCreate:
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/ScopeEnum'
+      required:
+      - scope
+    GuestBills:
+      type: object
+      properties:
+        bills:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bill'
+        unpaid:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        mine:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: What the guest who asks ordered, and is on no bill yet
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Provider'
+      required:
+      - bills
+      - mine
+      - providers
+      - unpaid
     GuestSession:
       type: object
       description: The visit as the guests at the table see it.
@@ -5787,6 +7098,12 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           readOnly: true
+        receipts:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Tokens of the digital receipts
       required:
       - branch
       - currency
@@ -5795,6 +7112,7 @@ components:
       - kind
       - opened_at
       - orders
+      - receipts
       - restaurant
       - slug
       - total
@@ -5927,6 +7245,137 @@ components:
       required:
       - password
       - token
+    PayOnline:
+      type: object
+      properties:
+        provider:
+          type: string
+          maxLength: 20
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: Leave out to pay all that is left
+      required:
+      - provider
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        is_simulated:
+          type: boolean
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        tendered:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        refunded:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        paid_by:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The guest, if they paid online
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - amount
+      - created_at
+      - id
+      - is_simulated
+      - method
+      - paid_by
+      - refunded
+      - status
+      - tendered
+      - verified_at
+    PaymentMethodEnum:
+      enum:
+      - cash
+      - card
+      - online
+      type: string
+      description: |-
+        * `cash` - Cash
+        * `card` - Card
+        * `online` - Online
+    PaymentStarted:
+      type: object
+      properties:
+        payment_id:
+          type: string
+          format: uuid
+        pay_url:
+          type: string
+      required:
+      - pay_url
+      - payment_id
+    PaymentStatus:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/PaymentStatusEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        is_simulated:
+          type: boolean
+        receipt_token:
+          type: string
+      required:
+      - amount
+      - currency
+      - is_simulated
+      - receipt_token
+      - status
+    PaymentStatusEnum:
+      enum:
+      - created
+      - pending
+      - verified
+      - failed
+      - expired
+      - cancelled
+      type: string
+      description: |-
+        * `created` - Created
+        * `pending` - Pending
+        * `verified` - Verified
+        * `failed` - Failed
+        * `expired` - Expired
+        * `cancelled` - Cancelled
     PermissionInfo:
       type: object
       properties:
@@ -5952,6 +7401,19 @@ components:
             $ref: '#/components/schemas/PermissionInfo'
       required:
       - results
+    Pick:
+      type: object
+      properties:
+        order_item_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          maximum: 50
+          minimum: 1
+      required:
+      - order_item_id
+      - quantity
     Pickup:
       type: object
       properties:
@@ -6075,6 +7537,19 @@ components:
       description: |-
         * `0` - Normal
         * `1` - High
+    Provider:
+      type: object
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        is_simulated:
+          type: boolean
+      required:
+      - is_simulated
+      - label
+      - name
     PublicBranch:
       type: object
       properties:
@@ -6219,6 +7694,59 @@ components:
           type: string
           default: ''
           maxLength: 200
+    Receipt:
+      type: object
+      properties:
+        restaurant:
+          type: string
+        legal_name:
+          type: string
+        tax_number:
+          type: string
+        branch:
+          type: string
+        address:
+          type: string
+        timezone:
+          type: string
+        footer:
+          type: string
+        bill:
+          $ref: '#/components/schemas/Bill'
+      required:
+      - address
+      - bill
+      - branch
+      - footer
+      - legal_name
+      - restaurant
+      - tax_number
+      - timezone
+    RecordPayment:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/RecordedMethodEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        tendered:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - amount
+      - method
+    RecordedMethodEnum:
+      enum:
+      - cash
+      - card
+      type: string
+      description: |-
+        * `cash` - cash
+        * `card` - card
     Recovery:
       type: object
       properties:
@@ -6258,6 +7786,27 @@ components:
             $ref: '#/components/schemas/OwnershipChange'
       required:
       - results
+    ReductionKindEnum:
+      enum:
+      - percent
+      - amount
+      type: string
+      description: |-
+        * `percent` - Percent
+        * `amount` - Amount
+    RefundInput:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - amount
+      - reason
     RegistrationConfirm:
       type: object
       properties:
@@ -6603,6 +8152,14 @@ components:
             $ref: '#/components/schemas/Role'
       required:
       - results
+    ScopeEnum:
+      enum:
+      - all
+      - mine
+      type: string
+      description: |-
+        * `all` - all
+        * `mine` - mine
     SearchResult:
       type: object
       properties:
@@ -6670,6 +8227,26 @@ components:
       - table_id
       - total
       - waiter
+    SessionBills:
+      type: object
+      properties:
+        bills:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bill'
+        unbilled:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnbilledItem'
+        unpaid:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Everything the party still owes, on bills or not
+      required:
+      - bills
+      - unbilled
+      - unpaid
     SessionList:
       type: object
       properties:
@@ -6679,6 +8256,58 @@ components:
             $ref: '#/components/schemas/Session'
       required:
       - results
+    SimulatedCharge:
+      type: object
+      properties:
+        payee:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SimulatedStatusEnum'
+          readOnly: true
+        return_url:
+          type: string
+          readOnly: true
+      required:
+      - amount
+      - currency
+      - payee
+      - return_url
+      - status
+    SimulatedOutcome:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/SimulatedOutcomeEnum'
+      required:
+      - outcome
+    SimulatedOutcomeEnum:
+      enum:
+      - paid
+      - refused
+      type: string
+      description: |-
+        * `paid` - paid
+        * `refused` - refused
+    SimulatedStatusEnum:
+      enum:
+      - waiting
+      - paid
+      - refused
+      type: string
+      description: |-
+        * `waiting` - Waiting
+        * `paid` - Paid
+        * `refused` - Refused
     SoldDish:
       type: object
       properties:
@@ -6860,6 +8489,29 @@ components:
           maxLength: 500
       required:
       - token
+    UnbilledItem:
+      type: object
+      properties:
+        order_item_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        ordered_by:
+          type: string
+          nullable: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+      required:
+      - name
+      - order_item_id
+      - ordered_by
+      - quantity
+      - unit_price
     VisitKindEnum:
       enum:
       - dine_in
@@ -6868,6 +8520,14 @@ components:
       description: |-
         * `dine_in` - Dine In
         * `pickup` - Pickup
+    Void:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - reason
     Waiter:
       type: object
       properties:

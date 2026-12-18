@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-**Current phase:** Phases 1 to 3 are complete. Phase 4 (billing and payments) is next.
+**Current phase:** Phases 1 to 4 are complete. Phase 5 (stock, staff and expenses) is next.
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
@@ -105,15 +105,27 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - Demo data with eight fictional restaurants, public-domain pictures and five weeks of orders.
 - 590 backend and 33 frontend tests.
 
+### Phase 4: billing and payments
+
+- Bills for a whole table, for what one guest ordered, or for chosen dishes. A bill can be paid in equal parts or in any amounts.
+- Tax, service charge and receipts are set by each restaurant. Everything starts at zero, because the rules are for the owner and an accountant to decide.
+- Cash with change, card payments on the restaurant's own terminal, discounts, coupons, refunds and cancelled bills.
+- Digital receipts with a link, which can also be printed.
+- Online payment through a provider interface. The only provider is a **simulated** one with its own QR page. It is labelled on every screen and receipt, must be allowed on the server and switched on by the restaurant, and is stored apart from real money.
+- eSewa and Khalti are not built: the documentation of eSewa could not be read (404), and Khalti needs a merchant account and mentions a merchant fee. See `docs/ARCHITECTURE.md`, section 6.
+- Guests cannot leave with something unpaid, unless someone with the permission gives a reason, which goes into the audit log.
+- 640 backend and 33 frontend tests, and the payment path in Chrome.
+- One full test run stopped making progress while other programs were busy. It did not happen again, and the cause is not known. Tests now report where they hang after two minutes.
+
 ## Not built yet
 
-No bills, payments, stock, shifts, reservations, reviews, chat, floor plans or reports yet. Redis has not been tried: development runs in one process.
+No stock, shifts, reservations, reviews, chat, floor plans or reports yet. Redis has not been tried: development runs in one process.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task
 
-Phase 4: bills, splitting, recorded and simulated payments, discounts, receipts and refunds. See `docs/ROADMAP.md`.
+Phase 5: ingredients, recipes, stock, suppliers, shifts, tasks, shift reports, salaries and expenses. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -148,6 +160,8 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D27: An order's status follows from its items.
 - D28: A repeated request does its work once.
 - D29: Pickup needs an account, ordering at a table does not.
+- D30: Splitting by dish makes several bills; splitting by amount makes several payments.
+- D31: Simulated payments are a provider like any other, but never count as money.
 
 Made by the project owner on 2026-12-18:
 

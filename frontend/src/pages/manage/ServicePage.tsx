@@ -18,7 +18,7 @@ import {
 import { useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
-import { apiGet, apiPost, type Schemas } from '../../api/client'
+import { ApiError, apiGet, apiPost, type Schemas } from '../../api/client'
 import { Select } from '../../components/form'
 import {
   Badge,
@@ -45,6 +45,7 @@ import {
   type OrderItem,
   type Session,
 } from '../../lib/service'
+import { BillPanel } from './BillPanel'
 import { TakeOrder } from './TakeOrder'
 import { useTables } from './TablesPage'
 
@@ -308,9 +309,11 @@ function VisitDialog({
 }) {
   const { restaurant } = useRestaurant()
   const { allowed } = useBranch()
-  const [view, setView] = useState<'orders' | 'take' | 'move' | 'waiter'>('orders')
+  const [view, setView] = useState<'orders' | 'take' | 'move' | 'waiter' | 'bill'>('orders')
   const step = useStep()
   const leave = useStep('The visit has ended', onClose)
+  const [reason, setReason] = useState('')
+  const unpaid = leave.error instanceof ApiError && leave.error.code === 'unpaid'
   const path = `sessions/${session.id}`
   const open = session.orders.some((order) => OPEN_STATUSES.includes(order.status))
   const title = session.kind === 'pickup' ? `Pickup for ${session.table}` : `Table ${session.table}`
@@ -357,6 +360,14 @@ function VisitDialog({
             <ClipboardPlus aria-hidden /> Take an order
           </Button>
         )}
+        {allowed('bill.view') && session.orders.length > 0 && (
+          <Button
+            aria-pressed={view === 'bill'}
+            onClick={() => setView(view === 'bill' ? 'orders' : 'bill')}
+          >
+            <Receipt aria-hidden /> {view === 'bill' ? 'Orders' : 'Bill and payment'}
+          </Button>
+        )}
         {allowed('order.assign') && (
           <Button
             aria-pressed={view === 'waiter'}
@@ -384,6 +395,30 @@ function VisitDialog({
         )}
       </div>
       <ErrorNotice error={step.error ?? leave.error} />
+      {unpaid && allowed('bill.manage') && (
+        <div className="mb-5 rounded-lg bg-canvas p-4">
+          <label className="block font-semibold">
+            If they left without paying, say why
+            <input
+              value={reason}
+              maxLength={200}
+              onChange={(event) => setReason(event.target.value)}
+              className="mt-1 min-h-11 w-full rounded-md border border-line bg-surface px-3 font-normal"
+            />
+          </label>
+          <p className="mt-1 text-sm text-muted">This goes into the audit log with your name.</p>
+          <Button
+            variant="danger"
+            className="mt-3"
+            disabled={!reason.trim()}
+            busy={leave.isPending}
+            onClick={() => leave.mutate({ path: `${path}/close`, data: { reason: reason.trim() } })}
+          >
+            End the visit unpaid
+          </Button>
+        </div>
+      )}
+      {view === 'bill' && <BillPanel sessionId={session.id} />}
       {view === 'move' && (
         <MoveTable
           onMove={(table) => {
@@ -402,11 +437,13 @@ function VisitDialog({
         />
       )}
       {session.orders.length === 0 && <Empty title="Nothing ordered yet" />}
-      <div className="space-y-4">
-        {session.orders.map((order) => (
-          <OrderPanel key={order.id} order={order} currency={restaurant.currency} />
-        ))}
-      </div>
+      {view !== 'bill' && (
+        <div className="space-y-4">
+          {session.orders.map((order) => (
+            <OrderPanel key={order.id} order={order} currency={restaurant.currency} />
+          ))}
+        </div>
+      )}
     </Dialog>
   )
 }
