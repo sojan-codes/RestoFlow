@@ -136,13 +136,15 @@ class DiscoverHomeView(DiscoverView):
     @extend_schema(operation_id="discover_home", responses=DiscoverHomeSerializer)
     def get(self, request):
         everything = services.search()
+        # A restaurant with several branches takes one place, its busiest.
+        places = list({x.place: x for x in reversed(everything)}.values())[::-1]
         cities = Counter(x.city for x in everything if x.city)
         cuisines = Counter(name for x in everything for name in x.cuisines)
-        newest = sorted(everything, key=lambda x: x.listed_since, reverse=True)
+        newest = sorted(places, key=lambda x: x.listed_since, reverse=True)
         data = {
             "cities": [{"name": n, "places": c} for n, c in cities.most_common(12)],
             "cuisines": [{"name": n, "places": c} for n, c in cuisines.most_common(20)],
-            "popular": everything[:8],
+            "popular": places[:8],
             "newest": newest[:8],
             "dishes": services.popular_dishes(12),
         }

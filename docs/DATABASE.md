@@ -9,7 +9,7 @@ The tables marked **(exists)** are built. The rest is the plan, built phase by p
 - **Money** is `numeric(12,2)`. Currency is set on the restaurant and copied onto bills and payments. Stock quantities are `numeric(12,3)`.
 - **Time** is stored in UTC. Each branch has a timezone, used to work out its business day.
 - **History is copied, not linked.** Order items keep the name and price at the time of ordering.
-- **Ledgers are add-only.** Stock, loyalty points and payment events are corrected with a new entry, never an edit.
+- **Ledgers are add-only.** Set `append_only = True` on the model, and the migration adds a trigger that refuses changes. Stock, loyalty points and payment events are corrected with a new entry, never an edit.
 - **Deletion.** Anything that appears in past orders or finances is archived, not deleted.
 - **Statuses** are text columns with a check constraint.
 
@@ -104,6 +104,7 @@ erDiagram
 | `platform_staff_permission` **(exists)** | `staff_id`, `permission`; unique together |
 | `platform_settings` **(exists)** | A single row. `audit_retention_months` (24 to 120). |
 | `restaurant_application` **(exists)** | Applicant and restaurant details, `status` (unconfirmed, pending, approved, rejected), `reason`, `decided_by`, `decided_at`, `created_restaurant` |
+| `discovery_listing`, `discovery_listeddish` **(exist)** | The marketplace's public copy of listed branches and their dishes. See decision D26. |
 | `plan`, `plan_limit` | Plan name; limit key and value |
 | `audit_log` **(exists)** | `action`, `source` (api, command), `actor_id`, `target_type`, `target_id`, `restaurant_id` (optional), `ip` (platform events only), `details`, `created_at` (set by PostgreSQL). See below. |
 
@@ -119,8 +120,8 @@ erDiagram
 
 | Table | Main columns and rules |
 |---|---|
-| `restaurant` **(exists)** | `name`, `slug` (unique), `status` (active, suspended), `currency` (default NPR), `city`, `cuisine`, `is_listed`. Later: `plan_id` |
-| `branch` **(exists)** | `name` (unique per restaurant), `address`, `phone`, `timezone` (default Asia/Kathmandu), `opening_hours` (JSON), `day_starts_at`, `is_active` |
+| `restaurant` **(exists)** | `name`, `slug` (unique), `status` (active, suspended), `currency` (default NPR), `city`, `cuisines`, `cover_image`, `logo`, `is_listed`. Later: `plan_id` |
+| `branch` **(exists)** | `name` (unique per restaurant), `address`, `phone`, `timezone` (default Asia/Kathmandu), `opening_hours` (JSON), `day_starts_at`, `accepts_pickup`, `latitude`, `longitude`, `is_active` |
 | `restaurant_profile` **(exists)** | `description`, `phone`, `email` for guests. One per restaurant. |
 | `membership` **(exists)** | `user_id` (empty while invited), `invited_email` (only while invited), `is_owner`, `status` (invited, active, suspended, removed), `suspended_by_owner`. One per person and restaurant, not counting removed ones. |
 | `role` **(exists)** | `name`, `tier` (manager, employee); unique name per restaurant, ignoring case |
@@ -153,16 +154,18 @@ Tables are real rows because orders refer to them. Walls and decoration are JSON
 
 | Table | Main columns and rules |
 |---|---|
-| `customer` | `user_id` (optional), `name`, `phone`. One per restaurant, so restaurants never share customer records. |
-| `table_session` (B) | `table_id`, `waiter_id`, `opened_at`, `closed_at`. At most one open session per table, by partial unique index. |
-| `session_participant` (B) | `session_id`, `customer_id` (optional), `display_name`, `token_hash` |
-| `cart_item` (B) | `participant_id`, `item_id`, `options`, `quantity`, `note` |
-| `order` (B) | `session_id`, `number`, `status`, `priority`, `version`, `placed_at`, `tracking_token_hash` |
-| `order_item` (B) | `order_id`, `item_id`, copied name and unit price, `quantity`, `note`, `status` |
-| `order_item_option` (B) | `order_item_id`, copied name and price change |
-| `order_event` (B) | `order_id`, `type`, `actor_id`, `data`. Add-only. |
-| `order_counter` (B) | `business_day`, `last_number`. Gives short daily order numbers. |
-| `waiter_call` (B) | `session_id`, `status`, `handled_by` |
+| `customer` **(exists)** | `user_id`. One per person and restaurant, so restaurants never share customer records. Has an extra policy like `membership`, so people can find their own rows. |
+| `table_session` (B) **(exists)** | `kind` (dine_in, pickup), `table_id` (empty for pickup), `waiter_id`, `contact_name` and `contact_phone` (pickup), `opened_at`, `closed_at`. At most one open session per table, by partial unique index. |
+| `session_participant` (B) **(exists)** | `session_id`, `customer_id` (optional), `display_name`, `token_hash` |
+| `cart_item` (B) **(exists)** | `session_id`, `participant_id`, `item_id`, `options`, `quantity`, `note` |
+| `order` (B) **(exists)** | `session_id`, `business_day`, `number` (unique per branch and day), `status`, `priority`, `version`, who placed it, `placed_at`, `started_at`, `ready_at`, `served_at` |
+| `order_item` (B) **(exists)** | `order_id`, `item_id`, copied name and unit price, `quantity`, `note`, `status` |
+| `order_item_option` (B) **(exists)** | `order_item_id`, copied name and price change |
+| `order_event` (B) **(exists)** | `order_id`, `type`, `actor_id`, `data`. Add-only. |
+| `order_counter` (B) **(exists)** | `business_day`, `last_number`. Gives short daily order numbers. |
+| `waiter_call` (B) **(exists)** | `session_id`, `reason` (waiter, bill, cleaning), `handled_at`, `handled_by` |
+
+An item is `waiting`, `preparing`, `ready`, `served` or `cancelled`, and the order's status follows from its items.
 
 Order status: `placed → accepted → preparing → ready → served → completed`. `cancelled` is possible before `preparing`; after that it needs a permission and a reason.
 
@@ -176,7 +179,7 @@ Order status: `placed → accepted → preparing → ready → served → comple
 | `payment` (B) | `bill_id`, `method`, `provider`, `amount`, `currency`, `status`, `provider_reference`, `verified_at`; unique `(provider, provider_reference)` |
 | `payment_event` (B) | `payment_id`, `type`, `data` with secrets removed. Add-only. |
 | `refund` (B) | `payment_id`, `amount`, `status`, `reason`, `approved_by` |
-| `idempotency_key` | `key`, `user or guest`, `request_hash`, `response`, `expires_at`; unique per caller |
+| `idempotency_key` **(exists)** | `key`, `caller`, `request_hash`, `status`, `response`; unique per caller. Deleted after a day. |
 | `discount`, `coupon` | Type, value, conditions, validity, usage limit |
 | `coupon_redemption` (B) | `coupon_id`, `bill_id`, `customer_id` |
 

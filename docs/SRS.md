@@ -84,7 +84,7 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 | TBL-1 | Each table has its own QR code, which can be replaced if misused. | 2 |
 | TBL-2 | Table occupancy and cleaning status are shown live. | 3 |
 | WEB-1 | Each restaurant has a public page and menu. | 2 |
-| WEB-4 | Guests can find restaurants by name, city or kind of food. Owners choose whether to be listed. | 2 |
+| WEB-4 | The public website is a marketplace. Guests find restaurants and dishes by name, city, kind of food, distance and opening hours. Owners choose whether to be listed. | 3 |
 | WEB-2 | Owners set branding: logo, colours and images. | 7 |
 | WEB-3 | Owners build their site from a set of configurable sections. | 7 |
 
@@ -99,6 +99,7 @@ It is a website. Desktop and native mobile apps are out of scope, and so are pai
 | ORD-5 | Customers can change or cancel an item until its preparation starts. | 3 |
 | ORD-6 | Several people at a table can add to one shared order. | 3 |
 | ORD-7 | Customers can call a waiter. | 3 |
+| ORD-8 | Customers with an account can order ahead and pick up, where a branch offers it. | 3 |
 | KIT-1 | The Kitchen Display System shows live orders by status and priority. | 3 |
 | OPS-1 | Managers see live orders, set priority, assign waiters and move a party to another table. | 3 |
 

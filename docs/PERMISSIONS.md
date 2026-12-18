@@ -160,7 +160,7 @@ PostgreSQL separates restaurants, but **not** branches. Branch limits exist only
 - **Database:** include `branch_id` in the composite foreign key when both rows must belong to the same branch.
 - **Tests:** try each endpoint, socket and job as an employee of another branch of the same restaurant.
 
-The API rules have code and tests. The invitation email is the first job for a restaurant, and follows the job rules. There are no restaurant-level sockets yet.
+The API and socket rules have code and tests, in `tests/test_every_endpoint.py` and `tests/test_orders.py`.
 
 ## 9. What the tests prove
 
@@ -170,7 +170,7 @@ Most are in `tests/test_restaurant_access.py`. Each attempt to gain power also c
 - A manager cannot raise their own access, edit another manager, or pass on a permission that is missing, not passable, or held only at another branch.
 - A deny override beats any role.
 - An owner can undo any change a manager makes.
-- Suspending a member or restaurant takes effect on the next request. (Closing open sockets comes with the first restaurant socket, in Phase 3.)
+- Suspending a member or restaurant takes effect on the next request. Open sockets are closed at once.
 - No owner can be changed through the staff endpoints, and the last owner can never be removed.
 - Nobody but the right people can complete any step of an ownership change.
 - Power taken away while a request is running no longer counts.

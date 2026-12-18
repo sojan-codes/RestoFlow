@@ -21,7 +21,7 @@ type Owner = Schemas['Owner']
 type Change = Schemas['OwnershipChange']
 type Asking = { kind: 'invite' | 'transfer' } | { kind: 'remove'; owner: Owner }
 
-const KIND: Record<Schemas['KindEnum'], string> = {
+const KIND: Record<Schemas['OwnershipKindEnum'], string> = {
   first: 'First owner invited',
   add: 'Adding an owner',
   transfer: 'Transferring ownership',

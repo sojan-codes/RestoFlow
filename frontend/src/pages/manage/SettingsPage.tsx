@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { ImageUp, LocateFixed } from 'lucide-react'
 import { useState } from 'react'
 
-import { apiGet, apiPost, apiPut, type Schemas } from '../../api/client'
+import { apiGet, apiPost, apiPut, type FieldErrors, type Schemas } from '../../api/client'
 import { Checkbox, Field, Form, fieldErrors } from '../../components/form'
 import {
   Badge,
@@ -13,6 +14,7 @@ import {
   PageHeader,
 } from '../../components/ui'
 import { useAction } from '../../lib/action'
+import { CUISINES, Picture } from '../../lib/brand'
 import { DAYS, dayText, type Hours } from '../../lib/hours'
 import { useRestaurant } from '../../lib/restaurant'
 
@@ -29,7 +31,12 @@ export function SettingsPage() {
       <PageHeader title="Settings" />
       <ErrorNotice error={settings.error} />
       {settings.isPending && <Loading />}
-      {settings.data && <SettingsForm settings={settings.data} />}
+      {settings.data && (
+        <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr]">
+          <SettingsForm settings={settings.data} />
+          <Pictures settings={settings.data} />
+        </div>
+      )}
       <Branches />
     </>
   )
@@ -38,12 +45,14 @@ export function SettingsPage() {
 function SettingsForm({ settings }: { settings: Schemas['RestaurantSettings'] }) {
   const { api, id, restaurant } = useRestaurant()
   const [listed, setListed] = useState(settings.is_listed)
+  const [cuisines, setCuisines] = useState<string[]>(settings.cuisines)
   const save = useAction(
     (values: Record<string, string>) =>
       apiPut(`${api}/settings/`, {
         ...values,
         currency: values.currency?.toUpperCase(),
         is_listed: listed,
+        cuisines,
       }),
     {
       refresh: [
@@ -56,7 +65,7 @@ function SettingsForm({ settings }: { settings: Schemas['RestaurantSettings'] })
   )
   const errors = fieldErrors(save.error)
   return (
-    <Card className="max-w-3xl">
+    <Card>
       <Form onSubmit={save.mutate} error={save.error}>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
@@ -80,15 +89,6 @@ function SettingsForm({ settings }: { settings: Schemas['RestaurantSettings'] })
             optional
             maxLength={100}
             defaultValue={settings.city}
-            errors={errors}
-          />
-          <Field
-            name="cuisine"
-            label="Kind of food"
-            optional
-            maxLength={100}
-            placeholder="Newari, Italian, café…"
-            defaultValue={settings.cuisine}
             errors={errors}
           />
           <Field
@@ -118,6 +118,30 @@ function SettingsForm({ settings }: { settings: Schemas['RestaurantSettings'] })
           defaultValue={settings.description}
           errors={errors}
         />
+        <fieldset>
+          <legend className="text-sm font-medium">
+            Kinds of food <span className="font-normal text-muted">(up to five)</span>
+          </legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {Object.entries(CUISINES).map(([name, { label }]) => {
+              const on = cuisines.includes(name)
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={!on && cuisines.length >= 5}
+                  onClick={() =>
+                    setCuisines(on ? cuisines.filter((c) => c !== name) : [...cuisines, name])
+                  }
+                  className="min-h-9 rounded-full border border-line bg-surface px-3.5 text-sm font-medium transition hover:border-brand disabled:opacity-40 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
         <Checkbox
           label="Show us in the public list of restaurants"
           hint={
@@ -145,6 +169,71 @@ function SettingsForm({ settings }: { settings: Schemas['RestaurantSettings'] })
   )
 }
 
+function Pictures({ settings }: { settings: Schemas['RestaurantSettings'] }) {
+  return (
+    <Card>
+      <h2 className="text-lg font-bold">Pictures</h2>
+      <p className="mt-1 text-sm text-muted">
+        The first thing guests see. A photo of your food in daylight works best.
+      </p>
+      <PictureField
+        kind="cover"
+        label="Cover"
+        src={settings.cover_image}
+        className="aspect-[16/9] w-full"
+      />
+      <PictureField kind="logo" label="Logo" src={settings.logo} className="size-28" />
+    </Card>
+  )
+}
+
+function PictureField(props: {
+  kind: 'cover' | 'logo'
+  label: string
+  src: string | null
+  className: string
+}) {
+  const { api, id, restaurant } = useRestaurant()
+  const save = useAction(
+    (file: File | null) => {
+      const form = new FormData()
+      if (file) form.set('image', file)
+      return apiPost(`${api}/settings/${props.kind}/`, form)
+    },
+    { refresh: [['settings', id]], success: `${props.label} saved` },
+  )
+  return (
+    <div className="mt-5">
+      <p className="mb-2 text-sm font-medium">{props.label}</p>
+      <div className={`@container overflow-hidden rounded-lg ${props.className}`}>
+        <Picture src={props.src} name={restaurant.name} className="size-full" />
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <label className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm font-semibold shadow-card focus-within:outline-2 focus-within:outline-brand hover:border-brand/50">
+          <ImageUp className="size-4" aria-hidden />
+          {save.isPending ? 'Saving…' : `Choose a ${props.label.toLowerCase()}`}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (file) save.mutate(file)
+              event.target.value = ''
+            }}
+          />
+        </label>
+        {props.src && (
+          <Button size="small" variant="quiet" onClick={() => save.mutate(null)}>
+            Remove
+          </Button>
+        )}
+      </div>
+      <ErrorNotice error={save.error} />
+    </div>
+  )
+}
+
 function Branches() {
   const { api, id } = useRestaurant()
   const [editing, setEditing] = useState<Branch | 'new' | null>(null)
@@ -165,7 +254,8 @@ function Branches() {
             <Card className="h-full">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="font-semibold">
-                  {branch.name} {!branch.is_active && <Badge tone="bad">Closed</Badge>}
+                  {branch.name} {!branch.is_active && <Badge tone="bad">Closed</Badge>}{' '}
+                  {branch.accepts_pickup && <Badge tone="brand">Pickup</Badge>}
                 </h3>
                 <Button
                   size="small"
@@ -201,6 +291,7 @@ function Branches() {
 function BranchDialog({ branch, onClose }: { branch: Branch | null; onClose: () => void }) {
   const { api, id } = useRestaurant()
   const [active, setActive] = useState(branch?.is_active ?? true)
+  const [pickup, setPickup] = useState(branch?.accepts_pickup ?? false)
   const [hours, setHours] = useState<Hours>((branch?.opening_hours as Hours | undefined) ?? {})
   const save = useAction(
     (values: Record<string, string>) => {
@@ -212,6 +303,9 @@ function BranchDialog({ branch, onClose }: { branch: Branch | null; onClose: () 
         day_starts_at: values.day_starts_at,
         opening_hours: hours,
         is_active: active,
+        accepts_pickup: pickup,
+        latitude: values.latitude || null,
+        longitude: values.longitude || null,
       }
       return branch
         ? apiPut(`${api}/branches/${branch.id}/`, data)
@@ -338,6 +432,19 @@ function BranchDialog({ branch, onClose }: { branch: Branch | null; onClose: () 
             errors={errors}
           />
         </div>
+        <Checkbox
+          label="Guests can order ahead and pick it up"
+          hint="Only during the opening hours above, and only with an account."
+          checked={pickup}
+          onChange={(event) => setPickup(event.target.checked)}
+        />
+        <fieldset>
+          <legend className="text-sm font-medium">
+            Place on the map{' '}
+            <span className="font-normal text-muted">(optional, for “near me”)</span>
+          </legend>
+          <Coordinates branch={branch} errors={errors} />
+        </fieldset>
         {branch && (
           <Checkbox
             label="This branch is open for business"
@@ -351,6 +458,43 @@ function BranchDialog({ branch, onClose }: { branch: Branch | null; onClose: () 
         </Button>
       </Form>
     </Dialog>
+  )
+}
+
+/** Two numbers, which the browser can fill in while someone is at the restaurant. */
+function Coordinates({ branch, errors }: { branch: Branch | null; errors: FieldErrors }) {
+  const [place, setPlace] = useState({
+    latitude: branch?.latitude ?? '',
+    longitude: branch?.longitude ?? '',
+  })
+  return (
+    <div className="mt-2 grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
+      {(['latitude', 'longitude'] as const).map((name) => (
+        <Field
+          key={name}
+          name={name}
+          label={name === 'latitude' ? 'Latitude' : 'Longitude'}
+          type="number"
+          step="0.00001"
+          optional
+          value={place[name]}
+          onChange={(event) => setPlace({ ...place, [name]: event.target.value })}
+          errors={errors}
+        />
+      ))}
+      <Button
+        onClick={() =>
+          navigator.geolocation?.getCurrentPosition(({ coords }) =>
+            setPlace({
+              latitude: coords.latitude.toFixed(5),
+              longitude: coords.longitude.toFixed(5),
+            }),
+          )
+        }
+      >
+        <LocateFixed aria-hidden /> I am there now
+      </Button>
+    </div>
   )
 }
 

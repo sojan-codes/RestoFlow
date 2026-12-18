@@ -45,7 +45,7 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 4. **The development role owns the tables**, so it could switch the protection off. Production must use the separate roles in [DEPLOYMENT.md](DEPLOYMENT.md). We tested those on 2026-12-18: the app works, and its role was refused every attempt to weaken the protection, including that of the audit log.
 5. **Suspension is enforced in the API and in the email jobs.** Other jobs and WebSockets must check it themselves when they are built. The export job runs for suspended restaurants on purpose.
 6. **Restaurant names, slugs, status and currency can be read by any backend code.** This is by design, but nothing private may be added to that table.
-7. **No WebSocket carries restaurant data yet**, so access over sockets is untested. The rules for them are in [PERMISSIONS.md](PERMISSIONS.md), section 8.
+7. **WebSockets were tested within one process only.** Production needs Redis between processes, which has not been tried yet.
 
 ## 2. Accounts and permissions
 
@@ -142,6 +142,22 @@ Known limits:
 | Listing a restaurant that does not want it | Owners choose to be listed. A suspended restaurant has no public page. | Built |
 | A harmful or revealing upload | Only pictures, at most 8 MB, always drawn anew without their metadata | Built |
 | A misused QR code | It only opens ordering at one table, and can be replaced | Built |
+
+### Ordering
+
+| Risk | Control | Status |
+|---|---|---|
+| A guest choosing their own price | The server works out every price from the menu. Prices sent by a browser are ignored. | Built |
+| One guest acting for another, or at another table | A random secret per person, kept as a hash, in a cookie that scripts cannot read. It works for one visit. | Built |
+| Ordering twice by accident | A key per order (decision D28), and a lock on the visit | Built |
+| Pranks from far away | Pickup needs an account and is limited to 10 starts an hour | Built |
+| Sockets that stay open after access ends | Checked at every change of access and once a minute | Built |
+| A live message giving something away | Messages carry only a type, an ID and a version | Built |
+
+Known limits:
+
+1. **A photo of a table's QR code lets someone join from elsewhere** while the code is valid. Staff see the order and the name, can cancel it, and can replace the code.
+2. **People at one table see each other's names and dishes.** That is the point of ordering together, but someone who joins a visit that was not closed sees it too. Staff should end visits when guests leave.
 
 ### Every endpoint
 

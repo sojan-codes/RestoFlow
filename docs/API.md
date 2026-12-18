@@ -54,7 +54,7 @@ Placing an order, starting a payment, recording a payment and refunding require 
 
 ### Editing the same thing at once
 
-Orders and floor layouts carry a `version`. An update sends the version it was based on, and gets 409 if someone else changed it first.
+Changing a dish of an order sends the order's `version`. Orders and floor layouts carry a `version`. An update sends the version it was based on, and gets 409 if someone else changed it first.
 
 ## 2. Endpoints
 
@@ -129,7 +129,10 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `{r}/menu/categories/`, `{r}/menu/items/` **(exist)** | Menu, with `.../{id}/remove/`, `.../items/{id}/image/` and `.../categories/order/` | 2 |
 | `{b}/menu/`, `{b}/menu/items/{id}/availability/`, `.../price/` **(exist)** | What a branch sells, and its own prices | 2 |
 | `{b}/floors/`, `{b}/tables/`, `{b}/tables/{id}/qr/`, `.../cleaning/` **(exist)** | Tables and QR codes | 2 |
-| `{b}/sessions/`, `{b}/orders/`, `{b}/kitchen/` | Live operations | 3 |
+| `{b}/sessions/`, with `.../{id}/orders/`, `close/`, `transfer/`, `waiter/` **(exist)** | Visits, and what staff do with them | 3 |
+| `{b}/orders/`, `{b}/order-items/{id}/` **(exist)** | All orders; serve, cancel, change, set priority | 3 |
+| `{b}/kitchen/` **(exists)** | Open orders, with `orders/{id}/accept/`, `start/`, `ready/` and `items/{id}/ready/`, `undo/` | 3 |
+| `{b}/waiter-calls/`, `{b}/waiters/`, `{b}/today/` **(exist)** | Calls, who can be assigned, and how the day is going | 3 |
 | `{b}/bills/`, `{b}/payments/`, `{b}/refunds/` | Billing | 4 |
 | `{r}/discounts/`, `{r}/coupons/` | Promotions | 4 |
 | `{b}/stock/`, `{r}/ingredients/`, `{r}/suppliers/`, `{b}/purchases/` | Stock | 5 |
@@ -145,9 +148,13 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 |---|---|---|
 | `GET /public/` **(exists)** | Restaurants that chose to be listed. Search with `q`. | 2 |
 | `GET /public/{slug}/`, `.../menu/?branch=`, `.../tables/{token}/` **(exist)** | Restaurant page, a branch's menu, and the table of a QR code | 2 |
-| `POST /public/{slug}/sessions/` | Join a table with its QR token | 3 |
-| `/public/{slug}/cart/`, `/public/{slug}/orders/` | Cart, place, change and track orders | 3 |
-| `POST /public/{slug}/waiter-calls/` | Call a waiter | 3 |
+| `GET /discover/`, `GET /discover/home/` **(exist)** | Search listed restaurants by words, city, cuisine, distance, opening hours or pickup; and what the start page shows | 3 |
+| `POST /public/{slug}/sessions/` **(exists)** | Join a table with its QR token. Sets the guest's cookie. | 3 |
+| `POST /public/{slug}/pickup/` **(exists)** | Begin an order to pick up. Needs an account. | 3 |
+| `GET /public/{slug}/session/` **(exists)** | The visit: people, cart, orders. 410 once it has ended. | 3 |
+| `/public/{slug}/cart/`, `POST .../orders/`, `.../order-items/{id}/` **(exist)** | Fill the shared cart, send it, change or cancel one's own dishes | 3 |
+| `POST /public/{slug}/waiter-calls/` **(exists)** | Call a waiter, ask for the bill or for cleaning | 3 |
+| `GET /account/visits/` **(exists)** | What the signed-in person ordered, everywhere | 3 |
 | `POST /public/{slug}/bills/{id}/payments/` | Start a payment | 4 |
 
 ### Payment callbacks (Phase 4)
@@ -159,8 +166,8 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | Path | Who | Events | Phase |
 |---|---|---|---|
 | `/ws/health/` **(exists)** | Public | One test message, then closes | 0 |
-| `/ws/restaurants/{id}/branches/{id}/` | Staff | Orders, kitchen, tables, waiter calls, according to permission | 3 |
-| `/ws/public/{slug}/session/` | Guests at a table | Their own cart, orders and bill | 3 |
+| `/ws/restaurants/{id}/branches/{id}/` **(exists)** | Staff | Orders, kitchen, tables, waiter calls, according to permission | 3 |
+| `/ws/public/{slug}/session/` **(exists)** | Guests at a table | Their own cart, orders and bill | 3 |
 | `/ws/restaurants/{id}/chat/` | Staff | Team chat and customer conversations | 6 |
 
 Event format:
@@ -169,4 +176,6 @@ Event format:
 { "type": "order.updated", "id": "0197...", "version": 4 }
 ```
 
-Guest tokens are sent in a cookie or the first message, never in the socket's URL, because URLs end up in server logs.
+Guest tokens are sent in a cookie, never in the socket's URL, because URLs end up in server logs.
+
+The server closes a socket with the code 4403 when the person may not listen (any more), and 4410 when a guest's visit has ended. Browsers do not reconnect after these. Access is checked again at every change of roles, and once a minute.

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, useRouteError, type RouteObject } from 'react-router'
 
+import { CustomerLayout } from './components/CustomerLayout'
 import { Loading } from './components/ui'
 import {
   ForgotPasswordPage,
@@ -11,14 +12,18 @@ import {
   RegisterPage,
   ResetPasswordPage,
 } from './pages/account/EmailLinks'
+import { AccountPage } from './pages/account/AccountPage'
 import { HomePage } from './pages/account/HomePage'
+import { MyOrdersPage } from './pages/account/MyOrdersPage'
 import { SignInPage } from './pages/account/SignIn'
 import { ApplicationPage } from './pages/ApplicationPage'
 import { ApplyPage } from './pages/ApplyPage'
-import { BranchMenuGuestPage, TablePage } from './pages/guest/MenuPages'
-import { FindRestaurantsPage, RestaurantPage } from './pages/guest/RestaurantPages'
+import { MarketHomePage, SearchPage } from './pages/guest/DiscoverPages'
+import { OldMenuAddress } from './pages/guest/MenuPages'
+import { PartnerPage } from './pages/guest/PartnerPage'
+import { RestaurantPage } from './pages/guest/RestaurantPages'
+import { TablePage, VisitPage } from './pages/guest/VisitPages'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { StartPage } from './pages/StartPage'
 import { StatusPage } from './pages/StatusPage'
 
 function CrashPage() {
@@ -54,10 +59,25 @@ export const routes: RouteObject[] = [
     errorElement: <CrashPage />,
     hydrateFallbackElement: <Loading />,
     children: [
-      { path: '/', element: <StartPage /> },
+      {
+        element: <CustomerLayout />,
+        children: [
+          { path: '/', element: <MarketHomePage /> },
+          { path: '/restaurants', element: <SearchPage /> },
+          { path: '/r/:slug', element: <RestaurantPage /> },
+          { path: '/r/:slug/menu/:branchId', element: <OldMenuAddress /> },
+          { path: '/r/:slug/t/:token', element: <TablePage /> },
+          { path: '/r/:slug/visit', element: <VisitPage /> },
+          { path: '/my-orders', element: <MyOrdersPage /> },
+          { path: '/account', element: <AccountPage /> },
+          { path: '/partner', element: <PartnerPage /> },
+          { path: '/apply', element: <ApplyPage /> },
+          { path: '/application', element: <ApplicationPage /> },
+          { path: '/home', element: <HomePage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
       { path: '/status', element: <StatusPage /> },
-      { path: '/apply', element: <ApplyPage /> },
-      { path: '/application', element: <ApplicationPage /> },
       { path: '/login', element: <SignInPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/register/confirm', element: <RegisterConfirmPage /> },
@@ -66,11 +86,6 @@ export const routes: RouteObject[] = [
       { path: '/join', element: <JoinPage /> },
       { path: '/ownership/confirm', element: <OwnershipConfirmPage /> },
       { path: '/ownership/accept', element: <OwnershipAcceptPage /> },
-      { path: '/home', element: <HomePage /> },
-      { path: '/restaurants', element: <FindRestaurantsPage /> },
-      { path: '/r/:slug', element: <RestaurantPage /> },
-      { path: '/r/:slug/menu/:branchId', element: <BranchMenuGuestPage /> },
-      { path: '/r/:slug/t/:token', element: <TablePage /> },
       { path: '/export/:restaurantId', lazy: manage('SuspendedExportPage') },
       { path: '/manage', element: <Navigate to="/home" replace /> },
       {
@@ -81,6 +96,9 @@ export const routes: RouteObject[] = [
           {
             lazy: manage('BranchPage'),
             children: [
+              { path: 'service', lazy: manage('ServicePage') },
+              { path: 'kitchen', lazy: manage('KitchenPage') },
+              { path: 'orders', lazy: manage('OrdersPage') },
               { path: 'tables', lazy: manage('TablesPage') },
               { path: 'menu-today', lazy: manage('BranchMenuPage') },
             ],
@@ -108,7 +126,6 @@ export const routes: RouteObject[] = [
           { path: '*', element: <NotFoundPage /> },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]

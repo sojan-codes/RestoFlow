@@ -1,9 +1,25 @@
 import { useQuery } from '@tanstack/react-query'
+import {
+  BookOpenText,
+  ChefHat,
+  ConciergeBell,
+  Crown,
+  HardDriveDownload,
+  LayoutDashboard,
+  QrCode,
+  ReceiptText,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  UsersRound,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Outlet, useParams } from 'react-router'
 
 import { ApiError, apiGet, type Schemas } from '../../api/client'
-import { Shell, type NavGroup } from '../../components/Shell'
+import { Shell, ShellSelect, type NavGroup } from '../../components/Shell'
 import { ButtonLink, Empty, ErrorNotice, Loading } from '../../components/ui'
 import {
   can,
@@ -98,32 +114,45 @@ function Restaurant({ me, id }: { me: Me; id: string }) {
 }
 
 /** A link shows up once the person holds any of its permissions, at the chosen branch. */
-type Entry = [path: string, label: string, ...needs: (PermissionName | 'member')[]]
+type Entry = [
+  path: string,
+  label: string,
+  icon: LucideIcon,
+  ...needs: (PermissionName | 'member')[],
+]
 const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
-  { entries: [['', 'Overview', 'member']] },
+  { entries: [['', 'Overview', LayoutDashboard, 'member']] },
   {
     title: 'Today',
     atBranch: true,
     entries: [
-      ['tables', 'Tables', 'table.view'],
-      ['menu-today', "Today's menu", 'member'],
+      ['service', 'Service', ConciergeBell, 'order.view'],
+      ['kitchen', 'Kitchen', ChefHat, 'kitchen.view'],
+      ['orders', 'Orders', ReceiptText, 'order.view'],
+      ['menu-today', "Today's menu", UtensilsCrossed, 'member'],
+    ],
+  },
+  {
+    title: 'Set up',
+    entries: [
+      ['menu', 'Menu and prices', BookOpenText, 'menu.edit'],
+      ['tables', 'Tables and QR codes', QrCode, 'table.manage'],
     ],
   },
   {
     title: 'Team',
     entries: [
-      ['staff', 'Staff', 'staff.view'],
-      ['roles', 'Roles', 'staff.view'],
+      ['staff', 'Staff', UsersRound, 'staff.view'],
+      ['roles', 'Roles', ShieldCheck, 'staff.view'],
     ],
   },
   {
     title: 'Restaurant',
     entries: [
-      ['menu', 'Menu and prices', 'menu.edit'],
-      ['settings', 'Settings', 'restaurant.settings'],
-      ['owners', 'Owners', 'ownership.manage'],
-      ['audit-log', 'Audit log', 'audit.view'],
-      ['export', 'Data export', 'data.export'],
+      ['settings', 'Settings', Settings, 'restaurant.settings'],
+      ['owners', 'Owners', Crown, 'ownership.manage'],
+      ['audit-log', 'Audit log', ScrollText, 'audit.view'],
+      ['export', 'Data export', HardDriveDownload, 'data.export'],
     ],
   },
 ]
@@ -139,10 +168,11 @@ function ManageShell() {
   const groups: NavGroup[] = MENU.map(({ title, atBranch, entries }) => ({
     title,
     links: entries
-      .filter(([, , ...needs]) => needs.some((need) => visible(atBranch, need)))
-      .map(([path, label]) => ({
+      .filter(([, , , ...needs]) => needs.some((need) => visible(atBranch, need)))
+      .map(([path, label, icon]) => ({
         to: path ? `/manage/${id}/${path}` : `/manage/${id}`,
         label,
+        icon,
         end: !path,
       })),
   }))
@@ -151,22 +181,16 @@ function ManageShell() {
       me={me}
       name={restaurant.name}
       groups={groups}
+      caption={access.is_owner ? 'Owner' : access.is_manager ? 'Manager' : 'Team'}
       tools={
         access.branches.length > 1 && (
-          <label className="block text-sm text-muted">
-            Branch
-            <select
-              value={branch?.id}
-              onChange={(event) => setBranch(event.target.value)}
-              className="mt-1 min-h-10 w-full rounded-md border border-line bg-surface px-2 text-base text-ink"
-            >
-              {access.branches.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ShellSelect label="Branch" value={branch?.id} onChange={setBranch}>
+            {access.branches.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.name}
+              </option>
+            ))}
+          </ShellSelect>
         )
       }
     >

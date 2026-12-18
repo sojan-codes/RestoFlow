@@ -40,7 +40,8 @@ export function startPage(me: Me): string {
   const [only, ...others] = me.restaurants
   if (only && others.length === 0 && !me.platform) return `/manage/${only.id}`
   if (me.platform && !only) return '/platform'
-  return '/home'
+  // Someone who works nowhere came to eat.
+  return only || me.platform ? '/home' : '/'
 }
 
 function tokenFromAddress() {

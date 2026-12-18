@@ -6,11 +6,17 @@ people at one table, or a guest and the kitchen, cannot work from different pict
 
 import hashlib
 import secrets
+from collections import Counter
 from dataclasses import dataclass, field
+from datetime import timedelta
 from decimal import Decimal
+from statistics import median
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from django.db import connection
+from django.db.models import F, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError
 
@@ -529,3 +535,46 @@ def answer_call(call, member):
     call.handled_at, call.handled_by = timezone.now(), member
     call.save()
     live.session_changed(call.session, "waiter.answered")
+
+
+# --- how the day is going ------------------------------------------------------------------
+
+
+def today(branch):
+    now = timezone.now()
+    day = branch.business_day(now)
+    orders = Order.objects.filter(branch=branch).exclude(status=Status.CANCELLED)
+    here = list(orders.filter(business_day=day).values("placed_at", "ready_at", "status"))
+    items = OrderItem.objects.filter(
+        order__in=orders.filter(business_day=day), branch=branch
+    ).exclude(status=Item.CANCELLED)
+    zone = ZoneInfo(branch.timezone)
+    hours = Counter(row["placed_at"].astimezone(zone).hour for row in here)
+    first = branch.day_starts_at.hour
+    waits = [
+        (row["ready_at"] - row["placed_at"]).total_seconds() / 60 for row in here if row["ready_at"]
+    ]
+    tables = DiningTable.objects.filter(branch=branch, is_archived=False)
+    visits = TableSession.objects.filter(branch=branch)
+    return {
+        "business_day": day,
+        "orders": len(here),
+        "orders_last_week": orders.filter(
+            business_day=day - timedelta(days=7), placed_at__lte=now - timedelta(days=7)
+        ).count(),
+        "ordered_value": items.aggregate(
+            total=Coalesce(Sum(F("unit_price") * F("quantity")), Decimal("0.00"))
+        )["total"],
+        "open_orders": sum(row["status"] in Order.OPEN for row in here),
+        "visits": visits.filter(orders__business_day=day).distinct().count(),
+        "minutes_to_ready": round(median(waits)) if waits else None,
+        "tables": tables.count(),
+        "tables_taken": visits.filter(closed_at=None, table__isnull=False).count(),
+        # A business day starts in the morning, so the hours after midnight come last.
+        "hours": [{"hour": (first + n) % 24, "orders": hours[(first + n) % 24]} for n in range(24)],
+        "dishes": list(
+            items.values("name")
+            .annotate(quantity=Sum("quantity"))
+            .order_by("-quantity", "name")[:5]
+        ),
+    }

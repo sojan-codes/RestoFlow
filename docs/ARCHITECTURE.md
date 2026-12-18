@@ -36,7 +36,8 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `tenancy` | Restaurants, branches, tenant context, isolation tools | 1 (exists) |
 | `access` | Memberships, invitations, roles, permissions, ownership, base views | 1 (exists) |
 | `menu`, `tables` | Menu; tables, QR codes, floors | 2 (exists) |
-| `orders` | Table sessions, carts, orders, kitchen | 3 |
+| `orders` | Visits, carts, orders, kitchen, pickup | 3 (exists) |
+| `discovery` | The public marketplace: search across restaurants | 3 (exists) |
 | `billing`, `payments` | Bills and receipts; providers and verification | 4 |
 | `inventory`, `workforce` | Stock and suppliers; shifts, tasks, pay | 5 |
 | `engagement`, `messaging` | Reservations, reviews, loyalty; chat and support | 6 |
@@ -80,10 +81,14 @@ Calls to outside services, such as payment providers, must happen outside this t
 
 One React application, with areas split into separately loaded bundles so a customer's phone does not download the staff screens or 3D code:
 
-- `/` platform home and registration
-- `/r/{slug}` a restaurant's public site and ordering
-- `/manage/{restaurant}` owner, manager and employee screens
-- `/platform` platform administration
+- **Customers:** `/` and `/restaurants` to find a place, `/r/{slug}` a restaurant and its menu, `/r/{slug}/visit` ordering, `/my-orders`
+- **Restaurant owners who want to join:** `/partner`, `/apply`
+- **Restaurant staff:** `/manage/{restaurant}`
+- **Platform staff:** `/platform`
+
+Each area has its own navigation, and nobody needs to pass through another one. `/home` lists the places where a person works.
+
+The design system is in `src/index.css` (colours, type, motion) and `src/components/ui.tsx`. Screens use those colours by name, so a part of the page can be themed, as the dark kitchen screen does.
 
 Server data lives in TanStack Query. API types are generated from the backend's OpenAPI schema, so a changed endpoint shows up as a type error.
 
@@ -167,3 +172,12 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 **D24. Uploaded pictures are drawn anew.** Only JPEG, PNG and WebP are read, and each is saved as a new WebP file. This removes the location that phones store in photos, and anything hidden in the file.
 
 **D25. Nothing that costs money.** The project owner decided on 2026-12-18 that the project uses no paid service, API or licence without their permission. Where a feature would need one, we build a free local alternative.
+
+**D26. The marketplace searches a separate copy.** Guests search across restaurants, which row-level security rightly prevents on tenant tables. So `discovery` keeps its own table with only what a restaurant's public page shows anyway. One function writes it, naming each field, and only for restaurants that chose to be listed. Whether a restaurant may be shown is looked up again at every search, so a suspension counts at once.
+
+**D27. An order's status follows from its items.** Kitchens finish dishes one by one. Keeping a separate status for the order would let the two disagree. Guests can change a dish while it is `waiting`; from `preparing` on, cancelling takes a permission and a reason.
+
+**D28. A repeated request does its work once.** Placing an order needs a random key from the browser. The answer is stored in the same transaction as the order, so there is never one without the other, and a second request with the same key waits for the first and gets its answer.
+
+**D29. Pickup needs an account, ordering at a table does not.** At a table, the staff can see who ordered. Someone ordering from elsewhere must be reachable, and a confirmed email address stops most pranks. Home delivery is not planned.
+

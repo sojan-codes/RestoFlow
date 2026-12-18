@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-**Current phase:** Phases 1 and 2 are complete. Phase 3 (ordering and kitchen) is next.
+**Current phase:** Phases 1 to 3 are complete. Phase 4 (billing and payments) is next.
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
@@ -93,15 +93,27 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - A test tries every endpoint as the wrong person. It finds new endpoints by itself.
 - 518 backend and 28 frontend tests, and a walkthrough in Chrome on a computer and a phone screen.
 
+### Phase 3: ordering, kitchen and marketplace
+
+- Guests at a table share one cart on their own phones, and can change a dish until the kitchen starts on it.
+- Orders for pickup, from anywhere, for people with an account.
+- Kitchen screen, live service view for waiters, taking orders at the table, urgent orders, waiter calls, assigning waiters, and moving a party to another table.
+- Live updates over WebSockets. In Chrome an order was in the kitchen after 0.85 seconds; the target is 2.
+- The public site became a marketplace: search by place, dish, cuisine, distance and opening hours, with restaurants ranked by real orders. Registering a restaurant moved to its own area for partners.
+- A new design system with its own type, colours and components, used on every screen.
+- An overview for each branch with today's orders, value, tables and best sellers.
+- Demo data with eight fictional restaurants, public-domain pictures and five weeks of orders.
+- 590 backend and 33 frontend tests.
+
 ## Not built yet
 
-No order, kitchen or payment code yet.
+No bills, payments, stock, shifts, reservations, reviews, chat, floor plans or reports yet. Redis has not been tried: development runs in one process.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task
 
-Phase 3: table sessions, carts, orders, kitchen screen, live updates and waiter calls. See `docs/ROADMAP.md`.
+Phase 4: bills, splitting, recorded and simulated payments, discounts, receipts and refunds. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -132,10 +144,16 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D23: QR tokens are stored as they are, so codes can be printed again.
 - D24: Uploaded pictures are drawn anew.
 - D25: Nothing that costs money.
+- D26: The marketplace searches a separate copy that holds only public details.
+- D27: An order's status follows from its items.
+- D28: A repeated request does its work once.
+- D29: Pickup needs an account, ordering at a table does not.
 
 Made by the project owner on 2026-12-18:
 
 - MIT licence.
+- The public website is for finding restaurants and ordering food. Owners have their own area.
+- The frontend must look and feel like a professional product on every screen, with a review of the whole at the end.
 - No paid service, API, subscription or licence without explicit permission. Payments are simulated and labelled as such, unless a provider is free to integrate.
 - Launch market Nepal, with NPR and Asia/Kathmandu as defaults.
 - Tax and invoice rules are settled before billing is built (Phase 4). The billing design stays flexible until then.

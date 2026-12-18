@@ -1,3 +1,11 @@
+import {
+  Inbox,
+  ScrollText,
+  Settings,
+  Store,
+  UsersRound,
+  type LucideIcon,
+} from 'lucide-react'
 import { createContext, useContext } from 'react'
 import { Navigate, Outlet } from 'react-router'
 
@@ -8,12 +16,12 @@ import { SignedIn } from '../account/SignIn'
 
 type PlatformPermission = Schemas['PlatformPermissionEnum']
 
-const LINKS: [path: string, label: string, needs: PlatformPermission][] = [
-  ['applications', 'Applications', 'platform.application.review'],
-  ['restaurants', 'Restaurants', 'platform.restaurant.view'],
-  ['staff', 'Platform staff', 'platform.staff.manage'],
-  ['audit-log', 'Audit log', 'platform.audit.view'],
-  ['settings', 'Settings', 'platform.settings.manage'],
+const LINKS: [path: string, label: string, icon: LucideIcon, needs: PlatformPermission][] = [
+  ['applications', 'Applications', Inbox, 'platform.application.review'],
+  ['restaurants', 'Restaurants', Store, 'platform.restaurant.view'],
+  ['staff', 'Platform staff', UsersRound, 'platform.staff.manage'],
+  ['audit-log', 'Audit log', ScrollText, 'platform.audit.view'],
+  ['settings', 'Settings', Settings, 'platform.settings.manage'],
 ]
 
 const Permissions = createContext<string[]>([])
@@ -38,12 +46,17 @@ export function PlatformLayout() {
           )
         }
         const permissions = me.platform.permissions
-        const links = LINKS.filter(([, , needs]) => permissions.includes(needs)).map(
-          ([path, label]) => ({ to: `/platform/${path}`, label }),
+        const links = LINKS.filter(([, , , needs]) => permissions.includes(needs)).map(
+          ([path, label, icon]) => ({ to: `/platform/${path}`, label, icon }),
         )
         return (
           <Permissions value={permissions}>
-            <Shell me={me} name="Platform" groups={[{ links }]}>
+            <Shell
+              me={me}
+              name="Platform"
+              caption="Administration"
+              groups={[{ links }]}
+            >
               <Outlet />
             </Shell>
           </Permissions>
@@ -56,7 +69,7 @@ export function PlatformLayout() {
 /** Opens the first page this person may see. */
 export function PlatformStart() {
   const allowed = usePlatformCan()
-  const first = LINKS.find(([, , needs]) => allowed(needs))
+  const first = LINKS.find(([, , , needs]) => allowed(needs))
   if (first) return <Navigate to={`/platform/${first[0]}`} replace />
   return <p>You have no permissions yet. Ask the Platform Owner.</p>
 }

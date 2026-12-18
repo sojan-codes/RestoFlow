@@ -28,7 +28,7 @@ test('a visitor signs in and lands where they wanted to go', async () => {
   await type('Email', 'asha@example.com')
   await type('Password', 'correct horse battery')
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-  expect(await screen.findByRole('heading', { name: 'Hello, Asha' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: /Asha$/ })).toBeTruthy()
   expect(router.state.location.pathname).toBe('/manage/r1')
 })
 

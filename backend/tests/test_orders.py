@@ -723,3 +723,25 @@ def test_own_visits_are_only_ones_own(shop, b, asha):
     assert {v["restaurant"] for v in mine} == {"Restaurant a", "Restaurant b"}
     assert len(mine) == 2
     assert Browser().get("/account/visits/").status_code == 401
+
+
+def test_how_the_day_is_going(shop, ordered, cook, waiter):
+    late = Guest(shop, table=1)
+    late.add(shop.tea, quantity=5)
+    late.order()
+    elsewhere = Guest(shop, table=2)
+    elsewhere.add(shop.tea)
+    elsewhere.order()
+    gone = Guest(shop, "Gone", table=1)
+    gone.add(shop.tea)
+    order = gone.order().json()["orders"][0]
+    waiter.do(f"orders/{order['id']}/cancel/")
+    cook.do(f"kitchen/orders/{first(ordered)['id']}/ready/")
+    day = waiter.get(f"{waiter.here}/today/").json()
+    assert (day["orders"], day["open_orders"], day["visits"]) == (2, 2, 2)
+    assert (day["ordered_value"], day["minutes_to_ready"]) == ("762.50", 0)
+    assert (day["tables"], day["tables_taken"]) == (2, 2)
+    assert day["dishes"] == [{"name": "Tea", "quantity": 5}, {"name": "Momo", "quantity": 2}]
+    assert sum(hour["orders"] for hour in day["hours"]) == 2
+    assert day["hours"][0]["hour"] == 4 and len(day["hours"]) == 24
+    assert cook.get(f"{cook.here}/today/").status_code == 403

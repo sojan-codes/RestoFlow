@@ -139,6 +139,34 @@ def orders_for_display(orders):
     )
 
 
+class HourSerializer(serializers.Serializer):
+    hour = serializers.IntegerField(help_text="In the branch's own time")
+    orders = serializers.IntegerField()
+
+
+class SoldDishSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    quantity = serializers.IntegerField()
+
+
+class TodaySerializer(serializers.Serializer):
+    """How the current business day is going."""
+
+    business_day = serializers.DateField()
+    orders = serializers.IntegerField()
+    orders_last_week = serializers.IntegerField(
+        help_text="The same weekday a week ago, up to the same time"
+    )
+    ordered_value = money(help_text="Of what was ordered, not what was paid")
+    open_orders = serializers.IntegerField()
+    visits = serializers.IntegerField()
+    minutes_to_ready = serializers.IntegerField(allow_null=True, help_text="Median")
+    tables = serializers.IntegerField()
+    tables_taken = serializers.IntegerField()
+    hours = HourSerializer(many=True)
+    dishes = SoldDishSerializer(many=True)
+
+
 class OrderPageSerializer(serializers.Serializer):
     results = OrderSerializer(many=True)
     next_cursor = serializers.UUIDField(allow_null=True)

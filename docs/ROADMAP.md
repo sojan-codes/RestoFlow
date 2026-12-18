@@ -29,9 +29,9 @@ Branches, menu with images and options, availability per branch, tables with QR 
 
 *Done when:* a guest can scan a code and browse the correct branch's menu on a phone.
 
-## Phase 3: Ordering and kitchen
+## Phase 3: Ordering, kitchen and marketplace (complete)
 
-Table sessions, carts, group ordering, order changes before preparation, live order board, Kitchen Display System, waiter assignment and calls, table transfer, cleaning status. Redis is introduced here.
+Table sessions, carts, group ordering, order changes before preparation, live order board, Kitchen Display System, waiter assignment and calls, table transfer, cleaning status, pickup orders, and the public marketplace. Redis is needed in production from here on.
 
 *Done when:* an order goes from a guest's phone to the kitchen and back to "served", live, and screens recover after losing their connection.
 
@@ -70,6 +70,8 @@ Revenue, expenses, profit, branch and period comparison, employee performance, p
 ## Phase 9: Launch readiness and independent deployment
 
 Two-factor sign-in, Content Security Policy, archiving of old audit records, containers, backup and restore, monitoring, load testing, single-restaurant setup, plan limits, installation guide, external security review.
+
+Also a review of the design and usability of the whole frontend.
 
 *Done when:* someone new can install it from the guide, and the checklist in [SECURITY.md](SECURITY.md) section 6 is complete.
 

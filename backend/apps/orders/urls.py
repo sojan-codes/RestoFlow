@@ -14,6 +14,7 @@ branch = [
     path("sessions/", views.SessionListView.as_view()),
     path("sessions/<uuid:session_id>/", include(session)),
     path("waiters/", views.WaiterListView.as_view()),
+    path("today/", views.TodayView.as_view()),
     path("orders/", views.OrderListView.as_view()),
     path("orders/<uuid:order_id>/serve/", views.OrderServeView.as_view()),
     path("orders/<uuid:order_id>/priority/", views.OrderPriorityView.as_view()),

@@ -2822,6 +2822,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/TableQr'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/today/:
+    get:
+      operationId: today
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Today'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/waiter-calls/:
     get:
       operationId: waiter_call_list
@@ -4854,6 +4883,17 @@ components:
       description: |-
         * `ok` - ok
         * `unavailable` - unavailable
+    Hour:
+      type: object
+      properties:
+        hour:
+          type: integer
+          description: In the branch's own time
+        orders:
+          type: integer
+      required:
+      - hour
+      - orders
     ImageUpload:
       type: object
       properties:
@@ -6639,6 +6679,16 @@ components:
             $ref: '#/components/schemas/Session'
       required:
       - results
+    SoldDish:
+      type: object
+      properties:
+        name:
+          type: string
+        quantity:
+          type: integer
+      required:
+      - name
+      - quantity
     Staff:
       type: object
       properties:
@@ -6752,6 +6802,55 @@ components:
       description: |-
         * `manager` - Manager
         * `employee` - Employee
+    Today:
+      type: object
+      description: How the current business day is going.
+      properties:
+        business_day:
+          type: string
+          format: date
+        orders:
+          type: integer
+        orders_last_week:
+          type: integer
+          description: The same weekday a week ago, up to the same time
+        ordered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Of what was ordered, not what was paid
+        open_orders:
+          type: integer
+        visits:
+          type: integer
+        minutes_to_ready:
+          type: integer
+          nullable: true
+          description: Median
+        tables:
+          type: integer
+        tables_taken:
+          type: integer
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hour'
+        dishes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoldDish'
+      required:
+      - business_day
+      - dishes
+      - hours
+      - minutes_to_ready
+      - open_orders
+      - ordered_value
+      - orders
+      - orders_last_week
+      - tables
+      - tables_taken
+      - visits
     Tracking:
       type: object
       properties:

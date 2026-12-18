@@ -28,6 +28,7 @@ from .serializers import (
     ReasonSerializer,
     SessionSerializer,
     TableChoiceSerializer,
+    TodaySerializer,
     WaiterCallSerializer,
     WaiterChoiceSerializer,
     WaiterSerializer,
@@ -219,6 +220,14 @@ class OrderListView(OrderView):
                 raise ValidationError({"day": ["Write it as 2026-12-31."]}) from error
         page, cursor = newest_first(orders_for_display(orders), request)
         return Response({"results": OrderSerializer(page, many=True).data, "next_cursor": cursor})
+
+
+class TodayView(BranchAPIView):
+    required_permissions = {"GET": P.ORDER_VIEW}
+
+    @extend_schema(operation_id="today", responses=TodaySerializer)
+    def get(self, request, restaurant_id, branch_id):
+        return Response(TodaySerializer(services.today(self.branch)).data)
 
 
 class OrderServeView(OrderView):
