@@ -3,25 +3,27 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 
+import { ApiError } from './api/client'
 import './index.css'
-import { ApplicationPage } from './pages/ApplicationPage'
-import { ApplyPage } from './pages/ApplyPage'
-import { NotFoundPage } from './pages/NotFoundPage'
-import { StatusPage } from './pages/StatusPage'
+import { ActionProvider } from './lib/action'
+import { routes } from './routes'
 
-const queryClient = new QueryClient()
-
-const router = createBrowserRouter([
-  { path: '/', element: <StatusPage /> },
-  { path: '/apply', element: <ApplyPage /> },
-  { path: '/application', element: <ApplicationPage /> },
-  { path: '*', element: <NotFoundPage /> },
-])
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Repeat only what may work the second time: not a refusal, but a lost connection.
+      retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status < 500),
+    },
+  },
+})
+const router = createBrowserRouter(routes)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ActionProvider>
+        <RouterProvider router={router} />
+      </ActionProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

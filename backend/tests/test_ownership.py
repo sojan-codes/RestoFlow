@@ -11,6 +11,7 @@ from django_tasks_db.models import DBTaskResult
 
 from apps.access import ownership
 from apps.access.models import Membership, OwnershipChange
+from apps.access.services import create_restaurant
 from apps.audit.models import AuditLog
 from apps.platform_admin.models import PlatformStaff
 from apps.tenancy.context import tenant_context
@@ -476,6 +477,21 @@ class TestRecovery:
         self.end_waiting(a)
         open_link(new, "accept", token)
         assert code(open_link(friend, "accept", pending)) == "invalid_link"
+
+    def test_a_cancelled_recovery_leaves_the_first_invitation_usable(self, boss, new):
+        """The restaurant has no owner yet, so without its invitation nobody could enter it."""
+        restaurant = create_restaurant(name=NAME, slug="no-owner-yet")
+        ownership.invite_first_owner(restaurant=restaurant, email="first@example.com")
+        with tenant_context(restaurant.id):
+            OwnershipChange.objects.update(expires_at=timezone.now())
+        started = self.start(boss, restaurant)
+        assert started.status_code == 201
+        path = f"/platform/restaurants/{restaurant.id}/recoveries/{started.json()['id']}/cancel/"
+        assert boss.post(path).status_code == 204
+        mails()
+        ownership.resend_first_invitation(restaurant.id)
+        token = token_for(mails(), "first@example.com", "accept")
+        assert open_link(make_user("first"), "accept", token).status_code == 200
 
     def test_the_database_insists_on_a_waiting_time(self, a):
         with (

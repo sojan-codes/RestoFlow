@@ -41,18 +41,14 @@ export function StatusPage() {
     <main className="mx-auto max-w-xl px-6 py-16">
       <h1 className="text-2xl font-semibold">Restaurant Management Platform</h1>
       <p className="mt-2 text-muted">
-        In development. You can already apply for a restaurant. Signing in and everything else has
-        no screens yet.
+        Checks whether the parts of the platform can reach each other.
       </p>
       <ul className="mt-8 divide-y divide-line rounded-lg border border-line bg-surface px-5">
         <StatusRow name="API and database" detail="GET /api/v1/health/" state={api} />
         <StatusRow name="Real-time connection" detail="WebSocket /ws/health/" state={socket} />
       </ul>
-      <Link
-        to="/apply"
-        className="mt-8 inline-block rounded-md bg-brand px-5 py-2.5 font-medium text-white"
-      >
-        Apply for your restaurant
+      <Link to="/" className="mt-8 inline-block text-brand underline">
+        Go to the start page
       </Link>
     </main>
   )

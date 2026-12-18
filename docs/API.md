@@ -84,7 +84,7 @@ Orders and floor layouts carry a `version`. An update sends the version it was b
 
 Registration and reset requests always answer 202, whether or not the email has an account. Failed sign-ins always give the same 401 with the code `invalid_credentials`.
 
-Links in emails open the frontend pages `/application` (exists), `/register/confirm`, `/reset-password`, `/join`, `/ownership/confirm` and `/ownership/accept`, with the token after `#token=`. The others come in step 6.
+Links in emails open the frontend pages `/application`, `/register/confirm`, `/reset-password`, `/join`, `/ownership/confirm` and `/ownership/accept`, with the token after `#token=`.
 
 ### Platform (Phase 1)
 

@@ -1,0 +1,62 @@
+import { createContext, useContext } from 'react'
+import { Navigate, Outlet } from 'react-router'
+
+import type { Schemas } from '../../api/client'
+import { Shell } from '../../components/Shell'
+import { ButtonLink } from '../../components/ui'
+import { SignedIn } from '../account/SignIn'
+
+type PlatformPermission = Schemas['PlatformPermissionEnum']
+
+const LINKS: [path: string, label: string, needs: PlatformPermission][] = [
+  ['applications', 'Applications', 'platform.application.review'],
+  ['restaurants', 'Restaurants', 'platform.restaurant.view'],
+  ['staff', 'Platform staff', 'platform.staff.manage'],
+  ['audit-log', 'Audit log', 'platform.audit.view'],
+  ['settings', 'Settings', 'platform.settings.manage'],
+]
+
+const Permissions = createContext<string[]>([])
+
+export function usePlatformCan() {
+  const permissions = useContext(Permissions)
+  return (permission: PlatformPermission) => permissions.includes(permission)
+}
+
+export function PlatformLayout() {
+  return (
+    <SignedIn>
+      {(me) => {
+        if (!me.platform) {
+          return (
+            <main className="mx-auto max-w-xl px-6 py-16">
+              <h1 className="text-2xl font-semibold">This area is for platform staff</h1>
+              <ButtonLink to="/home" className="mt-6">
+                Go to my account
+              </ButtonLink>
+            </main>
+          )
+        }
+        const permissions = me.platform.permissions
+        const links = LINKS.filter(([, , needs]) => permissions.includes(needs)).map(
+          ([path, label]) => ({ to: `/platform/${path}`, label }),
+        )
+        return (
+          <Permissions value={permissions}>
+            <Shell me={me} name="Platform" groups={[{ links }]}>
+              <Outlet />
+            </Shell>
+          </Permissions>
+        )
+      }}
+    </SignedIn>
+  )
+}
+
+/** Opens the first page this person may see. */
+export function PlatformStart() {
+  const allowed = usePlatformCan()
+  const first = LINKS.find(([, , needs]) => allowed(needs))
+  if (first) return <Navigate to={`/platform/${first[0]}`} replace />
+  return <p>You have no permissions yet. Ask the Platform Owner.</p>
+}

@@ -104,7 +104,8 @@ def _tell_owners(notice):
 
 def set_restaurant_status(*, request, restaurant_id, status, action, **details):
     with transaction.atomic():
-        # The restaurant's context is used only to change its row. No tenant data is read.
+        # The restaurant's context is used only to change its row and to email its owners.
+        # Nothing read there is shown to the person on the platform.
         with tenant_context(restaurant_id):
             restaurant = Restaurant.objects.select_for_update().filter(id=restaurant_id).first()
             if restaurant is None:

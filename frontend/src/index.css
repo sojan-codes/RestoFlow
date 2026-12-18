@@ -3,15 +3,56 @@
 /* Colours go through variables so restaurant branding can override them later. */
 @theme {
   --color-brand: #b4451f;
+  --color-brand-soft: #f9ebe4;
   --color-ink: #1f1a17;
   --color-muted: #6b625c;
   --color-surface: #ffffff;
   --color-canvas: #f7f4f1;
   --color-line: #e4ddd7;
   --color-good: #18794e;
+  --color-good-soft: #e6f4ec;
   --color-bad: #b42318;
+  --color-bad-soft: #fdecea;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fdf1dc;
+  --color-info: #1f5f8b;
+  --color-info-soft: #e6f0f7;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 }
 
-body {
-  @apply bg-canvas text-ink antialiased;
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+  /* Tailwind resets this, but people expect a hand over something they can press. */
+  button:not(:disabled),
+  summary,
+  select,
+  label:has(input[type='checkbox'], input[type='radio']) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+  dialog::backdrop {
+    background: rgb(31 26 23 / 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
 }

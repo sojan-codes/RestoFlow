@@ -2,7 +2,7 @@
 
 A multi-tenant, web-based platform for running restaurants. Many restaurants share one installation with their data kept apart, and anyone will be able to run their own copy.
 
-The project is at an early stage. The backend has sign-in, platform staff, restaurant applications, branches, staff roles and permissions, ownership, data export and an audit log, with each restaurant's data kept apart. The only screens are a status page and the public application form, so a restaurant cannot work with it yet. See [PROGRESS.md](PROGRESS.md).
+The project is at an early stage. The backend has sign-in, platform staff, restaurant applications, branches, staff roles and permissions, ownership, data export and an audit log, with each restaurant's data kept apart. There are screens for all of this, but no menu, orders or payments yet. See [PROGRESS.md](PROGRESS.md).
 
 ## Documents
 
@@ -47,6 +47,12 @@ To create the first Platform Owner, run this and answer the questions:
 backend/.venv/Scripts/python backend/manage.py create_platform_owner --email you@example.com
 ```
 
+For a sample restaurant with a sign-in for every kind of person, run this in development. It writes the sign-ins to `.local/demo-logins.txt`:
+
+```powershell
+backend/.venv/Scripts/python backend/manage.py seed_demo
+```
+
 On other systems, or to use your own PostgreSQL server, copy `backend/.env.example` to `backend/.env` and fill it in instead of step 1.
 
 ## Running it
@@ -73,7 +79,7 @@ npm --prefix frontend run dev
 
 The second one runs background jobs. In development, emails are not sent: they appear in that terminal, including registration and password reset links.
 
-Open http://localhost:5173. Both rows on the page should say "Working".
+Open http://localhost:5173. On http://localhost:5173/status, both rows should say "Working".
 
 ## Checks
 
@@ -111,7 +117,9 @@ backend/apps/        one Django app per area (core, accounts, audit, tenancy, ac
                      platform_admin, applications, exports)
 backend/tests/       tests, including the tenant isolation attacks
 frontend/src/api/    API client and generated types
-frontend/src/pages/  one component per route
+frontend/src/pages/  one component per route: account, manage (restaurants), platform
+frontend/src/lib/    session, permissions, and how changes are sent
+frontend/src/components/  shared design
 scripts/             development helpers
 docs/                planning documents
 ```

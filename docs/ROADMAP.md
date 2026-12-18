@@ -1,6 +1,6 @@
 # Roadmap
 
-Each phase ends with working, tested software and waits for approval before the next. The order follows dependencies: nothing tenant-related is built before isolation is proven.
+Each phase ends with working, tested software. The order follows dependencies: nothing tenant-related is built before isolation is proven.
 
 Every phase must also:
 
@@ -19,7 +19,7 @@ Planning documents, backend and frontend skeletons, development database.
 3. **Platform staff and audit log (complete).** The three platform roles, the command that creates the first Platform Owner, the audit log, and the restaurant list with suspension, moved here from item 5.
 4. **Restaurant roles and permissions (complete).** Custom roles, permissions per branch, the rules on who may give what, invitations, the restaurant's own audit log, and the retention setting.
 5. **Applications, ownership and data export (complete).** Public form with status page, review, approval that creates the restaurant and invites its owner, several owners, transfer, removal, recovery, and protected data export.
-6. **Screens** for all of the above.
+6. **Screens (complete)** for all of the above.
 
 *Done when:* a restaurant can apply, be approved, sign in, and add a manager and a waiter, and the tests in [PERMISSIONS.md](PERMISSIONS.md) section 9 pass.
 
@@ -74,19 +74,3 @@ Two-factor sign-in, Content Security Policy, archiving of old audit records, con
 *Done when:* someone new can install it from the guide, and the checklist in [SECURITY.md](SECURITY.md) section 6 is complete.
 
 If real restaurants should try the platform earlier, the security items in Phase 9 move ahead of that trial.
-
-## The next task
-
-**Phase 1, step 6: screens for Phase 1.**
-
-Everything built so far works only through the API, apart from the application form. This step makes it usable:
-
-- sign-in, registration, password reset, and confirming the password;
-- the pages that email links open: joining a team, and confirming or accepting ownership;
-- for owners and managers: dashboard, staff, roles, owners, audit log and data export;
-- for the platform: applications, restaurants, staff, audit log, settings and recovery;
-- a shared design with navigation that shows only what the person may use.
-
-The API keeps making every decision. Screens only hide what would be refused anyway.
-
-After this step, Phase 1 is complete: a restaurant can apply, be approved, sign in, and add a manager and a waiter.

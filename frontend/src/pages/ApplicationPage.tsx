@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { ApiError, apiPost, type ApplicationStatus } from '../api/client'
+import { useLinkToken } from '../lib/session'
 
 const STATUS: Record<ApplicationStatus['status'], { title: string; text: string }> = {
   unconfirmed: { title: 'Not confirmed yet', text: 'Open the link in your email to confirm.' },
@@ -19,13 +19,7 @@ const STATUS: Record<ApplicationStatus['status'], { title: string; text: string 
 
 /** Opened from the link in the email. Opening it also confirms the application. */
 export function ApplicationPage() {
-  // The token is in the part after #, which browsers do not send to servers.
-  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token'))
-
-  useEffect(() => {
-    // Take it out of the address bar, so it is not shared or photographed by accident.
-    if (token) window.history.replaceState(window.history.state, '', window.location.pathname)
-  }, [token])
+  const token = useLinkToken()
 
   const application = useQuery({
     queryKey: ['application', token],

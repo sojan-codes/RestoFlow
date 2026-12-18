@@ -1,0 +1,5 @@
+export { ApplicationsPage } from './ApplicationsPage'
+export { PlatformLayout, PlatformStart } from './PlatformLayout'
+export { PlatformAuditLogPage, PlatformSettingsPage } from './PlatformOtherPages'
+export { PlatformStaffPage } from './PlatformStaffPage'
+export { RestaurantsPage } from './RestaurantsPage'

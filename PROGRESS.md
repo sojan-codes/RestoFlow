@@ -2,7 +2,9 @@
 
 Last updated: 2026-12-18
 
-**Current phase:** Phase 1, step 5 (applications, ownership and data export) is complete. Waiting for approval to start step 6.
+**Current phase:** Phase 1 is complete. Phase 2 (restaurant setup and public menu) is next.
+
+On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
 ## Done
 
@@ -71,15 +73,25 @@ Last updated: 2026-12-18
 - 427 backend and 7 frontend tests. We also removed or weakened 61 protections one at a time. The tests caught 60; one was made stricter and now catches the last one too.
 - The tests now refuse to run with development settings. Before, loading `.env` first could have made them delete real export files.
 
+### Phase 1, step 6: screens
+
+- Start page, sign-in, registration, password reset, and the pages that links in emails open.
+- For restaurants: overview, staff, roles, owners, audit log and data export. For the platform: applications, restaurants with suspension and recovery, staff, audit log and settings.
+- The menu shows only what the person may use. The API still decides.
+- Sensitive actions ask for the password in a window and then continue.
+- `manage.py seed_demo` fills a development database with a sample restaurant and sign-ins.
+- Fixed: cancelling a recovery could leave a restaurant without any way to invite its first owner.
+- 428 backend and 20 frontend tests. The path from application to a working manager and waiter was also walked through in Chrome with real emails.
+
 ## Not built yet
 
-Everything a restaurant or customer would use. There are no screens apart from the status page and the application form, and no menu, order or payment code.
+No menu, table, order or payment code yet.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
-## Next task (needs approval)
+## Next task
 
-Phase 1, step 6: screens for Phase 1. See `docs/ROADMAP.md`.
+Phase 2: branches, menu, tables with QR codes, and the public restaurant page. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -113,7 +125,7 @@ Made by the project owner on 2026-12-18:
 - MIT licence.
 - Launch market Nepal, with NPR and Asia/Kathmandu as defaults.
 - Tax and invoice rules are settled before billing is built (Phase 4). The billing design stays flexible until then.
-- Suspension blocks normal access for everyone at the restaurant. Records are kept, and authorized owners can export them. The access rule for this is built and tested; the export itself comes in step 5, with the audit log.
+- Suspension blocks normal access for everyone at the restaurant. Records are kept, and authorized owners can export them. Both are built (step 5).
 
 - Audit records are kept for at least two years. The Platform Owner can set a longer period. Older records will be archived securely, and personal data in records is kept to a minimum.
 

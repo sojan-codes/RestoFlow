@@ -101,7 +101,8 @@ def _close(changes):
 
 
 def _close_expired():
-    _close(OwnershipChange.objects.filter(expires_at__lte=timezone.now()))
+    # Not the first owner's invitation: a reviewer can send that one again after it expired.
+    _close(OwnershipChange.objects.filter(expires_at__lte=timezone.now()).exclude(kind=Kind.FIRST))
 
 
 def _tell_owners(notice, *, also=()):
