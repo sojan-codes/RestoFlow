@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarHeart,
+  ChartNoAxesCombined,
   ChefHat,
   ClipboardList,
   ConciergeBell,
@@ -152,7 +153,12 @@ type Need = PermissionName | 'member' | 'staff'
  */
 type Entry = [path: string, label: string, icon: LucideIcon, ...needs: Need[]]
 const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
-  { entries: [['', 'Overview', LayoutDashboard, 'member']] },
+  {
+    entries: [
+      ['', 'Overview', LayoutDashboard, 'member'],
+      ['reports', 'Reports', ChartNoAxesCombined, 'report.finance', 'report.staff'],
+    ],
+  },
   {
     title: 'Today',
     atBranch: true,
@@ -234,7 +240,9 @@ function ManageShell() {
     if (need === 'staff') return isMember && !!branch
     if (need === 'member') return !atBranch || !!branch
     if (atBranch || path === 'tables' || path === 'floor-plan') return !!branch && can(access, need, branch.id)
-    return need === 'staff.view' ? can(access, need) : canEverywhere(access, need)
+    // These also work for someone who may see only some of the branches.
+    if (need === 'staff.view' || need.startsWith('report.')) return can(access, need)
+    return canEverywhere(access, need)
   }
 
   const groups: NavGroup[] = MENU.map(({ title, atBranch, entries }) => ({

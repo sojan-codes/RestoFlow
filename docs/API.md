@@ -102,6 +102,7 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `POST /platform/staff/{id}/remove/` **(exists)** | Remove from staff. Owner only. |
 | `GET /platform/audit-log/` **(exists)** | Platform events, newest first. Filter by `action`, `actor_id` or `target_id`. Needs `platform.audit.view`. |
 | `GET`, `PUT /platform/settings/` **(exist)** | How long audit records are kept. Owner only. |
+| `GET /platform/analytics/` **(exists)** | Counts of the whole platform up to yesterday. Needs `platform.analytics.view`. |
 | `GET`, `POST /platform/support/` **(exist)** | Tickets of every restaurant; open one after a call. Needs `platform.support.handle`. |
 | `/platform/support/{restaurant}/{ticket}/`, with `reply/`, `close/`, `access/`, `access/{id}/end/` **(exist)** | One ticket; ask the owners for access, and give it back |
 | `POST .../access/issue/` **(exists)** | Access without an owner's approval. Platform Owner only, with a recent password. |
@@ -161,7 +162,7 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `{b}/layouts/` **(exists)** | The plans in use, one per floor | 7 |
 | `{b}/floors/{id}/layouts/`, with `{id}/`, `activate/`, `remove/` **(exist)** | Draw plans. A change names the `version` it is based on. | 7 |
 | `GET`, `PUT {r}/site/`, `POST {r}/site/images/` **(exist)** | Colours and sections of the public page, also with a `version`. Saving publishes. | 7 |
-| `{r}/reports/...` | Reports | 8 |
+| `{r}/reports/finance/`, `{r}/reports/staff/` **(exist)** | What came in and went out, and what each person did. `first`, `last` and perhaps `branch_id`. Only branches where one holds the permission. | 8 |
 
 ### Public ordering
 

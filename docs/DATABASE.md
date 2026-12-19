@@ -45,7 +45,7 @@ For optional links, use `ON DELETE SET NULL (category_id)`, which clears only th
 
 Three tables have an extra policy. On `membership` and `customer`, a person may read their own rows at every restaurant, so the app can list where they work or ate. On `support_ticket`, active platform staff may read every row, to find who asked for help. These policies are read-only, and switch themselves off whenever a restaurant is set. The test above lists them explicitly, so no other can be added unnoticed.
 
-Platform reports will need to read across restaurants (Phase 8). That needs its own review.
+Platform reports do not read across restaurants either. A nightly job visits one restaurant after the other and stores only sums for the whole platform (decision D40).
 
 ### The restaurant table
 
@@ -105,6 +105,7 @@ erDiagram
 | `platform_settings` **(exists)** | A single row. `audit_retention_months` (24 to 120). |
 | `restaurant_application` **(exists)** | Applicant and restaurant details, `status` (unconfirmed, pending, approved, rejected), `reason`, `decided_by`, `decided_at`, `created_restaurant` |
 | `discovery_listing`, `discovery_listeddish` **(exist)** | The marketplace's public copy of listed branches and their dishes. See decision D26. |
+| `reports_platformday` **(exists)** | `day`, and how many restaurants, orders, guests, reservations and reviews there were on the whole platform. Names no restaurant. |
 | `plan`, `plan_limit` | Plan name; limit key and value |
 | `audit_log` **(exists)** | `action`, `source` (api, command), `actor_id`, `target_type`, `target_id`, `restaurant_id` (optional), `ip` (platform events only), `details`, `created_at` (set by PostgreSQL). See below. |
 
@@ -230,4 +231,4 @@ Payment status: `created → pending → verified`, or `failed`, `expired`, `can
 
 ## 6. Reporting
 
-Reports start as plain queries on the live tables. If they become slow, daily summary tables can be added without changing anything else.
+Reports are plain queries on the live tables. If they become slow, daily summary tables can be added without changing anything else.

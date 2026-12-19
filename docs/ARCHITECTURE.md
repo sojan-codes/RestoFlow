@@ -45,7 +45,7 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `messaging` | Chatbot, conversations with guests, team chat | 6 (exists) |
 | `support` | Support tickets, and access grants for platform staff | 6 (exists) |
 | `website` | Colours and sections of the public page | 7 (exists) |
-| `reports` | Read-only reporting queries | 8 |
+| `reports` | Finance and staff reports, and counts for the platform | 8 (exists) |
 
 Rules inside an app:
 
@@ -68,7 +68,7 @@ A request never chooses its tenant through a header or body field.
 
 Public pages find the restaurant by its slug (`/r/{slug}`) and then follow steps 2 and 5 with public data only.
 
-Code outside a request, such as a job or command, uses the same `tenant_context(restaurant_id)` block. It refuses to switch to a second restaurant while one is open. A separate `user_context(user_id)` lets a person list their own memberships and nothing else; the two cannot be combined. There is deliberately no way to see all restaurants' data at once; platform reports will need a separate, reviewed design.
+Code outside a request, such as a job or command, uses the same `tenant_context(restaurant_id)` block. It refuses to switch to a second restaurant while one is open. A separate `user_context(user_id)` lets a person list their own memberships and nothing else; the two cannot be combined. There is deliberately no way to see all restaurants' data at once, and platform figures do without it (decision D40).
 
 Calls to outside services, such as payment providers, must happen outside this transaction. Otherwise a slow provider would hold database locks.
 
@@ -205,3 +205,7 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 **D37. A layout is one JSON document with a version.** Tables in it are named by ID and checked against the floor, and everything else is decoration. A plan is always saved as a whole, so two people who edit at once would overwrite each other: the version turns that into an error instead.
 
 **D38. The website is made of typed sections, never of HTML.** Owners choose from a list of kinds and fill in text, pictures and dishes. So no script can get onto the page, it works on every phone, and a later design applies to everyone. Colours are refused when text on them would be hard to read.
+
+**D39. Money counts when it moves.** Income is verified payments less refunds, on the business day they happened, not bills that were written. So a report agrees with the till and the bank. The tax inside it is taken out before profit, as the same share that it has on each bill. Pay is taken off only for the whole restaurant, and only for people who may see salaries.
+
+**D40. Platform figures are added up by a job.** Reading across restaurants would need a hole in row-level security. Instead the daily cleanup opens one restaurant after the other and stores five sums for the whole platform. People of the platform see how it grows, and nothing about any one restaurant.

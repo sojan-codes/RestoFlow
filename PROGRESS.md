@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-19
 
-**Current phase:** Phases 1 to 7 are complete. Phase 8 (reports) is next.
+**Current phase:** Phases 1 to 8 are complete. Phase 9 (launch readiness) is next.
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
@@ -145,15 +145,23 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - Two people who edit at the same time cannot overwrite each other.
 - 774 backend and 36 frontend tests, and all of it clicked through in Chrome.
 
+### Phase 8: reports
+
+- Income, spending and profit for any days up to a year, by day, for one branch or all side by side, against the days before. With the best-selling dishes, the busy hours, expenses by kind, and a file for a spreadsheet.
+- Money counts when it moved, tax is taken out, simulated payments are in no sum, and pay is shown only to people who may see salaries. Tests compare every total with the bills, payments and refunds behind it.
+- What each member of staff did: shifts, hours, lateness, parties, orders, payments and tasks.
+- Analytics for the platform: counts only, added up by the daily job, so nobody there sees into a restaurant.
+- 793 backend and 40 frontend tests.
+
 ## Not built yet
 
-No reports yet. Redis has not been tried: development runs in one process.
+What Phase 9 lists. Redis has not been tried: development runs in one process.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task
 
-Phase 8: revenue, expenses, profit, comparison of branches and periods, employee performance, platform analytics. See `docs/ROADMAP.md`.
+Phase 9: two-factor sign-in, Content Security Policy, archiving of audit records, containers, backup and restore, monitoring, load test, single-restaurant setup, plan limits, installation guide, and a review of the whole design. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -197,6 +205,8 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D36: Support access is a kind of access, not a membership.
 - D37: A floor layout is one JSON document with a version.
 - D38: The website is made of typed sections, never of HTML.
+- D39: Money counts when it moves.
+- D40: Platform figures are added up by a job.
 
 Made by the project owner on 2026-12-18:
 

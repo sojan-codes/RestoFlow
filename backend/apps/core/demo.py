@@ -29,6 +29,7 @@ from apps.menu.models import MenuCategory, MenuItem, Option, OptionGroup
 from apps.menu.services import offers
 from apps.orders.models import Order, OrderCounter, OrderItem, OrderItemOption, TableSession
 from apps.platform_admin.models import PlatformStaff
+from apps.reports.platform import collect
 from apps.tables.models import DiningTable, Floor, TableQr
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import DAYS, Branch, Restaurant, RestaurantProfile
@@ -103,6 +104,7 @@ def fill(people):
                 create_messages(restaurant, branches[0], people)
                 create_site(restaurant, picture)
         refresh(restaurant.id)
+    collect()
 
 
 def picture(name, restaurant, **options):

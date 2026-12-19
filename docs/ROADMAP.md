@@ -61,7 +61,7 @@ Reservations, reviews, complaints, loyalty, rule-based chatbot, live chat with m
 
 *Done when:* one saved layout appears correctly in the editor, the live view and 3D.
 
-## Phase 8: Reports
+## Phase 8: Reports (complete)
 
 Revenue, expenses, profit, branch and period comparison, employee performance, platform analytics.
 

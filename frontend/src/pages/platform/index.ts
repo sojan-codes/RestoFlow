@@ -1,3 +1,4 @@
+export { AnalyticsPage } from './AnalyticsPage'
 export { ApplicationsPage } from './ApplicationsPage'
 export { PlatformLayout, PlatformStart } from './PlatformLayout'
 export { PlatformAuditLogPage, PlatformSettingsPage } from './PlatformOtherPages'

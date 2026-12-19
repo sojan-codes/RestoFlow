@@ -509,6 +509,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/platform/analytics/:
+    get:
+      operationId: platform_analytics
+      description: Counts of the whole platform, up to yesterday. No restaurant and
+        no money in it.
+      parameters:
+      - in: query
+        name: first
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: last
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformReport'
+          description: ''
   /api/v1/platform/applications/:
     get:
       operationId: platform_application_list
@@ -7488,6 +7517,86 @@ paths:
               schema:
                 $ref: '#/components/schemas/Recipe'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/reports/finance/:
+    get:
+      operationId: report_finance
+      description: Limited to the branches where the person holds the permission.
+      parameters:
+      - in: query
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        description: Empty for every branch
+      - in: query
+        name: first
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: last
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceReport'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/reports/staff/:
+    get:
+      operationId: report_staff
+      description: Limited to the branches where the person holds the permission.
+      parameters:
+      - in: query
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        description: Empty for every branch
+      - in: query
+        name: first
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: last
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffFiguresList'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/roles/:
     get:
       operationId: role_list
@@ -9010,6 +9119,23 @@ components:
       - name
       - permissions
       - timezone
+    BranchFigures:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        figures:
+          $ref: '#/components/schemas/Figures'
+        previous:
+          $ref: '#/components/schemas/Figures'
+      required:
+      - figures
+      - id
+      - name
+      - previous
     BranchList:
       type: object
       properties:
@@ -9858,6 +9984,25 @@ components:
       - dishes
       - newest
       - popular
+    DishSum:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        quantity:
+          type: integer
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+      required:
+      - item_id
+      - name
+      - quantity
+      - value
     EffectEnum:
       enum:
       - allow
@@ -9939,6 +10084,18 @@ components:
       required:
       - next_cursor
       - results
+    ExpenseSum:
+      type: object
+      properties:
+        category:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+      required:
+      - amount
+      - category
     Export:
       type: object
       description: Never includes the file's name or key.
@@ -9995,6 +10152,150 @@ components:
         * `ready` - Ready
         * `failed` - Failed
         * `expired` - Expired
+    Figures:
+      type: object
+      properties:
+        income:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: Verified payments less refunds, without simulated ones
+        cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        card:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        online:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        refunds:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: The part of the income that is tax
+        revenue:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: Income without tax
+        purchases:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        expenses:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        pay:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          nullable: true
+          description: Empty for a branch, or without salary.manage
+        spending:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        profit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        discounts:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        simulated:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: Pretend payments, which are in no other figure
+        orders:
+          type: integer
+        bills:
+          type: integer
+        average_bill:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - average_bill
+      - bills
+      - card
+      - cash
+      - discounts
+      - expenses
+      - income
+      - online
+      - orders
+      - pay
+      - profit
+      - purchases
+      - refunds
+      - revenue
+      - simulated
+      - spending
+      - tax
+    FinanceReport:
+      type: object
+      properties:
+        first:
+          type: string
+          format: date
+        last:
+          type: string
+          format: date
+        previous_first:
+          type: string
+          format: date
+        previous_last:
+          type: string
+          format: date
+        total:
+          $ref: '#/components/schemas/Figures'
+        previous:
+          $ref: '#/components/schemas/Figures'
+        branches:
+          type: array
+          items:
+            $ref: '#/components/schemas/BranchFigures'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoneyDay'
+        expenses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseSum'
+        dishes:
+          type: array
+          items:
+            $ref: '#/components/schemas/DishSum'
+        hours:
+          type: array
+          items:
+            type: integer
+          description: Orders per hour
+      required:
+      - branches
+      - days
+      - dishes
+      - expenses
+      - first
+      - hours
+      - last
+      - previous
+      - previous_first
+      - previous_last
+      - total
     Floor:
       type: object
       properties:
@@ -10857,6 +11158,25 @@ components:
         * `known_phone_number` - known_phone_number
         * `in_person` - in_person
         * `video_call` - video_call
+    MoneyDay:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        income:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        spending:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: Purchases and expenses, without pay
+      required:
+      - day
+      - income
+      - spending
     MyDay:
       type: object
       properties:
@@ -11930,6 +12250,23 @@ components:
           type: string
           default: ''
           maxLength: 300
+    PlatformDay:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        orders:
+          type: integer
+          nullable: true
+          description: Empty when not counted yet
+        restaurants:
+          type: integer
+          nullable: true
+      required:
+      - day
+      - orders
+      - restaurants
     PlatformPermissionEnum:
       enum:
       - platform.staff.manage
@@ -11954,6 +12291,44 @@ components:
         * `platform.support.handle` - platform.support.handle
         * `platform.support.issue` - platform.support.issue
         * `platform.ownership.recover` - platform.ownership.recover
+    PlatformReport:
+      type: object
+      properties:
+        first:
+          type: string
+          format: date
+        last:
+          type: string
+          format: date
+        total:
+          $ref: '#/components/schemas/PlatformSums'
+        previous:
+          $ref: '#/components/schemas/PlatformSums'
+        active_restaurants:
+          type: integer
+        suspended_restaurants:
+          type: integer
+        listed_restaurants:
+          type: integer
+        waiting_applications:
+          type: integer
+        accounts:
+          type: integer
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformDay'
+      required:
+      - accounts
+      - active_restaurants
+      - days
+      - first
+      - last
+      - listed_restaurants
+      - previous
+      - suspended_restaurants
+      - total
+      - waiting_applications
     PlatformRestaurant:
       type: object
       description: Account details only. Nothing about what happens inside the restaurant.
@@ -12016,6 +12391,28 @@ components:
           minimum: 24
       required:
       - audit_retention_months
+    PlatformSums:
+      type: object
+      properties:
+        orders:
+          type: integer
+        reservations:
+          type: integer
+        reviews:
+          type: integer
+        new_accounts:
+          type: integer
+        new_restaurants:
+          type: integer
+        applications:
+          type: integer
+      required:
+      - applications
+      - new_accounts
+      - new_restaurants
+      - orders
+      - reservations
+      - reviews
     PlatformTicket:
       type: object
       properties:
@@ -13751,6 +14148,69 @@ components:
       required:
       - permissions
       - role
+    StaffFigures:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        shifts:
+          type: integer
+          description: Planned shifts that are over
+        missed:
+          type: integer
+          description: Shifts without clocking in
+        late:
+          type: integer
+          description: More than five minutes
+        planned:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          description: Hours
+        worked:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          description: Hours
+        tasks_done:
+          type: integer
+        orders_taken:
+          type: integer
+        parties:
+          type: integer
+          description: Visits this person was the waiter of
+        served_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: What these parties ordered
+        payments:
+          type: integer
+      required:
+      - id
+      - late
+      - missed
+      - name
+      - orders_taken
+      - parties
+      - payments
+      - planned
+      - served_value
+      - shifts
+      - tasks_done
+      - worked
+    StaffFiguresList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffFigures'
+      required:
+      - results
     StaffList:
       type: object
       properties:

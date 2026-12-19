@@ -329,6 +329,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/analytics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Counts of the whole platform, up to yesterday. No restaurant and no money in it. */
+        get: operations["platform_analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/applications/": {
         parameters: {
             query?: never;
@@ -3517,6 +3534,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/reports/finance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Limited to the branches where the person holds the permission. */
+        get: operations["report_finance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/reports/staff/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Limited to the branches where the person holds the permission. */
+        get: operations["report_staff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/roles/": {
         parameters: {
             query?: never;
@@ -4164,6 +4215,13 @@ export interface components {
             readonly timezone: string;
             permissions: string[];
         };
+        BranchFigures: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            figures: components["schemas"]["Figures"];
+            previous: components["schemas"]["Figures"];
+        };
         BranchList: {
             results: components["schemas"]["Branch"][];
         };
@@ -4495,6 +4553,14 @@ export interface components {
             newest: components["schemas"]["Listing"][];
             dishes: components["schemas"]["ListedDish"][];
         };
+        DishSum: {
+            /** Format: uuid */
+            item_id: string;
+            name: string;
+            quantity: number;
+            /** Format: decimal */
+            value: string;
+        };
         /**
          * @description * `allow` - Allow
          *     * `deny` - Deny
@@ -4532,6 +4598,11 @@ export interface components {
             /** Format: uuid */
             next_cursor: string | null;
         };
+        ExpenseSum: {
+            category: string;
+            /** Format: decimal */
+            amount: string;
+        };
         /** @description Never includes the file's name or key. */
         Export: {
             /** Format: uuid */
@@ -4555,6 +4626,73 @@ export interface components {
          * @enum {string}
          */
         ExportStatusEnum: "requested" | "ready" | "failed" | "expired";
+        Figures: {
+            /**
+             * Format: decimal
+             * @description Verified payments less refunds, without simulated ones
+             */
+            income: string;
+            /** Format: decimal */
+            cash: string;
+            /** Format: decimal */
+            card: string;
+            /** Format: decimal */
+            online: string;
+            /** Format: decimal */
+            refunds: string;
+            /**
+             * Format: decimal
+             * @description The part of the income that is tax
+             */
+            tax: string;
+            /**
+             * Format: decimal
+             * @description Income without tax
+             */
+            revenue: string;
+            /** Format: decimal */
+            purchases: string;
+            /** Format: decimal */
+            expenses: string;
+            /**
+             * Format: decimal
+             * @description Empty for a branch, or without salary.manage
+             */
+            pay: string | null;
+            /** Format: decimal */
+            spending: string;
+            /** Format: decimal */
+            profit: string;
+            /** Format: decimal */
+            discounts: string;
+            /**
+             * Format: decimal
+             * @description Pretend payments, which are in no other figure
+             */
+            simulated: string;
+            orders: number;
+            bills: number;
+            /** Format: decimal */
+            average_bill: string | null;
+        };
+        FinanceReport: {
+            /** Format: date */
+            first: string;
+            /** Format: date */
+            last: string;
+            /** Format: date */
+            previous_first: string;
+            /** Format: date */
+            previous_last: string;
+            total: components["schemas"]["Figures"];
+            previous: components["schemas"]["Figures"];
+            branches: components["schemas"]["BranchFigures"][];
+            days: components["schemas"]["MoneyDay"][];
+            expenses: components["schemas"]["ExpenseSum"][];
+            dishes: components["schemas"]["DishSum"][];
+            /** @description Orders per hour */
+            hours: number[];
+        };
         Floor: {
             /** Format: uuid */
             readonly id: string;
@@ -4869,6 +5007,17 @@ export interface components {
          * @enum {string}
          */
         MethodsEnum: "business_registration" | "government_id" | "known_phone_number" | "in_person" | "video_call";
+        MoneyDay: {
+            /** Format: date */
+            day: string;
+            /** Format: decimal */
+            income: string;
+            /**
+             * Format: decimal
+             * @description Purchases and expenses, without pay
+             */
+            spending: string;
+        };
         MyDay: {
             shifts: components["schemas"]["Shift"][];
             tasks: components["schemas"]["Task"][];
@@ -5285,6 +5434,13 @@ export interface components {
             /** @default  */
             note: string;
         };
+        PlatformDay: {
+            /** Format: date */
+            day: string;
+            /** @description Empty when not counted yet */
+            orders: number | null;
+            restaurants: number | null;
+        };
         /**
          * @description * `platform.staff.manage` - platform.staff.manage
          *     * `platform.settings.manage` - platform.settings.manage
@@ -5299,6 +5455,20 @@ export interface components {
          * @enum {string}
          */
         PlatformPermissionEnum: "platform.staff.manage" | "platform.settings.manage" | "platform.application.review" | "platform.restaurant.view" | "platform.restaurant.manage" | "platform.analytics.view" | "platform.audit.view" | "platform.support.handle" | "platform.support.issue" | "platform.ownership.recover";
+        PlatformReport: {
+            /** Format: date */
+            first: string;
+            /** Format: date */
+            last: string;
+            total: components["schemas"]["PlatformSums"];
+            previous: components["schemas"]["PlatformSums"];
+            active_restaurants: number;
+            suspended_restaurants: number;
+            listed_restaurants: number;
+            waiting_applications: number;
+            accounts: number;
+            days: components["schemas"]["PlatformDay"][];
+        };
         /** @description Account details only. Nothing about what happens inside the restaurant. */
         PlatformRestaurant: {
             /** Format: uuid */
@@ -5323,6 +5493,14 @@ export interface components {
         PlatformRoleEnum: "owner" | "admin" | "support";
         PlatformSettings: {
             audit_retention_months: number;
+        };
+        PlatformSums: {
+            orders: number;
+            reservations: number;
+            reviews: number;
+            new_accounts: number;
+            new_restaurants: number;
+            applications: number;
         };
         PlatformTicket: {
             /** Format: uuid */
@@ -6000,6 +6178,40 @@ export interface components {
         StaffChange: {
             role: components["schemas"]["AppointableRoleEnum"];
             permissions: components["schemas"]["PlatformPermissionEnum"][];
+        };
+        StaffFigures: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Planned shifts that are over */
+            shifts: number;
+            /** @description Shifts without clocking in */
+            missed: number;
+            /** @description More than five minutes */
+            late: number;
+            /**
+             * Format: decimal
+             * @description Hours
+             */
+            planned: string;
+            /**
+             * Format: decimal
+             * @description Hours
+             */
+            worked: string;
+            tasks_done: number;
+            orders_taken: number;
+            /** @description Visits this person was the waiter of */
+            parties: number;
+            /**
+             * Format: decimal
+             * @description What these parties ordered
+             */
+            served_value: string;
+            payments: number;
+        };
+        StaffFiguresList: {
+            results: components["schemas"]["StaffFigures"][];
         };
         StaffList: {
             results: components["schemas"]["Staff"][];
@@ -6780,6 +6992,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    platform_analytics: {
+        parameters: {
+            query: {
+                first: string;
+                last: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformReport"];
                 };
             };
         };
@@ -12026,6 +12260,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Recipe"];
+                };
+            };
+        };
+    };
+    report_finance: {
+        parameters: {
+            query: {
+                /** @description Empty for every branch */
+                branch_id?: string;
+                first: string;
+                last: string;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceReport"];
+                };
+            };
+        };
+    };
+    report_staff: {
+        parameters: {
+            query: {
+                /** @description Empty for every branch */
+                branch_id?: string;
+                first: string;
+                last: string;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffFiguresList"];
                 };
             };
         };

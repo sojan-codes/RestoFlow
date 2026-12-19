@@ -93,7 +93,9 @@ export function Columns({
           ))}
         </div>
       </div>
-      <table className="sr-only">
+      {/* Around the table, because a table itself cannot be made that small. */}
+      <div className="sr-only">
+        <table>
         <caption>{label}</caption>
         <tbody>
           {data.map((entry) => (
@@ -105,7 +107,8 @@ export function Columns({
             </tr>
           ))}
         </tbody>
-      </table>
+        </table>
+      </div>
     </figure>
   )
 }
@@ -114,6 +117,15 @@ function niceStep(most: number) {
   const rough = most / 4
   const power = 10 ** Math.floor(Math.log10(Math.max(rough, 1)))
   return [1, 2, 5, 10].map((n) => n * power).find((step) => step >= rough) ?? 1
+}
+
+/** Round numbers for an axis that holds everything between two values. */
+export function niceScale(least: number, most: number) {
+  const step = niceStep(Math.max(most - least, 1))
+  const from = Math.floor(least / step) * step
+  const to = Math.max(Math.ceil(most / step) * step, from + step)
+  const ticks = Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step)
+  return { least: from, most: to, ticks }
 }
 
 /** A ranking. The name and the number are written out, the bar only helps the eye. */

@@ -38,7 +38,7 @@ Permissions are fixed names in the code, such as `menu.edit`. Roles are data: ea
 - Removed staff keep their account but lose every permission. If they return, they start from none.
 - Owners cannot be appointed, changed or removed through the API. The first is created on the server with `manage.py create_platform_owner`. Adding another, for example when an Owner has lost access, needs the extra option `--allow-additional`.
 
-The permission for analytics can already be assigned, but does nothing until that feature exists.
+`platform.analytics.view` shows counts of the whole platform. It names no restaurant and shows no money.
 
 Nobody but a Platform Owner can decide on an application sent with their own email address.
 
