@@ -1,4 +1,5 @@
 import secrets
+from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -14,17 +15,27 @@ class Command(BaseCommand):
         "person. Safe to repeat: it adds what is missing. Refuses to run in production."
     )
 
-    def handle(self, **options):
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--logins",
+            type=Path,
+            default=settings.BASE_DIR.parent / ".local" / "demo-logins.txt",
+            help="File to write the sign-ins to",
+        )
+        parser.add_argument(
+            "--restaurants", type=int, help="Only the first few restaurants, which is faster"
+        )
+
+    def handle(self, *, logins, restaurants, **options):
         if not settings.DEBUG:
             raise CommandError("This is only for development.")
-        logins = settings.BASE_DIR.parent / ".local" / "demo-logins.txt"
         password = secrets.token_urlsafe(12)
         with transaction.atomic():
             people = demo.create_people()
             for user in people.values():
                 user.set_password(password)  # Ends earlier demo sessions.
                 user.save()
-            demo.fill(people)
+            demo.fill(people, restaurants)
         lines = [f"{role:<16} {user.email}" for role, user in people.items()]
         logins.parent.mkdir(exist_ok=True)
         logins.write_text(

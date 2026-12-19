@@ -213,7 +213,7 @@ Payment status: `created → pending → verified`, or `failed`, `expired`, `can
 | `review` (B) **(exists)** | `session_id`, `customer_id`; one per person and visit. `rating` (1 to 5), `comment`, `is_hidden`, `reply` |
 | `complaint` (B) **(exists)** | `customer_id` or `name`, `session_id` (optional), `body`, `status` (open, in_progress, resolved), `assigned_to`, `resolution` |
 | `loyalty_program` **(exists)** | `is_active`, `points_per_100`, `point_value`, `minimum_points`. One per restaurant. |
-| `loyalty_entry` **(exists)** | `customer_id`, `points`, `reason` (earned, spent, returned, adjusted), `bill_id`. Add-only. The balance is the sum. |
+| `loyalty_entry` **(exists)** | `customer_id`, `points`, `reason` (earned, spent, returned, refunded, adjusted), `bill_id`. Add-only. The balance is the sum. |
 | `conversation` (B) **(exists)** | `customer_id` (optional), `token_hash`, `handler` (bot, waiting, person), `assigned_to`, `last_message_at`, `closed_at` |
 | `conversation_message` (B) **(exists)** | `conversation_id`, `sender` (customer, bot, staff), `member_id`, `body`. Add-only. |
 | `chat_settings` **(exists)** | `is_enabled`, `welcome`, `closing_message`. One per restaurant. |

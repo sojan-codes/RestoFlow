@@ -4,8 +4,11 @@
 
 .DESCRIPTION
   Uses the PostgreSQL binaries already installed on this machine, but keeps its
-  own data directory (.local/pgdata), port (5433) and passwords. It never touches
-  the PostgreSQL Windows service or any database in it.
+  own data directory (.local/pgdata), port and passwords. It never touches a
+  PostgreSQL Windows service or any database in it.
+
+  The port is the one in backend/.env, or 5433 for a new cluster. If another
+  program has taken it, change it there and start again.
 
   init    Create the cluster, the "rms" role and database, and backend/.env
   start   Start the cluster
@@ -19,7 +22,7 @@ param(
     [Parameter(Mandatory = $true, Position = 0)]
     [ValidateSet('init', 'start', 'stop', 'status')]
     [string]$Command,
-    [int]$Port = 5433,
+    [int]$Port = 0,
     [string]$PgBin = $env:RMS_PG_BIN
 )
 
@@ -29,6 +32,13 @@ $local = Join-Path $root '.local'
 $data = Join-Path $local 'pgdata'
 $log = Join-Path $local 'postgres.log'
 $envFile = Join-Path $root 'backend\.env'
+
+if (-not $Port) {
+    $Port = 5433
+    if ((Test-Path $envFile) -and ((Get-Content $envFile -Raw) -match '(?m)^DATABASE_URL=\S+@[^:/\s]+:(\d+)/')) {
+        $Port = [int]$Matches[1]
+    }
+}
 
 if (-not $PgBin) {
     $found = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\initdb.exe' -ErrorAction SilentlyContinue |

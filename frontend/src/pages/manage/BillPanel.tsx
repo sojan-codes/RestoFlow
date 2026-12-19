@@ -469,7 +469,7 @@ function RefundDialog({
         <p className="text-muted">
           {payment.is_simulated
             ? 'This payment was simulated, so there is no real money to give back.'
-            : 'Hand over the money or refund it on your terminal. This records it, with your name.'}
+            : 'Hand over the money or refund it on your terminal. This records it, with your name. Loyalty points earned with it are taken back in the same proportion.'}
         </p>
         <Field
           name="amount"

@@ -137,6 +137,7 @@ class LoyaltyEntry(TenantModel):
         EARNED = "earned"
         SPENT = "spent"
         RETURNED = "returned"  # The bill they were spent on was cancelled.
+        REFUNDED = "refunded"  # Taken back, because the money they came from was given back.
         ADJUSTED = "adjusted"
 
     customer = customer_link()

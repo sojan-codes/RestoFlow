@@ -260,3 +260,31 @@ def give_back(reduction):
             reason=LoyaltyEntry.Reason.RETURNED,
             bill_id=reduction.bill_id,
         )
+
+
+def undo(bill, *, refunded, paid):
+    """Money of this paid bill was given back, `refunded` of `paid` in all. The bill must be locked.
+
+    Earned points go in the same proportion, but nobody falls below zero for points they have
+    used meanwhile. Points spent on the bill come back once all of its money did.
+    """
+    everything = refunded >= paid
+    entries = LoyaltyEntry.objects.filter(bill=bill)
+    if everything and not entries.filter(reason=LoyaltyEntry.Reason.RETURNED).exists():
+        for reduction in bill.reductions.filter(points__gt=0):
+            give_back(reduction)
+    for earned in entries.filter(reason=LoyaltyEntry.Reason.EARNED).order_by("customer_id"):
+        # Locked, like for spending, so the same points cannot be used at this moment.
+        customer = Customer.objects.select_for_update().get(id=earned.customer_id)
+        due = earned.points if everything else int(earned.points * refunded / paid)
+        taken = entries.filter(customer=customer, reason=LoyaltyEntry.Reason.REFUNDED)
+        due += taken.aggregate(n=Sum("points"))["n"] or 0
+        points = min(due, balance(customer))
+        if points > 0:
+            LoyaltyEntry.objects.create(
+                restaurant_id=bill.restaurant_id,
+                customer=customer,
+                points=-points,
+                reason=LoyaltyEntry.Reason.REFUNDED,
+                bill=bill,
+            )

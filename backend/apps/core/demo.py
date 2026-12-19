@@ -70,12 +70,12 @@ def create_people():
     return people
 
 
-def fill(people):
+def fill(people, count=None):
     PlatformStaff.objects.get_or_create(
         user=people["Platform Owner"], defaults={"role": PlatformStaff.Role.OWNER}
     )
     guests = create_guests()
-    for index, data in enumerate(RESTAURANTS):
+    for index, data in enumerate(RESTAURANTS[:count]):
         owner = people["Owner" if index == 0 else "Owner of others"]
         restaurant = Restaurant.objects.filter(slug=data["slug"]).first() or create_restaurant(
             name=data["name"], slug=data["slug"], owner=owner, branch_name=data["branches"][0][0]

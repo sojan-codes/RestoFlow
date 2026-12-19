@@ -200,7 +200,7 @@ Known limits:
 
 Known limits:
 
-1. **Points stay after a refund.** Someone with `loyalty.manage` can take them away by hand, which the audit log shows.
+1. **Points that were used before a refund are gone.** A refund takes back what a bill earned, but not below zero. So someone can earn points, spend them, and then get their money back. Staff decide about each refund, and it is in the audit log.
 2. **A guest without an account loses the conversation** when they clear their cookies.
 
 ### Every endpoint

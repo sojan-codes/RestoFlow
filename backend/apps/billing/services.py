@@ -232,6 +232,7 @@ def _finish_if_paid(bill):
         from apps.engagement.services import earn
 
         earn(bill)
+        _undo_points(bill)  # A part may have been given back before the rest was paid.
 
 
 # --- discounts -----------------------------------------------------------------------------
@@ -330,7 +331,7 @@ def record_payment(bill, *, method, amount, tendered, member, actor):
 
 
 def refund(payment, *, amount, reason, member, actor):
-    """Give money back. The payment must be locked."""
+    """Give money back. The bill and then the payment must be locked."""
     if payment.status != Status.VERIFIED:
         raise Conflict("Only money that was paid can be given back.", code="wrong_status")
     left = payment.amount - refunded(payment)
@@ -345,8 +346,17 @@ def refund(payment, *, amount, reason, member, actor):
         approved_by=member,
     )
     _event(payment, "refunded", actor, amount=amount, reason=reason)
+    _undo_points(payment.bill)
     _tell(payment.bill)
     return row
+
+
+def _undo_points(bill):
+    from apps.engagement.services import undo
+
+    total = Refund.objects.filter(payment__bill=bill).aggregate(n=Coalesce(Sum("amount"), ZERO))
+    if bill.status == Bill.Status.PAID and total["n"]:
+        undo(bill, refunded=total["n"], paid=paid(bill))
 
 
 def refunded(payment):

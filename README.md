@@ -95,6 +95,12 @@ Backend, from `backend/`:
 .venv/Scripts/python manage.py makemigrations --check --dry-run
 ```
 
+In a real browser, also from `backend/`. It needs the database and an installed Chrome, and makes a site of its own that it deletes again:
+
+```powershell
+.venv/Scripts/python -m pytest -c browser_tests/pytest.ini browser_tests
+```
+
 Frontend, from `frontend/`:
 
 ```powershell
@@ -120,6 +126,7 @@ backend/apps/        one Django app per area (core, accounts, audit, tenancy, ac
                      platform_admin, applications, exports, menu, tables, orders,
                      discovery, billing, inventory, workforce, notifications, engagement, messaging, support, website, reports)
 backend/tests/       tests, including the tenant isolation attacks
+backend/browser_tests/  whole journeys in Chrome, from the QR code to the receipt
 frontend/src/api/    API client and generated types
 frontend/src/pages/  one component per route: account, manage (restaurants), platform
 frontend/src/lib/    session, permissions, and how changes are sent

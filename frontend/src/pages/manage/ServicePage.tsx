@@ -78,6 +78,8 @@ export function ServicePage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const opened = sessions.data?.find((session) => session.id === openId)
   const pickups = sessions.data?.filter((session) => session.kind === 'pickup') ?? []
+  // Without this, as for a cashier, there are no floors to show. The visits still are.
+  const seesTables = allowed('table.view')
   const seat = useStep()
   const [view, setView] = useState<View>(
     () => VIEWS.find(([name]) => name === localStorage.getItem('service-view'))?.[0] ?? 'list',
@@ -133,7 +135,8 @@ export function ServicePage() {
     />
   )
 
-  const taken = sessions.data?.filter((session) => session.kind === 'dine_in').length ?? 0
+  const seated = sessions.data?.filter((session) => session.kind === 'dine_in') ?? []
+  const taken = seated.length
   const ready =
     sessions.data?.flatMap((session) => session.orders).filter((order) => order.status === 'ready')
       .length ?? 0
@@ -142,7 +145,7 @@ export function ServicePage() {
     <>
       <PageHeader
         title="Service"
-        intro={`${branch.name} · ${taken} of ${tables.data?.tables.length ?? 0} tables taken${ready ? ` · ${ready} ready to serve` : ''}`}
+        intro={`${branch.name} · ${seesTables ? `${taken} of ${tables.data?.tables.length ?? 0}` : taken} tables taken${ready ? ` · ${ready} ready to serve` : ''}`}
         actions={
           state === 'offline' && (
             <Badge tone="warn" icon={WifiOff}>
@@ -181,7 +184,7 @@ export function ServicePage() {
           })}
         </ul>
       )}
-      {(tables.isPending || sessions.isPending) && <Loading />}
+      {((seesTables && tables.isPending) || sessions.isPending) && <Loading />}
       {tables.data?.floors.length === 0 && (
         <Empty icon={UtensilsCrossed} title="No tables yet">
           Someone who manages tables can add them under Tables and QR codes.
@@ -194,6 +197,24 @@ export function ServicePage() {
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {pickups.map((session) => (
+              <li key={session.id}>
+                <VisitTile
+                  session={session}
+                  now={now}
+                  currency={restaurant.currency}
+                  onOpen={() => setOpenId(session.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!seesTables && sessions.data && (
+        <section>
+          <h2 className="mb-3 text-lg font-bold">At the tables</h2>
+          {seated.length === 0 && <Empty icon={UtensilsCrossed} title="Nobody is here yet" />}
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {seated.map((session) => (
               <li key={session.id}>
                 <VisitTile
                   session={session}

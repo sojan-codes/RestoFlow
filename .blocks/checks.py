@@ -10,13 +10,13 @@
 # doc = "steps maps each step to ok, seconds and the last telling line; a failed step also has the path of its log"
 #
 # [params]
-# only = { type = "str", default = "", help = "Comma-separated steps: tests, ruff, format, migrations, schema, types, lint, vitest, build. Empty runs all" }
+# only = { type = "str", default = "", help = "Comma-separated steps: tests, ruff, format, migrations, schema, types, lint, vitest, build, browser. Empty runs all" }
 # logs = { type = "str", default = ".local/checks", help = "Folder for one log per step" }
 # workers = { type = "int", default = 6, min = 1, max = 16, help = "Processes for the backend tests" }
 # tests = { type = "str", default = "", help = "Extra words for pytest, such as a file or -k name" }
 #
 # [stamp]
-# verified = "4e125bcb0538"
+# verified = "01ba1d37a2d8"
 # ///
 """Run the checks of backend/ and frontend/ side by side and print one line about each."""
 import argparse
@@ -63,6 +63,11 @@ def plans(args, temporary):
         "lint": (frontend, [npm, "run", "lint"], None),
         "vitest": (frontend, [npx, "vitest", "run", "--maxWorkers=3"], None),
         "build": (frontend, [npm, "run", "build"], None),
+        "browser": (
+            backend,
+            [python, "-m", "pytest", "-q", "-c", "browser_tests/pytest.ini", "browser_tests"],
+            None,
+        ),
     }
 
 
@@ -109,9 +114,13 @@ def main():
         unknown = [name for name in wanted if name not in steps]
         if unknown:
             raise ValueError(f"unknown steps: {', '.join(unknown)}")
-        with ThreadPoolExecutor(len(wanted)) as pool:
-            jobs = {name: pool.submit(run, name, *steps[name], logs) for name in wanted}
+        # The browser waits only so long for a page, so it gets the computer to itself.
+        together = [name for name in wanted if name != "browser"]
+        with ThreadPoolExecutor(len(together) or 1) as pool:
+            jobs = {name: pool.submit(run, name, *steps[name], logs) for name in together}
             results = {name: job.result() for name, job in jobs.items()}
+        if "browser" in wanted:
+            results["browser"] = run("browser", *steps["browser"], logs)
     return {"ok": all(r["ok"] for r in results.values()), "steps": results}
 
 

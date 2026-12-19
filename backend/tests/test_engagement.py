@@ -16,7 +16,7 @@ from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch, Restaurant
 
 from .conftest import Browser, make_user, run_jobs, sign_in
-from .test_billing import pay, rules
+from .test_billing import key, pay, rules
 from .test_orders import ALWAYS, Guest, Staff, first, person, set_up
 from .test_restaurant_access import P, code
 
@@ -277,6 +277,12 @@ def points_of(browser):
     return place["points"]
 
 
+def give_money_back(staff, payment, amount):
+    data = {"amount": amount, "reason": "Cold"}
+    answer = staff.do(f"payments/{payment['id']}/refund/", data, **key())
+    assert answer.status_code == 201, answer.json()
+
+
 def bill_for(guest):
     return guest.post("bills/", {"scope": "all"}).json()["bills"][0]
 
@@ -355,6 +361,57 @@ class TestPoints:
         assert owner.do(f"bills/{bill['id']}/void/", {"reason": "Wrong"}).status_code == 200
         assert points_of(guest.browser) == 100
 
+    def test_a_refund_takes_earned_points_in_proportion(self, shop, owner, asha):
+        program(shop)
+        guest = visit(shop, asha)
+        payment = pay(owner, bill_for(guest), 460).json()["payments"][0]
+        assert points_of(guest.browser) == 460
+        give_money_back(owner, payment, 115)
+        assert points_of(guest.browser) == 345
+        give_money_back(owner, payment, "0.50")  # 115.5 points in all. Half a point stays.
+        assert points_of(guest.browser) == 345
+        give_money_back(owner, payment, "344.50")
+        assert points_of(guest.browser) == 0
+
+    def test_a_refund_takes_only_from_this_bill(self, shop, owner, asha):
+        program(shop)
+        give(shop, asha, 30)
+        guest = visit(shop, asha)
+        payment = pay(owner, bill_for(guest), 460).json()["payments"][0]
+        give_money_back(owner, payment, 460)
+        assert points_of(guest.browser) == 30
+
+    def test_a_full_refund_returns_spent_points(self, shop, owner, asha):
+        program(shop)
+        give(shop, asha, 100)
+        guest = visit(shop, asha)
+        bill = bill_for(guest)
+        [bill] = guest.post(f"bills/{bill['id']}/points/", {"points": 60}).json()["bills"]
+        payment = pay(owner, bill, 400).json()["payments"][0]
+        assert points_of(guest.browser) == 440
+        give_money_back(owner, payment, 100)
+        assert points_of(guest.browser) == 340  # The 60 are still spent.
+        give_money_back(owner, payment, 300)
+        assert points_of(guest.browser) == 100
+
+    def test_a_refund_never_leaves_a_debt(self, shop, owner, asha):
+        program(shop)
+        guest = visit(shop, asha)
+        payment = pay(owner, bill_for(guest), 460).json()["payments"][0]
+        give(shop, asha, -400)  # Used elsewhere meanwhile.
+        give_money_back(owner, payment, 460)
+        assert points_of(guest.browser) == 0
+
+    def test_a_refund_before_the_rest_is_paid(self, shop, owner, asha):
+        program(shop)
+        guest = visit(shop, asha)
+        bill = bill_for(guest)
+        payment = pay(owner, bill, 230).json()["payments"][0]
+        give_money_back(owner, payment, 230)
+        assert points_of(guest.browser) == 0
+        pay(owner, bill, 230)
+        assert points_of(guest.browser) == 230
+
     def test_adjusting_by_hand(self, shop, owner, asha):
         give(shop, asha, 10)
         with tenant_context(shop.id):
@@ -405,6 +462,33 @@ def test_the_same_points_do_not_pay_twice(a):
         thread.join()
     assert sorted(answers) == [200, 400]
     assert points_of(guests[0].browser) == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_refunds_at_once_take_all_points(a):
+    """Each of them has to know about the other, or points for half of the money would stay."""
+    set_up(a)
+    program(a)
+    guest = visit(a, make_user("asha"))
+    bill, staff = bill_for(guest), Staff(a.owner, a)
+    pay(staff, bill, 230)
+    payments = pay(staff, bill, 230).json()["payments"]
+    assert points_of(guest.browser) == 460
+    start = threading.Barrier(2)
+
+    def refund(browser, payment):
+        try:
+            start.wait()
+            give_money_back(browser, payment, 230)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=refund, args=(Staff(a.owner, a), p)) for p in payments]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert points_of(guest.browser) == 0
 
 
 def test_nobody_sees_another_restaurants_rows(shop, b, asha):

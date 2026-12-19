@@ -6,7 +6,7 @@ people look at menus. Prints how long answers took, and fails if too many were s
 
   python scripts/load_test.py --base http://127.0.0.1:8010 --logins .local/demo-logins.txt
 
-Every order goes to the demo restaurant, and the visits are closed at the end. Standard library
+Every order goes to the demo restaurant, and is cancelled again at the end. Standard library
 only. Nothing else should run on the computer meanwhile, or the numbers mean nothing.
 """
 
@@ -182,13 +182,13 @@ def main():
         thread.join()
     seconds = time.perf_counter() - started
 
+    reason = {"reason": "Load test"}
     for visit in manager.call("visits", f"{api}/sessions/")["results"]:
         if "Load" in visit["guests"]:
             for order in visit["orders"]:
-                manager.call("ready", f"{api}/kitchen/orders/{order['id']}/ready/", {})
-                manager.call("serve", f"{api}/orders/{order['id']}/serve/", {})
-            data = {"reason": "Load test"}
-            manager.call("close", f"{api}/sessions/{visit['id']}/close/", data)
+                # Cancelled orders are in no report.
+                manager.call("cancel", f"{api}/orders/{order['id']}/cancel/", reason)
+            manager.call("close", f"{api}/sessions/{visit['id']}/close/", reason)
 
     every = sorted(t for times in results.times.values() for t in times)
     rows = {

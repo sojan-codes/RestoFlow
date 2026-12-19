@@ -198,7 +198,7 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 
 **D34. Hidden reviews still count.** A restaurant can hide an abusive text, but not improve its rating that way.
 
-**D35. Loyalty points are a ledger.** The balance is the sum of entries that cannot be changed. Points used on a bill are a reduction like any other, so tax and service charge follow from the same rules.
+**D35. Loyalty points are a ledger.** The balance is the sum of entries that cannot be changed. Points used on a bill are a reduction like any other, so tax and service charge follow from the same rules. A refund takes earned points back in proportion to the money, but never more than the guest still has, so nobody owes points. Once all the money of a bill is given back, the points spent on it return too.
 
 **D36. Support access is a kind of access, not a membership.** A grant gives `TenantAPIView` an object that looks like a member's access, with a fixed set of permissions for looking, and only for requests that read. So every endpoint checks it in the same way, and a new endpoint is closed to it unless its permission is in the list.
 

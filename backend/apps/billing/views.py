@@ -217,14 +217,12 @@ class PaymentRefundView(BillView):
         data = validated(RefundInputSerializer, request.data)
 
         def run():
-            payment = (
-                Payment.objects.select_for_update(of=("self",))
-                .select_related("bill__session")
-                .filter(id=payment_id, branch=self.branch)
-                .first()
-            )
-            if payment is None:
+            found = Payment.objects.filter(id=payment_id, branch=self.branch).first()
+            if found is None:
                 raise NotFound()
+            bill = services.lock_bill(found.bill_id)
+            payment = Payment.objects.select_for_update().get(id=payment_id)
+            payment.bill = bill
             services.refund(payment, **data, member=self.access.membership, actor=request.user)
             audit(
                 self,
