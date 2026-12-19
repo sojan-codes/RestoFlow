@@ -19,6 +19,9 @@ api_v1 = [
     path("", include("apps.notifications.urls")),
     path("", include("apps.inventory.urls")),
     path("", include("apps.workforce.urls")),
+    path("", include("apps.engagement.urls")),
+    path("", include("apps.messaging.urls")),
+    path("", include("apps.support.urls")),
 ]
 
 urlpatterns = [

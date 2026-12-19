@@ -203,23 +203,35 @@ def _require_open(bill):
         raise Conflict(f"This bill is already {bill.status}.", code="wrong_status")
 
 
-def _require_untouched(bill):
+def require_untouched(bill):
     _require_open(bill)
     if bill.payments.filter(status__in=[*Payment.OPEN, Status.VERIFIED]).exists():
         raise Conflict("A payment for this bill has begun.", code="payment_begun")
 
 
 def void(bill, reason):
-    _require_untouched(bill)
+    require_untouched(bill)
+    for row in bill.reductions.filter(points__gt=0):
+        _return_points(row)
     bill.status, bill.void_reason = Bill.Status.VOID, reason
     bill.save()
     _tell(bill)
+
+
+def _return_points(reduction):
+    from apps.engagement.services import give_back
+
+    give_back(reduction)
 
 
 def _finish_if_paid(bill):
     if bill.status == Bill.Status.OPEN and outstanding(bill) <= 0:
         bill.status, bill.paid_at = Bill.Status.PAID, timezone.now()
         bill.save()
+        # Loyalty builds on bills, so this one step back is looked up only when needed.
+        from apps.engagement.services import earn
+
+        earn(bill)
 
 
 # --- discounts -----------------------------------------------------------------------------
@@ -241,14 +253,14 @@ def _reduce(bill, reduction, **link):
 
 
 def apply_discount(bill, discount, member):
-    _require_untouched(bill)
+    require_untouched(bill)
     _reduce(bill, discount, discount=discount)
     bill.reductions.filter(discount=discount).update(applied_by=member)
 
 
 def apply_coupon(bill, code):
     """One answer for every reason a code cannot be used, except an amount that is too small."""
-    _require_untouched(bill)
+    require_untouched(bill)
     refused = ValidationError({"code": ["This code cannot be used."]})
     # Locked, so that the last use of a code cannot happen twice.
     coupon = Coupon.objects.select_for_update().filter(code__iexact=code, is_archived=False).first()
@@ -268,9 +280,12 @@ def apply_coupon(bill, code):
 
 
 def remove_reduction(bill, reduction_id):
-    _require_untouched(bill)
-    if not bill.reductions.filter(id=reduction_id).delete()[0]:
+    require_untouched(bill)
+    row = bill.reductions.filter(id=reduction_id).first()
+    if row is None:
         raise NotFound()
+    _return_points(row)
+    row.delete()
     recalculate(bill)
 
 

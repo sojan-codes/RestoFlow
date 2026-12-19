@@ -28,6 +28,7 @@ Permissions are fixed names in the code, such as `menu.edit`. Roles are data: ea
 | `platform.analytics.view` | Always | If granted | Never |
 | `platform.audit.view` | Always | If granted | Never |
 | `platform.support.handle` | Always | If granted | If granted |
+| `platform.support.issue` | Always | Never | Never |
 | `platform.ownership.recover` | Always | Never | Never |
 
 - Only a Platform Owner can appoint, change or remove administrators and support staff.
@@ -37,7 +38,7 @@ Permissions are fixed names in the code, such as `menu.edit`. Roles are data: ea
 - Removed staff keep their account but lose every permission. If they return, they start from none.
 - Owners cannot be appointed, changed or removed through the API. The first is created on the server with `manage.py create_platform_owner`. Adding another, for example when an Owner has lost access, needs the extra option `--allow-additional`.
 
-Permissions for analytics and support requests can already be assigned, but do nothing until those features exist.
+The permission for analytics can already be assigned, but does nothing until that feature exists.
 
 Nobody but a Platform Owner can decide on an application sent with their own email address.
 
@@ -47,12 +48,15 @@ Nobody but a Platform Owner can decide on an application sent with their own ema
 
 `platform.audit.view` covers platform events: sign-ins by anyone, work by platform staff, and outsiders trying to open a restaurant. It includes email and IP addresses. It does not include events inside a restaurant.
 
-To see operational data, platform staff need a support access grant (Phase 6, not built). Until then, nobody on the platform can see it. A grant is:
+To see operational data, someone with `platform.support.handle` also needs a support access grant, for a support ticket of that restaurant. A grant is:
 
-- for one restaurant and named areas, read-only unless stated otherwise;
+- for one person, one restaurant and named areas (orders, bills, stock, staff), and only for looking;
 - approved by the Restaurant Owner, or issued by the Platform Owner when that is not possible;
-- time-limited, with a written reason;
-- recorded in the audit log and visible to the Restaurant Owner.
+- limited to 72 hours at most, with a written reason, and either side can end it at any time;
+- recorded in the audit log of the restaurant, with each page that was opened (once an hour each);
+- checked again on every request, so ending it works at once.
+
+With a grant, someone also sees what any member sees to find their way: names of branches, the menu, and their own rights. Notices and the team chat stay closed. The code is in `apps/support/access.py`.
 
 ## 3. Restaurant level
 

@@ -253,6 +253,7 @@ class TestCalculation:
             {
                 "id": str(a.main.id),
                 "name": "a main",
+                "timezone": "Asia/Kathmandu",
                 "permissions": sorted(DEFAULT_EMPLOYEE_ROLES["Waiter"]),
             }
         ]

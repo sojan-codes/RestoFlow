@@ -40,3 +40,35 @@ export function dayText(hours: Hours, day: string) {
   const spans = hours[day] ?? []
   return spans.length ? spans.map(([from, to]) => `${from} – ${to}`).join(', ') : 'Closed'
 }
+
+/** "2026-12-20" on the calendar of another time zone. */
+export function todayIn(timeZone: string, now = new Date()) {
+  return now.toLocaleDateString('sv-SE', { timeZone }) // Sweden writes dates this way.
+}
+
+/** A moment, from what a clock in that time zone shows: "2026-12-20T19:00". */
+export function inZone(local: string, timeZone: string): string {
+  const guess = new Date(`${local}:00Z`).getTime()
+  const shown = new Date(guess).toLocaleString('sv-SE', { timeZone }).replace(' ', 'T')
+  return new Date(2 * guess - new Date(`${shown}Z`).getTime()).toISOString()
+}
+
+/** The times a table can be asked for on a day: every half hour while the place is open. */
+export function slotsOn(hours: Hours, date: string, timeZone: string, now = new Date()) {
+  if (!date) return []
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+  // Sunday is 0 for JavaScript, and last in our week.
+  const day = DAYS[(new Date(`${date}T12:00Z`).getUTCDay() + 6) % 7]![0]
+  const slots: string[] = []
+  for (const [from, to] of hours[day] ?? []) {
+    const end = to <= from ? 24 * 60 : minutes(to)
+    for (let at = Math.ceil(minutes(from) / 30) * 30; at + 30 <= end; at += 30) {
+      const time = `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`
+      // The restaurant wants to know at least half an hour before.
+      if (new Date(inZone(`${date}T${time}`, timeZone)).getTime() > now.getTime() + 35 * 60_000) {
+        slots.push(time)
+      }
+    }
+  }
+  return slots
+}

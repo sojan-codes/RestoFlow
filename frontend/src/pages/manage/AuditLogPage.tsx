@@ -29,6 +29,13 @@ const ACTIONS = [
   'record.added',
   'record.changed',
   'record.removed',
+  'salary.set',
+  'salary.paid',
+  'support.access_requested',
+  'support.access_granted',
+  'support.access_refused',
+  'support.access_ended',
+  'support.access_used',
   'access.denied',
 ]
 

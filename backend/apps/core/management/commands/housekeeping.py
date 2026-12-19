@@ -10,6 +10,7 @@ from apps.applications.models import RestaurantApplication
 from apps.core.models import RateLimit
 from apps.discovery.tasks import refresh_listing
 from apps.exports.services import delete_forgotten_files
+from apps.messaging.models import Conversation
 from apps.notifications.models import Notification
 from apps.orders.models import IdempotencyKey, TableSession
 from apps.tenancy.context import tenant_context
@@ -34,6 +35,10 @@ class Command(BaseCommand):
                 Notification.objects.filter(
                     created_at__lte=timezone.now() - timedelta(days=60)
                 ).delete()
+                # Visitors who only talked to the chatbot and went away.
+                Conversation.objects.filter(
+                    handler="bot", closed_at=None, last_message_at__lte=yesterday
+                ).update(closed_at=timezone.now())
                 # Pickups that were begun but never ordered.
                 TableSession.objects.filter(
                     kind="pickup", closed_at=None, orders=None, opened_at__lte=yesterday

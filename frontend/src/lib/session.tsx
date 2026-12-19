@@ -21,6 +21,16 @@ export function useMe() {
   })
 }
 
+/** Points, reservations and complaints of the signed-in person, at each restaurant. */
+export function useOwnPlaces(enabled = true) {
+  return useQuery({
+    queryKey: ['own-places'],
+    queryFn: ({ signal }) => apiGet<Schemas['OwnPlaceList']>('/account/places/', signal),
+    select: (data) => data.results,
+    enabled,
+  })
+}
+
 export function useSignOut() {
   const client = useQueryClient()
   return useCallback(async () => {

@@ -1,0 +1,417 @@
+"""Reservations, reviews, complaints and loyalty points."""
+
+import threading
+from datetime import timedelta
+
+import pytest
+from django.core import mail
+from django.db import DatabaseError, connection, transaction
+from django.utils import timezone
+
+from apps.discovery.models import Listing
+from apps.engagement.models import LoyaltyEntry, LoyaltyProgram, Reservation, Review
+from apps.notifications.models import Notification
+from apps.orders.models import Customer
+from apps.tenancy.context import tenant_context
+from apps.tenancy.models import Branch, Restaurant
+
+from .conftest import Browser, make_user, run_jobs, sign_in
+from .test_billing import pay, rules
+from .test_orders import ALWAYS, Guest, Staff, first, person, set_up
+from .test_restaurant_access import P, code
+
+
+@pytest.fixture
+def shop(a):
+    set_up(a)
+    with tenant_context(a.id):
+        Branch.objects.update(opening_hours=ALWAYS)
+    return a
+
+
+@pytest.fixture
+def owner(shop):
+    return Staff(shop.owner, shop)
+
+
+@pytest.fixture
+def asha(db):
+    return make_user("asha")
+
+
+def visit(shop, user, *, served=True, table=0):
+    """A signed-in guest with two fried momo (460.00)."""
+    guest = Guest(shop, table=table, browser=sign_in(user))
+    guest.add(shop.momo, shop.fried, quantity=2)
+    guest.order()
+    if served:
+        staff, order = Staff(shop.owner, shop), first(guest)["id"]
+        staff.do(f"kitchen/orders/{order}/ready/")
+        assert staff.do(f"orders/{order}/serve/").status_code == 200
+    guest.session = Staff(shop.owner, shop).see("sessions/")[0]["id"]
+    return guest
+
+
+def notices(shop, user):
+    with tenant_context(shop.id):
+        return list(Notification.objects.filter(membership__user=user).values_list("type", flat=1))
+
+
+# --- reservations --------------------------------------------------------------------------
+
+
+def evening(days=2):
+    moment = timezone.now() + timedelta(days=days)
+    return moment.replace(hour=12, minute=0, second=0, microsecond=0)
+
+
+def wish(shop, **changes):
+    return {
+        "branch_id": str(shop.main.id),
+        "name": "Asha Rai",
+        "phone": "+977 9800000000",
+        "party_size": 4,
+        "starts_at": evening().isoformat(),
+    } | changes
+
+
+class TestReservations:
+    @pytest.fixture
+    def browser(self, asha):
+        return sign_in(asha)
+
+    @pytest.fixture
+    def path(self, shop):
+        return f"/public/{shop.restaurant.slug}/reservations/"
+
+    def test_full_path(self, shop, owner, browser, path):
+        made = browser.post(path, wish(shop, note="By the window"))
+        assert made.status_code == 201
+        assert made.json()["status"] == "requested"
+        assert notices(shop, shop.owner) == ["reservation.requested"]
+        assert notices(shop, shop.waiter) == []  # May not manage reservations.
+
+        [row] = owner.see("reservations/")
+        step = f"reservations/{row['id']}/step/"
+        data = {"status": "confirmed", "table_id": str(shop.tables[0].id), "answer": "Welcome!"}
+        assert owner.do(step, data).json()["table"] == "1"
+        run_jobs()
+        assert mail.outbox[-1].to == ["asha@example.com"]
+        assert "Welcome!" in mail.outbox[-1].body
+        [place] = browser.get("/account/places/").json()["results"]
+        assert place["reservations"][0]["status"] == "confirmed"
+        assert owner.do(step, {"status": "seated"}).json()["status"] == "seated"
+        assert code(owner.do(step, {"status": "cancelled"})) == "wrong_status"
+
+    def test_needs_an_account(self, shop, path):
+        assert Browser().post(path, wish(shop)).status_code in (401, 403)
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"starts_at": (timezone.now() - timedelta(hours=1)).isoformat()},
+            {"starts_at": (timezone.now() + timedelta(days=200)).isoformat()},
+            {"party_size": 0},
+            {"phone": "call me"},
+        ],
+    )
+    def test_wishes_that_make_no_sense(self, shop, browser, path, changes):
+        assert browser.post(path, wish(shop, **changes)).status_code == 400
+
+    def test_not_while_closed(self, shop, browser, path):
+        with tenant_context(shop.id):
+            Branch.objects.update(opening_hours={})
+        assert browser.post(path, wish(shop)).status_code == 400
+
+    def test_only_five_at_a_time(self, shop, browser, path):
+        answers = [browser.post(path, wish(shop)).status_code for _ in range(6)]
+        assert answers == [201] * 5 + [409]
+
+    def test_a_table_is_promised_once(self, shop, owner):
+        call = {
+            "name": "Bina",
+            "phone": "9800000001",
+            "party_size": 2,
+            "starts_at": evening().isoformat(),
+            "table_id": str(shop.tables[0].id),
+        }
+        assert owner.do("reservations/", call).json()["status"] == "confirmed"
+        later = call | {"starts_at": (evening() + timedelta(hours=1)).isoformat()}
+        assert code(owner.do("reservations/", later)) == "table_reserved"
+        after = call | {"starts_at": (evening() + timedelta(hours=2)).isoformat()}
+        assert owner.do("reservations/", after).status_code == 201
+        elsewhere = call | {"table_id": str(shop.tables[2].id)}  # Of the second branch.
+        assert owner.do("reservations/", elsewhere).status_code == 400
+
+    def test_cancelling_ones_own_and_nobody_elses(self, shop, owner, browser, path):
+        made = browser.post(path, wish(shop)).json()
+        cancel = f"{path}{made['id']}/cancel/"
+        assert sign_in(make_user("bina")).post(cancel).status_code == 404
+        assert browser.post(cancel).status_code == 204
+        assert notices(shop, shop.owner).count("reservation.cancelled") == 1
+        run_jobs()
+        assert mail.outbox == []  # They know already.
+
+    def test_another_restaurants_staff(self, shop, b, browser, path):
+        made = browser.post(path, wish(shop)).json()
+        other = Staff(b.owner, b)
+        step = f"reservations/{made['id']}/step/"
+        assert other.do(step, {"status": "confirmed"}).status_code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_people_promise_the_same_table_at_once(a):
+    set_up(a)
+    start = threading.Barrier(2)
+    answers = []
+    data = {
+        "name": "Bina",
+        "phone": "9800000001",
+        "party_size": 2,
+        "starts_at": evening().isoformat(),
+        "table_id": str(a.tables[0].id),
+    }
+
+    def book(staff):
+        try:
+            start.wait()
+            answers.append(staff.do("reservations/", data).status_code)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=book, args=(Staff(a.owner, a),)) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert sorted(answers) == [201, 409]
+
+
+# --- reviews and complaints ----------------------------------------------------------------
+
+
+class TestReviews:
+    def test_full_path(self, shop, owner, asha):
+        with tenant_context(shop.id):
+            Restaurant.objects.filter(id=shop.id).update(is_listed=True)
+        guest = visit(shop, asha)
+        path = f"visits/{guest.session}/review/"
+        assert guest.post(path, {"rating": 4, "comment": "Good momo"}).status_code == 200
+        guest.post(path, {"rating": 5, "comment": "Great momo"})  # Changed, not added.
+        [review] = Browser().get(f"{guest.base}/reviews/").json()["results"]
+        assert (review["rating"], review["comment"], review["author"]) == (5, "Great momo", "asha")
+        assert "asha@example.com" not in str(review)
+        run_jobs()
+        listing = Listing.objects.get(id=shop.main.id)
+        assert (listing.rating, listing.review_count) == (5, 1)
+
+        answer = owner.do(f"reviews/{review['id']}/answer/", {"reply": "Thank you!"}).json()
+        assert answer["reply"] == "Thank you!"
+        owner.do(f"reviews/{review['id']}/answer/", {"is_hidden": True})
+        assert Browser().get(f"{guest.base}/reviews/").json()["results"] == []
+        run_jobs()
+        listing.refresh_from_db()
+        assert listing.review_count == 1  # Hiding bad reviews does not improve the rating.
+
+    def test_only_after_something_was_served(self, shop, asha):
+        guest = visit(shop, asha, served=False)
+        path = f"visits/{guest.session}/review/"
+        assert guest.post(path, {"rating": 1}).status_code == 404
+
+    def test_only_by_those_who_were_there(self, shop, asha):
+        guest = visit(shop, asha)
+        path = f"{guest.base}/visits/{guest.session}/review/"
+        assert sign_in(make_user("bina")).post(path, {"rating": 1}).status_code == 404
+        assert Browser().post(path, {"rating": 1}).status_code in (401, 403)
+
+    @pytest.mark.parametrize("rating", [0, 6, "good"])
+    def test_one_to_five(self, shop, asha, rating):
+        guest = visit(shop, asha)
+        answer = guest.post(f"visits/{guest.session}/review/", {"rating": rating})
+        assert answer.status_code == 400
+
+
+class TestComplaints:
+    def test_full_path(self, shop, owner, asha):
+        guest = visit(shop, asha)
+        sent = guest.post(f"visits/{guest.session}/complaint/", {"body": "Cold soup"})
+        assert sent.status_code == 201
+        [row] = owner.see("complaints/")
+        assert (row["person"], row["contact"]) == ("asha", "asha@example.com")
+        path = f"complaints/{row['id']}/"
+        assert owner.change(path, {"status": "resolved"}).status_code == 400  # How?
+        helper = str(shop.manager_membership.id)
+        owner.change(path, {"status": "in_progress", "assigned_to_id": helper})
+        done = {"status": "resolved", "resolution": "A free tea next time"}
+        assert owner.change(path, done).json()["resolved_at"]
+        [place] = guest.browser.get("/account/places/").json()["results"]
+        assert place["complaints"][0]["resolution"] == "A free tea next time"
+
+    def test_reviews_are_not_enough_to_see_complaints(self, shop, owner):
+        owner.do("complaints/", {"name": "Bina", "body": "Too loud"})
+        reader = person(shop, "reader", P.REVIEW_MANAGE)
+        assert reader.see("complaints/").status_code == 403
+
+
+# --- points --------------------------------------------------------------------------------
+
+
+def program(shop, **changes):
+    fields = {"is_active": True, "points_per_100": 100, "point_value": 1, "minimum_points": 50}
+    with tenant_context(shop.id):
+        LoyaltyProgram.objects.update_or_create(
+            restaurant=shop.restaurant, defaults=fields | changes
+        )
+
+
+def give(shop, user, points):
+    with tenant_context(shop.id):
+        customer, _ = Customer.objects.get_or_create(restaurant=shop.restaurant, user=user)
+        LoyaltyEntry.objects.create(
+            restaurant=shop.restaurant, customer=customer, points=points, reason="adjusted"
+        )
+
+
+def points_of(browser):
+    [place] = browser.get("/account/places/").json()["results"]
+    return place["points"]
+
+
+def bill_for(guest):
+    return guest.post("bills/", {"scope": "all"}).json()["bills"][0]
+
+
+class TestPoints:
+    def test_paying_earns_once(self, shop, owner, asha):
+        program(shop)
+        guest = visit(shop, asha)
+        bill = bill_for(guest)
+        assert points_of(guest.browser) == 0
+        pay(owner, bill, 200)
+        assert points_of(guest.browser) == 0  # Not paid in full yet.
+        pay(owner, bill, 260)
+        assert points_of(guest.browser) == 460
+
+    def test_each_for_their_own_dishes(self, shop, owner, asha):
+        program(shop)
+        guest = visit(shop, asha)
+        friend = Guest(shop, "Bina")  # Without an account.
+        friend.add(shop.tea)
+        friend.order()
+        pay(owner, bill_for(guest), "520.50")
+        assert points_of(guest.browser) == 460
+
+    def test_nothing_while_it_is_off(self, shop, owner, asha):
+        guest = visit(shop, asha)
+        bill = bill_for(guest)
+        pay(owner, bill, 460)
+        assert points_of(guest.browser) == 0
+        assert code(guest.post(f"bills/{bill['id']}/points/", {"points": 50})) == "no_program"
+
+    def test_pretend_money_earns_nothing(self, shop, asha):
+        program(shop)
+        rules(shop, demo_payments=True)
+        guest = visit(shop, asha)
+        bill = bill_for(guest)
+        data = {"provider": "simulated"}
+        started = guest.post(f"bills/{bill['id']}/payments/", data, **{"Idempotency-Key": "a" * 32})
+        reference = started.json()["pay_url"].rsplit("/", 1)[1]
+        Browser().post(f"/simulated-payments/{reference}/", {"outcome": "paid"})
+        status = Browser().get(f"{guest.base}/payments/{started.json()['payment_id']}/")
+        assert status.json()["status"] == "verified"
+        assert points_of(guest.browser) == 0
+
+    def test_spending(self, shop, owner, asha):
+        program(shop)
+        give(shop, asha, 100)
+        guest = visit(shop, asha)
+        bill = bill_for(guest)
+        path = f"bills/{bill['id']}/points/"
+        assert guest.post(path, {"points": 101}).status_code == 400
+        assert guest.post(path, {"points": 49}).status_code == 400
+        [after] = guest.post(path, {"points": 60}).json()["bills"]
+        assert after["total"] == "400.00"
+        assert points_of(guest.browser) == 40
+        assert code(guest.post(path, {"points": 50})) in ("already_applied", "invalid")
+        pay(owner, after, 400)
+        assert points_of(guest.browser) == 440  # None for the part paid with points.
+
+    def test_points_cover_at_most_the_bill(self, shop, owner, asha):
+        program(shop)
+        give(shop, asha, 1000)
+        guest = visit(shop, asha)
+        bill = bill_for(guest)
+        [after] = guest.post(f"bills/{bill['id']}/points/", {"points": 1000}).json()["bills"]
+        assert (after["total"], after["status"]) == ("0.00", "paid")
+        assert points_of(guest.browser) == 540
+
+    def test_a_cancelled_bill_gives_them_back(self, shop, owner, asha):
+        program(shop)
+        give(shop, asha, 100)
+        guest = visit(shop, asha)
+        bill = bill_for(guest)
+        guest.post(f"bills/{bill['id']}/points/", {"points": 100})
+        assert points_of(guest.browser) == 0
+        assert owner.do(f"bills/{bill['id']}/void/", {"reason": "Wrong"}).status_code == 200
+        assert points_of(guest.browser) == 100
+
+    def test_adjusting_by_hand(self, shop, owner, asha):
+        give(shop, asha, 10)
+        with tenant_context(shop.id):
+            customer = Customer.objects.get(user=asha)
+        path = f"loyalty/{customer.id}/adjust/"
+        assert code(owner.post(path, {"points": -11, "note": "Mistake"})) == "not_enough"
+        members = owner.post(path, {"points": 5, "note": "Birthday"}).json()["members"]
+        assert members[0]["points"] == 15
+        assert owner.post(path, {"points": 5}).status_code == 400  # Needs a reason.
+
+    def test_history_cannot_be_rewritten(self, shop, asha):
+        give(shop, asha, 10)
+        with tenant_context(shop.id):
+            for change in (
+                lambda: LoyaltyEntry.objects.update(points=999),
+                lambda: LoyaltyEntry.objects.all().delete(),
+            ):
+                with pytest.raises(DatabaseError), transaction.atomic():
+                    change()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_same_points_do_not_pay_twice(a):
+    """One person at two tables uses all their points on both bills at the same moment."""
+    set_up(a)
+    program(a)
+    user = make_user("asha")
+    give(a, user, 100)
+    guests = []
+    for table in (0, 1):
+        guest = visit(a, user, served=False, table=table)
+        guest.bill = bill_for(guest)["id"]
+        guests.append(guest)
+    start = threading.Barrier(2)
+    answers = []
+
+    def use(guest):
+        try:
+            start.wait()
+            answers.append(guest.post(f"bills/{guest.bill}/points/", {"points": 100}).status_code)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=use, args=(guest,)) for guest in guests]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert sorted(answers) == [200, 400]
+    assert points_of(guests[0].browser) == 0
+
+
+def test_nobody_sees_another_restaurants_rows(shop, b, asha):
+    program(shop)
+    give(shop, asha, 100)
+    visit(shop, asha)
+    sign_in(asha).post(f"/public/{shop.restaurant.slug}/reservations/", wish(shop))
+    with tenant_context(b.id):
+        for model in (Reservation, Review, LoyaltyEntry, LoyaltyProgram):
+            assert not model.objects.exists()

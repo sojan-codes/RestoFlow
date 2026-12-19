@@ -45,6 +45,14 @@ from .demo_data import (
     SUPPLIERS,
     TASKS,
 )
+from .demo_guests import (
+    create_guests,
+    create_messages,
+    create_program,
+    create_requests,
+    create_reviews,
+    member_of,
+)
 from .images import store_image
 
 PICTURES = Path(__file__).parent / "demo_images"
@@ -64,6 +72,7 @@ def fill(people):
     PlatformStaff.objects.get_or_create(
         user=people["Platform Owner"], defaults={"role": PlatformStaff.Role.OWNER}
     )
+    guests = create_guests()
     for index, data in enumerate(RESTAURANTS):
         owner = people["Owner" if index == 0 else "Owner of others"]
         restaurant = Restaurant.objects.filter(slug=data["slug"]).first() or create_restaurant(
@@ -84,6 +93,12 @@ def fill(people):
                     create_history(branch, busy=12 - index)
                 if not Bill.objects.filter(branch=branch).exists():
                     create_payments(branch)
+            if index == 0:
+                create_program()
+            create_reviews(restaurant, branches, guests, place=index)
+            if index == 0:
+                create_requests(restaurant, branches[0], people, guests)
+                create_messages(restaurant, branches[0], people)
         refresh(restaurant.id)
 
 
@@ -343,10 +358,6 @@ def create_payments(branch):
             bills if model is Bill else payments, ["created_at"], batch_size=500
         )
     BillCounter.objects.update_or_create(**owner, defaults={"last_number": len(bills)})
-
-
-def member_of(people, name):
-    return Membership.objects.get(user=people[name], status=Membership.Status.ACTIVE)
 
 
 def create_stock(restaurant, branch, people):

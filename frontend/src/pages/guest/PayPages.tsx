@@ -20,6 +20,7 @@ import {
 import { useAction } from '../../lib/action'
 import { Logo } from '../../lib/brand'
 import { formatDateTime, formatMoney } from '../../lib/format'
+import { useMe, useOwnPlaces } from '../../lib/session'
 import { newKey, type Visit } from '../../lib/visit'
 
 type GuestBills = Schemas['GuestBills']
@@ -179,6 +180,7 @@ function GuestBill({
               </Button>
             </Form>
           )}
+          <PointsForm slug={slug} bill={bill} store={store} />
           <p>
             <strong>At the table:</strong> ask for the bill and pay the waiter in cash or by card.
           </p>
@@ -223,6 +225,56 @@ function GuestBill({
         </ButtonLink>
       )}
     </section>
+  )
+}
+
+/** Only for someone with enough points here, on a bill nobody has paid yet. */
+function PointsForm({
+  slug,
+  bill,
+  store,
+}: {
+  slug: string
+  bill: Bill
+  store: (bills: GuestBills) => void
+}) {
+  const me = useMe()
+  const places = useOwnPlaces(!!me.data)
+  const place = places.data?.find((entry) => entry.slug === slug)
+  const use = useAction(
+    (values: Record<string, string>) =>
+      apiPost<GuestBills>(`/public/${slug}/bills/${bill.id}/points/`, values),
+    { refresh: [['own-places']], success: 'Your points were used', onSuccess: store },
+  )
+  if (!place?.point_value || place.points < place.minimum_points) return null
+  if (bill.payments.length > 0 || bill.reductions.some((row) => row.points > 0)) return null
+  const worth = Number(place.point_value)
+  const useful = Math.min(place.points, Math.floor(Number(bill.total) / worth))
+  return (
+    <Form
+      onSubmit={use.mutate}
+      error={use.error}
+      className="flex flex-wrap items-end gap-3 rounded-lg bg-accent-soft p-4"
+    >
+      <p className="w-full font-semibold">
+        You have {place.points} points, worth{' '}
+        {formatMoney((place.points * worth).toFixed(2), bill.currency)}
+      </p>
+      <div className="grow">
+        <Field
+          name="points"
+          label="Points to use"
+          type="number"
+          min={place.minimum_points}
+          max={place.points}
+          defaultValue={Math.max(useful, place.minimum_points)}
+          errors={fieldErrors(use.error)}
+        />
+      </div>
+      <Button type="submit" variant="primary" busy={use.isPending}>
+        Use points
+      </Button>
+    </Form>
   )
 }
 

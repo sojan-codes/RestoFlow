@@ -4,7 +4,7 @@ from django.conf import settings
 from django.urls import URLPattern, get_resolver
 from rest_framework.permissions import AllowAny
 
-from apps.access.api import ANY_MEMBER, BranchAPIView, TenantAPIView
+from apps.access.api import ANY_MEMBER, MEMBER_OR_SUPPORT, BranchAPIView, TenantAPIView
 from apps.access.permissions import Permission
 from apps.core.authentication import CsrfSessionAuthentication
 from apps.platform_admin.access import PlatformAPIView
@@ -47,6 +47,15 @@ PUBLIC_ROUTES = {
     "api/v1/public/<slug:slug>/payments/<uuid:payment_id>/",
     # For whoever has the link.
     "api/v1/public/<slug:slug>/receipts/<str:token>/",
+    "api/v1/public/<slug:slug>/reviews/",
+    "api/v1/public/<slug:slug>/chat/",
+    "api/v1/public/<slug:slug>/chat/person/",
+    "api/v1/public/<slug:slug>/bills/<uuid:bill_id>/points/",
+    # These ask for an account by themselves.
+    "api/v1/public/<slug:slug>/reservations/",
+    "api/v1/public/<slug:slug>/reservations/<uuid:reservation_id>/cancel/",
+    "api/v1/public/<slug:slug>/visits/<uuid:session_id>/review/",
+    "api/v1/public/<slug:slug>/visits/<uuid:session_id>/complaint/",
     # Answers only where pretend payments are allowed.
     "api/v1/simulated-payments/<str:reference>/",
 }
@@ -124,4 +133,5 @@ def test_tenant_routes_name_a_permission_for_every_method():
         methods = {m.upper() for m in view.http_method_names if hasattr(view, m)}
         assert set(view.required_permissions) == methods - {"OPTIONS", "HEAD"}, path
         for needed in view.required_permissions.values():
-            assert needed == ANY_MEMBER or isinstance(needed, Permission), path
+            open_to_all = needed in (ANY_MEMBER, MEMBER_OR_SUPPORT)
+            assert open_to_all or isinstance(needed, Permission), path

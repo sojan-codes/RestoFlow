@@ -5,9 +5,11 @@ from datetime import timedelta
 from statistics import median
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q, Sum
+from django.db.models import Avg, Count, Exists, OuterRef, Q, Sum
+from django.db.models.functions import Round
 from django.utils import timezone
 
+from apps.engagement.models import Review
 from apps.menu.services import offers
 from apps.orders.models import Order, OrderItem
 from apps.tenancy.context import tenant_context
@@ -50,6 +52,9 @@ def _refresh_branch(restaurant, profile, branch):
         .values_list("item_id")
         .annotate(total=Sum("quantity"))
     )
+    ratings = Review.objects.filter(branch=branch).aggregate(
+        average=Round(Avg("rating"), 2), count=Count("id")
+    )
     listing, _ = Listing.objects.update_or_create(
         id=branch.id,
         defaults={
@@ -71,6 +76,9 @@ def _refresh_branch(restaurant, profile, branch):
             "accepts_pickup": branch.accepts_pickup,
             "typical_price": median(o.price for o in menu) if menu else None,
             "recent_orders": orders.count(),
+            # Hidden reviews still count, so hiding bad ones does not improve the rating.
+            "rating": ratings["average"],
+            "review_count": ratings["count"],
             "listed_since": restaurant.created_at,
         },
     )

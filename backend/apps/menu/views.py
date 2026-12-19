@@ -4,7 +4,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
-from apps.access.api import ANY_MEMBER, BranchAPIView, TenantAPIView
+from apps.access.api import MEMBER_OR_SUPPORT, BranchAPIView, TenantAPIView
 from apps.access.permissions import Permission
 from apps.access.resources import audit, audit_change, list_of, save_or_conflict
 from apps.audit.log import Action
@@ -80,7 +80,7 @@ class ItemView(TenantAPIView):
 
 
 class ItemListView(ItemView):
-    required_permissions = {"GET": ANY_MEMBER, "POST": Permission.MENU_EDIT}
+    required_permissions = {"GET": MEMBER_OR_SUPPORT, "POST": Permission.MENU_EDIT}
 
     @extend_schema(operation_id="menu_item_list", responses=list_of(MenuItemSerializer))
     def get(self, request, restaurant_id):
@@ -164,7 +164,7 @@ class ItemImageRemoveView(ItemView):
 class BranchMenuView(BranchAPIView):
     """The menu as this branch sells it. Everyone who works here may see it."""
 
-    required_permissions = {"GET": ANY_MEMBER}
+    required_permissions = {"GET": MEMBER_OR_SUPPORT}
 
     @extend_schema(operation_id="branch_menu", responses=BranchMenuSerializer)
     def get(self, request, restaurant_id, branch_id):

@@ -1,5 +1,6 @@
 import {
   Inbox,
+  LifeBuoy,
   ScrollText,
   Settings,
   Store,
@@ -19,6 +20,7 @@ type PlatformPermission = Schemas['PlatformPermissionEnum']
 const LINKS: [path: string, label: string, icon: LucideIcon, needs: PlatformPermission][] = [
   ['applications', 'Applications', Inbox, 'platform.application.review'],
   ['restaurants', 'Restaurants', Store, 'platform.restaurant.view'],
+  ['support', 'Support', LifeBuoy, 'platform.support.handle'],
   ['staff', 'Platform staff', UsersRound, 'platform.staff.manage'],
   ['audit-log', 'Audit log', ScrollText, 'platform.audit.view'],
   ['settings', 'Settings', Settings, 'platform.settings.manage'],

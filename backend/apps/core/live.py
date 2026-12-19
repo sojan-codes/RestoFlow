@@ -13,7 +13,7 @@ from django.db import transaction
 
 logger = logging.getLogger(__name__)
 
-ORDERS, KITCHEN, TABLES = "orders", "kitchen", "tables"
+ORDERS, KITCHEN, TABLES, CHAT = "orders", "kitchen", "tables", "chat"
 
 
 def branch_group(branch_id, topic):

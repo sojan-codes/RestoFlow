@@ -48,6 +48,7 @@ def platform_requests(restaurant_id, staff_id):
     role = {"role": "support", "permissions": []}
     review = f"/platform/applications/{uuid.uuid7()}"
     recoveries = f"/platform/restaurants/{restaurant_id}/recoveries"
+    ticket = f"/platform/support/{restaurant_id}/{uuid.uuid7()}"
     return [
         ("platform.staff.manage", lambda b: b.get("/platform/staff/")),
         (
@@ -69,6 +70,14 @@ def platform_requests(restaurant_id, staff_id):
         ("platform.ownership.recover", lambda b: b.post(f"{recoveries}/")),
         ("platform.ownership.recover", lambda b: b.post(f"{recoveries}/{staff_id}/cancel/")),
         ("platform.settings.manage", lambda b: b.put("/platform/settings/", {})),
+        ("platform.support.handle", lambda b: b.get("/platform/support/")),
+        ("platform.support.handle", lambda b: b.post("/platform/support/", {})),
+        ("platform.support.handle", lambda b: b.get(f"{ticket}/")),
+        ("platform.support.handle", lambda b: b.post(f"{ticket}/reply/", {"body": "x"})),
+        ("platform.support.handle", lambda b: b.post(f"{ticket}/close/")),
+        ("platform.support.handle", lambda b: b.post(f"{ticket}/access/", {})),
+        ("platform.support.handle", lambda b: b.post(f"{ticket}/access/{staff_id}/end/")),
+        ("platform.support.issue", lambda b: b.post(f"{ticket}/access/issue/", {})),
         (
             "platform.restaurant.manage",
             lambda b: b.post(f"/platform/restaurants/{restaurant_id}/suspend/", {"reason": "x"}),

@@ -41,7 +41,7 @@ export function PlatformStaffPage() {
     <>
       <PageHeader
         title="Platform staff"
-        intro="They work for the platform and cannot see what happens inside a restaurant."
+        intro="They work for the platform, and see inside a restaurant only when its owner lets them."
         actions={
           <Button variant="primary" onClick={() => setEditing('new')}>
             Appoint someone

@@ -1,4 +1,5 @@
-"""Whose data the current database transaction may see: one restaurant's, or one person's.
+"""Whose data the current database transaction may see: one restaurant's, one person's, or
+the list of support tickets for someone of the platform.
 
 PostgreSQL's row-level security policies read the settings made here. This module is the
 only place that may set them.
@@ -15,6 +16,7 @@ _ATTRIBUTE = "_data_scope"
 
 RESTAURANT = "app.restaurant_id"
 USER = "app.user_id"
+PLATFORM = "app.platform_user_id"
 
 
 class TenantContextError(RuntimeError):
@@ -69,6 +71,15 @@ def user_context(user_id):
     It gives access to nothing else and cannot be combined with tenant_context().
     """
     return _scope(USER, user_id)
+
+
+def platform_context(user_id):
+    """Run a block in which someone of the platform can list every restaurant's tickets.
+
+    PostgreSQL checks that they are active platform staff. It opens no other table and cannot
+    be combined with tenant_context().
+    """
+    return _scope(PLATFORM, user_id)
 
 
 def current_restaurant_id():

@@ -6,7 +6,7 @@ from django.db import models
 from django.db.models.functions import Upper
 
 from apps.access.models import Membership
-from apps.orders.models import OrderItem, SessionParticipant, TableSession
+from apps.orders.models import Customer, OrderItem, SessionParticipant, TableSession
 from apps.tables.models import new_token
 from apps.tenancy.context import current_restaurant_id
 from apps.tenancy.models import BranchModel, TenantModel
@@ -197,6 +197,11 @@ class BillReduction(BranchModel):
     kind = models.CharField(max_length=10, choices=Reduction.Kind.choices)
     value = money_field()
     amount = money_field(default=0)
+    # Set when someone paid a part with loyalty points.
+    points = models.PositiveIntegerField(default=0)
+    points_of = models.ForeignKey(
+        Customer, on_delete=models.PROTECT, related_name="+", null=True, db_constraint=False
+    )
     applied_by = models.ForeignKey(
         Membership, on_delete=models.PROTECT, related_name="+", null=True, db_constraint=False
     )

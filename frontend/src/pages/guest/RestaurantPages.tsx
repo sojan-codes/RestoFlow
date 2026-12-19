@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Clock, Mail, MapPin, Phone, QrCode, ShoppingBag } from 'lucide-react'
+import { CalendarPlus, Clock, Mail, MapPin, Phone, QrCode, ShoppingBag } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
@@ -21,6 +21,7 @@ import { Picture, cuisineLabel } from '../../lib/brand'
 import { DAYS, dayText, isOpen, type Hours } from '../../lib/hours'
 import { useMe } from '../../lib/session'
 import { useStoreVisit, useVisit, type Visit } from '../../lib/visit'
+import { ChatWindow, ReserveDialog, ReviewList } from './CarePages'
 import { MenuList, useBranchChoice } from './MenuPages'
 
 type Restaurant = Schemas['PublicRestaurant']
@@ -71,6 +72,7 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
   const [branch, setBranch] = useBranchChoice(restaurant.branches)
   const [dish, setDish] = useState<Offer | null>(null)
   const [pickup, setPickup] = useState(false)
+  const [reserving, setReserving] = useState(false)
   const visit = useVisit(restaurant.slug)
   const hours = (branch?.opening_hours ?? {}) as Hours
   const open = !!branch && isOpen(hours, branch.timezone)
@@ -117,7 +119,14 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
                 </p>
               )}
             </div>
-            {order}
+            <div className="flex flex-wrap gap-3">
+              {order}
+              {branch && Object.values(hours).some((spans) => spans.length > 0) && (
+                <Button size="large" onClick={() => setReserving(true)}>
+                  <CalendarPlus aria-hidden /> Reserve a table
+                </Button>
+              )}
+            </div>
           </div>
           {restaurant.branches.length > 1 && branch && (
             <div className="mt-5">
@@ -150,6 +159,7 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
               currency={restaurant.currency}
               onPick={setDish}
             />
+            <ReviewList slug={restaurant.slug} />
           </div>
         )}
       </div>
@@ -167,6 +177,17 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
               </p>
             )
           }
+        />
+      )}
+      {branch && (
+        <ChatWindow slug={restaurant.slug} name={restaurant.name} branchId={branch.id} />
+      )}
+      {reserving && branch && (
+        <ReserveDialog
+          slug={restaurant.slug}
+          name={restaurant.name}
+          branch={branch}
+          onClose={() => setReserving(false)}
         />
       )}
       {pickup && branch && (

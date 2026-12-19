@@ -35,9 +35,20 @@ export function can(access: Access, permission: PermissionName, branchId?: strin
   )
 }
 
+/** For what all branches share. The API refuses someone who may do it at some of them only. */
+export function canEverywhere(access: Access, permission: PermissionName) {
+  return access.is_owner || access.everywhere.includes(permission)
+}
+
 export function useCan() {
   const { access } = useRestaurant()
   return (permission: PermissionName, branchId?: string) => can(access, permission, branchId)
+}
+
+/** False for platform support, who may look at some areas but do not work here. */
+export function useIsMember() {
+  const { me, id } = useRestaurant()
+  return me.restaurants.some((entry) => entry.id === id)
 }
 
 /** For pages about one branch. Use inside <BranchPage>, which handles having none. */

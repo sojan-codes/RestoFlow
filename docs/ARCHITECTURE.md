@@ -41,7 +41,9 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `billing` | Bills, receipts, discounts, payments, and the payment providers | 4 (exists) |
 | `inventory`, `workforce` | Stock, recipes, purchases; shifts, tasks, day reports, expenses, pay | 5 (exist) |
 | `notifications` | Notices for staff | 5 (exists) |
-| `engagement`, `messaging` | Reservations, reviews, loyalty; chat and support | 6 |
+| `engagement` | Reservations, reviews, complaints, loyalty points | 6 (exists) |
+| `messaging` | Chatbot, conversations with guests, team chat | 6 (exists) |
+| `support` | Support tickets, and access grants for platform staff | 6 (exists) |
 | `site` | Branding and website sections | 7 |
 | `reports` | Read-only reporting queries | 8 |
 
@@ -192,3 +194,10 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 
 **D32. Stock goes down when cooking starts, and may go below zero.** That is the moment the ingredients are used, whatever happens to the dish afterwards. The number in the books is often a little wrong, so it never stops the kitchen. A number below zero shows up as "please count it again".
 
+**D33. The chatbot follows rules and uses no language model.** It looks for words, first in the restaurant's own rules, then in its menu, and answers from the restaurant's data. It costs nothing, never invents an answer, and passes on to a person what it does not understand.
+
+**D34. Hidden reviews still count.** A restaurant can hide an abusive text, but not improve its rating that way.
+
+**D35. Loyalty points are a ledger.** The balance is the sum of entries that cannot be changed. Points used on a bill are a reduction like any other, so tax and service charge follow from the same rules.
+
+**D36. Support access is a kind of access, not a membership.** A grant gives `TenantAPIView` an object that looks like a member's access, with a fixed set of permissions for looking, and only for requests that read. So every endpoint checks it in the same way, and a new endpoint is closed to it unless its permission is in the list.

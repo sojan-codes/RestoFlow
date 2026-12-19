@@ -3,6 +3,21 @@ info:
   title: Restaurant Management Platform API
   version: 0.1.0
 paths:
+  /api/v1/account/places/:
+    get:
+      operationId: own_places
+      description: Points, reservations and complaints of the signed-in person, everywhere.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnPlaceList'
+          description: ''
   /api/v1/account/visits/:
     get:
       operationId: own_visits
@@ -981,6 +996,264 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/platform/support/:
+    get:
+      operationId: platform_support_list
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: query
+        name: status
+        schema:
+          enum:
+          - open
+          - answered
+          - closed
+          type: string
+          minLength: 1
+        description: |-
+          * `open` - Open
+          * `answered` - Answered
+          * `closed` - Closed
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformTicketPage'
+          description: ''
+    post:
+      operationId: platform_support_open
+      description: For a restaurant that called or wrote an email.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformTicketInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/platform/support/{restaurant_id}/{ticket_id}/:
+    get:
+      operationId: platform_support_detail
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/platform/support/{restaurant_id}/{ticket_id}/access/:
+    post:
+      operationId: platform_support_ask
+      description: Ask the restaurant's owners to let oneself look at some areas.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/platform/support/{restaurant_id}/{ticket_id}/access/{grant_id}/end/:
+    post:
+      operationId: platform_support_end
+      description: Give one's own access back early.
+      parameters:
+      - in: path
+        name: grant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/platform/support/{restaurant_id}/{ticket_id}/access/issue/:
+    post:
+      operationId: platform_support_issue
+      description: Access without an owner's approval. Only the Platform Owner can
+        do this.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantIssue'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/platform/support/{restaurant_id}/{ticket_id}/close/:
+    post:
+      operationId: platform_support_close
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/platform/support/{restaurant_id}/{ticket_id}/reply/:
+    post:
+      operationId: platform_support_reply
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
   /api/v1/public/:
     get:
       operationId: public_restaurants
@@ -1167,6 +1440,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaymentStarted'
           description: ''
+  /api/v1/public/{slug}/bills/{bill_id}/points/:
+    post:
+      operationId: guest_points
+      description: Pay a part of a bill with one's own points.
+      parameters:
+      - in: path
+        name: bill_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Points'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestBills'
+          description: ''
   /api/v1/public/{slug}/cart/:
     post:
       operationId: guest_cart_add
@@ -1256,6 +1563,85 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GuestSession'
+          description: ''
+  /api/v1/public/{slug}/chat/:
+    get:
+      operationId: guest_chat
+      description: |-
+        Runs the request in the context of the restaurant named by its web address.
+
+        A suspended restaurant looks like one that does not exist. Whatever such a view returns
+        is public, so it must name each field.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chat'
+          description: ''
+    post:
+      operationId: guest_chat_write
+      description: Writing after the end begins a new conversation.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatInput'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chat'
+          description: ''
+  /api/v1/public/{slug}/chat/person/:
+    post:
+      operationId: guest_chat_person
+      description: |-
+        Runs the request in the context of the restaurant named by its web address.
+
+        A suspended restaurant looks like one that does not exist. Whatever such a view returns
+        is public, so it must name each field.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chat'
           description: ''
   /api/v1/public/{slug}/menu/:
     get:
@@ -1470,6 +1856,92 @@ paths:
               schema:
                 $ref: '#/components/schemas/Receipt'
           description: ''
+  /api/v1/public/{slug}/reservations/:
+    post:
+      operationId: guest_reservation
+      description: For someone with an account, at one restaurant.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationRequest'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnReservation'
+          description: ''
+  /api/v1/public/{slug}/reservations/{reservation_id}/cancel/:
+    post:
+      operationId: guest_reservation_cancel
+      description: For someone with an account, at one restaurant.
+      parameters:
+      - in: path
+        name: reservation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/public/{slug}/reviews/:
+    get:
+      operationId: public_reviews
+      description: Reviews anyone can read. Hidden ones are left out.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+          description: ''
   /api/v1/public/{slug}/session/:
     get:
       operationId: guest_session
@@ -1547,6 +2019,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicTable'
+          description: ''
+  /api/v1/public/{slug}/visits/{session_id}/complaint/:
+    post:
+      operationId: guest_complaint
+      description: For someone with an account, at one restaurant.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintInput'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnComplaint'
+          description: ''
+  /api/v1/public/{slug}/visits/{session_id}/review/:
+    post:
+      operationId: guest_review
+      description: Write or change one's own review of a visit.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+        required: true
+      security:
+      - session: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
           description: ''
   /api/v1/public/{slug}/waiter-calls/:
     post:
@@ -2110,6 +2650,296 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PersonList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/complaints/:
+    get:
+      operationId: complaint_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintPage'
+          description: ''
+    post:
+      operationId: complaint_add
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintAdd'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Complaint'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/complaints/{complaint_id}/:
+    put:
+      operationId: complaint_change
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: complaint_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintChange'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Complaint'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/:
+    get:
+      operationId: conversation_list
+      description: Those still open, then the latest that ended.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationList'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/{conversation_id}/:
+    get:
+      operationId: conversation_detail
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDetail'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/{conversation_id}/close/:
+    post:
+      operationId: conversation_close
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDetail'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/{conversation_id}/reply/:
+    post:
+      operationId: conversation_reply
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDetail'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/{conversation_id}/take/:
+    post:
+      operationId: conversation_take
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDetail'
           description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/discounts/:
     get:
@@ -3325,6 +4155,200 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PurchaseOptions'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/reservations/:
+    get:
+      operationId: reservation_list
+      description: From today on, or the days asked for.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: first
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: last
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationList'
+          description: ''
+    post:
+      operationId: reservation_add
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/reservations/{reservation_id}/step/:
+    post:
+      operationId: reservation_step
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: reservation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationStep'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/reviews/:
+    get:
+      operationId: review_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/reviews/{review_id}/answer/:
+    post:
+      operationId: review_answer
+      description: Reply, or hide something abusive. Hiding is in the audit log, and
+        the rating stays.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: review_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewAnswer'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
           description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/:
     get:
@@ -4570,6 +5594,167 @@ paths:
               schema:
                 $ref: '#/components/schemas/WaiterList'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/chat-settings/:
+    get:
+      operationId: chat_settings
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+          description: ''
+    put:
+      operationId: chat_settings_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatSettings'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/chatbot-rules/:
+    get:
+      operationId: chatbotrule_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatbotRuleList'
+          description: ''
+    post:
+      operationId: chatbotrule_add
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatbotRule'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatbotRule'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/chatbot-rules/{record_id}/:
+    put:
+      operationId: chatbotrule_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatbotRule'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatbotRule'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/chatbot-rules/{record_id}/remove/:
+    post:
+      operationId: chatbotrule_remove
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/restaurants/{restaurant_id}/coupons/:
     get:
       operationId: coupon_list
@@ -4976,6 +6161,91 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/restaurants/{restaurant_id}/loyalty/:
+    get:
+      operationId: loyalty
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loyalty'
+          description: ''
+    put:
+      operationId: loyalty_change
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoyaltyProgram'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loyalty'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/loyalty/{customer_id}/adjust/:
+    post:
+      operationId: loyalty_adjust
+      description: Give or take points by hand, with a reason.
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PointsAdjust'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loyalty'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/members/:
     get:
       operationId: member_list
@@ -6312,6 +7582,352 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/restaurants/{restaurant_id}/support/:
+    get:
+      operationId: support_list
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketPage'
+          description: ''
+    post:
+      operationId: support_open
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/support-access/:
+    get:
+      operationId: support_access_list
+      description: Who of the platform may look at the restaurant, or asked to.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessGrantPage'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/support-access/{grant_id}/approve/:
+    post:
+      operationId: support_access_approve
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: grant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessGrant'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/support-access/{grant_id}/end/:
+    post:
+      operationId: support_access_end
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: grant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessGrant'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/support-access/{grant_id}/refuse/:
+    post:
+      operationId: support_access_refuse
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: grant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessGrant'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/support/{ticket_id}/:
+    get:
+      operationId: support_detail
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/support/{ticket_id}/close/:
+    post:
+      operationId: support_close
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/support/{ticket_id}/reply/:
+    post:
+      operationId: support_reply
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/team-chat/:
+    get:
+      operationId: team_chat
+      description: One room for everyone, and one for each branch, for those who work
+        there.
+      parameters:
+      - in: query
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        description: Empty for the whole team
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMessagePage'
+          description: ''
+    post:
+      operationId: team_chat_write
+      description: One room for everyone, and one for each branch, for those who work
+        there.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamMessageInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMessage'
+          description: ''
   /api/v1/simulated-payments/{reference}/:
     get:
       operationId: simulated_payment
@@ -6374,6 +7990,97 @@ components:
           maxLength: 1000
       required:
       - token
+    AccessGrant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        staff:
+          type: string
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupportAreaEnum'
+          readOnly: true
+        hours:
+          type: integer
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AccessGrantStatusEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+        issued_by_platform:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - areas
+      - created_at
+      - expires_at
+      - hours
+      - id
+      - is_active
+      - issued_by_platform
+      - reason
+      - staff
+      - status
+    AccessGrantPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessGrant'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    AccessGrantStatusEnum:
+      enum:
+      - requested
+      - active
+      - refused
+      - ended
+      type: string
+      description: |-
+        * `requested` - Requested
+        * `active` - Active
+        * `refused` - Refused
+        * `ended` - Ended
+    AnswerTypeEnum:
+      enum:
+      - text
+      - hours
+      - place
+      - menu
+      - reservation
+      - person
+      type: string
+      description: |-
+        * `text` - Text
+        * `hours` - Hours
+        * `place` - Place
+        * `menu` - Menu
+        * `reservation` - Reservation
+        * `person` - Person
     ApplicationForm:
       type: object
       properties:
@@ -6887,11 +8594,15 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           readOnly: true
+        points:
+          type: integer
+          readOnly: true
       required:
       - amount
       - id
       - kind
       - name
+      - points
       - value
     BillStatusEnum:
       enum:
@@ -6982,6 +8693,9 @@ components:
         name:
           type: string
           readOnly: true
+        timezone:
+          type: string
+          readOnly: true
         permissions:
           type: array
           items:
@@ -6990,6 +8704,7 @@ components:
       - id
       - name
       - permissions
+      - timezone
     BranchList:
       type: object
       properties:
@@ -7161,6 +8876,92 @@ components:
         * `transport` - Transport
         * `fees` - Fees
         * `other` - Other
+    Chat:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
+        welcome:
+          type: string
+        handler:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/ConversationHandlerEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        with_person:
+          type: string
+          nullable: true
+          description: First name
+        is_closed:
+          type: boolean
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationMessage'
+      required:
+      - handler
+      - is_closed
+      - is_enabled
+      - messages
+      - welcome
+      - with_person
+    ChatInput:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 1000
+        branch_id:
+          type: string
+          format: uuid
+      required:
+      - body
+    ChatSettings:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
+        welcome:
+          type: string
+          maxLength: 300
+        closing_message:
+          type: string
+          maxLength: 300
+    ChatbotRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        keywords:
+          type: array
+          items:
+            type: string
+            maxLength: 60
+          maxItems: 20
+          minItems: 1
+        answer_type:
+          $ref: '#/components/schemas/AnswerTypeEnum'
+        answer:
+          type: string
+          maxLength: 1000
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+      required:
+      - id
+      - keywords
+    ChatbotRuleList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatbotRule'
+      required:
+      - results
     Cleaning:
       type: object
       properties:
@@ -7186,6 +8987,118 @@ components:
           maxLength: 30
       required:
       - code
+    Complaint:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        person:
+          type: string
+          readOnly: true
+        contact:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Email of a customer with an account
+        body:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ComplaintStatusEnum'
+          readOnly: true
+        assigned_to_id:
+          type: string
+          format: uuid
+          nullable: true
+        assigned_to:
+          type: string
+          nullable: true
+          readOnly: true
+        resolution:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - assigned_to
+      - assigned_to_id
+      - body
+      - contact
+      - created_at
+      - id
+      - person
+      - resolution
+      - resolved_at
+      - status
+    ComplaintAdd:
+      type: object
+      properties:
+        name:
+          type: string
+          default: ''
+          maxLength: 100
+        body:
+          type: string
+          maxLength: 2000
+      required:
+      - body
+    ComplaintChange:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ComplaintStatusEnum'
+        assigned_to_id:
+          type: string
+          format: uuid
+          nullable: true
+        resolution:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - status
+    ComplaintInput:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 2000
+      required:
+      - body
+    ComplaintPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Complaint'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    ComplaintStatusEnum:
+      enum:
+      - open
+      - in_progress
+      - resolved
+      type: string
+      description: |-
+        * `open` - Open
+        * `in_progress` - In Progress
+        * `resolved` - Resolved
     ConfirmName:
       type: object
       properties:
@@ -7204,6 +9117,113 @@ components:
           maxLength: 128
       required:
       - password
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        person:
+          type: string
+          readOnly: true
+        handler:
+          allOf:
+          - $ref: '#/components/schemas/ConversationHandlerEnum'
+          readOnly: true
+        assigned_to:
+          type: string
+          nullable: true
+          readOnly: true
+        is_mine:
+          type: boolean
+          readOnly: true
+        last_message:
+          type: string
+          readOnly: true
+        last_message_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - assigned_to
+      - closed_at
+      - created_at
+      - handler
+      - id
+      - is_mine
+      - last_message
+      - last_message_at
+      - person
+    ConversationDetail:
+      type: object
+      properties:
+        conversation:
+          $ref: '#/components/schemas/Conversation'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationMessage'
+      required:
+      - conversation
+      - messages
+    ConversationHandlerEnum:
+      enum:
+      - bot
+      - waiting
+      - person
+      type: string
+      description: |-
+        * `bot` - Bot
+        * `waiting` - Waiting
+        * `person` - Person
+    ConversationList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+      required:
+      - results
+    ConversationMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sender:
+          allOf:
+          - $ref: '#/components/schemas/SenderEnum'
+          readOnly: true
+        author:
+          type: string
+          nullable: true
+          readOnly: true
+          description: First name, for staff only
+        body:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - body
+      - created_at
+      - id
+      - sender
     Count:
       type: object
       properties:
@@ -7696,6 +9716,50 @@ components:
             $ref: '#/components/schemas/Floor'
       required:
       - results
+    GrantInput:
+      type: object
+      properties:
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupportAreaEnum'
+          maxItems: 4
+          minItems: 1
+        hours:
+          type: integer
+          maximum: 72
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - areas
+      - hours
+      - reason
+    GrantIssue:
+      type: object
+      properties:
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupportAreaEnum'
+          maxItems: 4
+          minItems: 1
+        hours:
+          type: integer
+          maximum: 72
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 300
+        staff_id:
+          type: string
+          format: uuid
+      required:
+      - areas
+      - hours
+      - reason
+      - staff_id
     GuestBillCreate:
       type: object
       properties:
@@ -8092,6 +10156,53 @@ components:
       required:
       - email
       - password
+    Loyalty:
+      type: object
+      properties:
+        program:
+          $ref: '#/components/schemas/LoyaltyProgram'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoyaltyMember'
+      required:
+      - members
+      - program
+    LoyaltyMember:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        points:
+          type: integer
+      required:
+      - customer_id
+      - name
+      - points
+    LoyaltyProgram:
+      type: object
+      properties:
+        is_active:
+          type: boolean
+        points_per_100:
+          type: integer
+          maximum: 1000
+          minimum: 1
+        point_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        minimum_points:
+          type: integer
+          maximum: 1000000
+          minimum: 1
+      required:
+      - minimum_points
+      - point_value
+      - points_per_100
     Member:
       type: object
       description: Pass context["branch_ids"], so a viewer sees only what concerns
@@ -8231,6 +10342,14 @@ components:
             $ref: '#/components/schemas/MenuItem'
       required:
       - results
+    MessageInput:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 2000
+      required:
+      - body
     MethodsEnum:
       enum:
       - business_registration
@@ -8344,6 +10463,9 @@ components:
       required:
       - results
       - unread
+    NullEnum:
+      enum:
+      - null
     Offer:
       type: object
       description: A dish as a branch sells it.
@@ -8728,6 +10850,85 @@ components:
       - everywhere
       - is_manager
       - is_owner
+    OwnComplaint:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ComplaintStatusEnum'
+          readOnly: true
+        resolution:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body
+      - created_at
+      - id
+      - resolution
+      - status
+    OwnPlace:
+      type: object
+      description: What one person has at one restaurant.
+      properties:
+        restaurant:
+          type: string
+        slug:
+          type: string
+        currency:
+          type: string
+        points:
+          type: integer
+        point_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: Empty without a loyalty program
+        minimum_points:
+          type: integer
+        reservations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnReservation'
+        complaints:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnComplaint'
+        reviewed_visits:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - complaints
+      - currency
+      - minimum_points
+      - point_value
+      - points
+      - reservations
+      - restaurant
+      - reviewed_visits
+      - slug
+    OwnPlaceList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnPlace'
+      required:
+      - results
     OwnPlatformAccess:
       type: object
       properties:
@@ -8741,6 +10942,49 @@ components:
       required:
       - permissions
       - role
+    OwnReservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        restaurant:
+          type: string
+        slug:
+          type: string
+        branch:
+          type: string
+        timezone:
+          type: string
+        party_size:
+          type: integer
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        answer:
+          type: string
+          readOnly: true
+      required:
+      - answer
+      - branch
+      - id
+      - note
+      - party_size
+      - restaurant
+      - slug
+      - starts_at
+      - status
+      - timezone
     OwnRestaurant:
       type: object
       properties:
@@ -9203,6 +11447,7 @@ components:
       - platform.analytics.view
       - platform.audit.view
       - platform.support.handle
+      - platform.support.issue
       - platform.ownership.recover
       type: string
       description: |-
@@ -9214,6 +11459,7 @@ components:
         * `platform.analytics.view` - platform.analytics.view
         * `platform.audit.view` - platform.audit.view
         * `platform.support.handle` - platform.support.handle
+        * `platform.support.issue` - platform.support.issue
         * `platform.ownership.recover` - platform.ownership.recover
     PlatformRestaurant:
       type: object
@@ -9277,6 +11523,92 @@ components:
           minimum: 24
       required:
       - audit_retention_months
+    PlatformTicket:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        restaurant_id:
+          type: string
+          format: uuid
+        restaurant:
+          type: string
+      required:
+      - created_at
+      - id
+      - restaurant
+      - restaurant_id
+      - status
+      - subject
+      - updated_at
+    PlatformTicketInput:
+      type: object
+      properties:
+        subject:
+          type: string
+          maxLength: 150
+        body:
+          type: string
+          maxLength: 4000
+        restaurant_id:
+          type: string
+          format: uuid
+      required:
+      - body
+      - restaurant_id
+      - subject
+    PlatformTicketPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformTicket'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    Points:
+      type: object
+      properties:
+        points:
+          type: integer
+          minimum: 1
+      required:
+      - points
+    PointsAdjust:
+      type: object
+      properties:
+        points:
+          type: integer
+          maximum: 100000
+          minimum: -100000
+        note:
+          type: string
+          maxLength: 200
+      required:
+      - note
+      - points
     Priority:
       type: object
       properties:
@@ -9730,6 +12062,191 @@ components:
           maxLength: 500
       required:
       - reason
+    ReplyInput:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 4000
+      required:
+      - body
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        party_size:
+          type: integer
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        answer:
+          type: string
+          readOnly: true
+        table_id:
+          type: string
+          format: uuid
+          nullable: true
+        table:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - answer
+      - created_at
+      - ends_at
+      - id
+      - name
+      - note
+      - party_size
+      - phone
+      - starts_at
+      - status
+      - table
+      - table_id
+    ReservationInput:
+      type: object
+      description: For a guest on the phone, written down by staff. It counts as confirmed.
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 20
+          pattern: ^[+()\d\s-]{7,20}$
+        party_size:
+          type: integer
+          maximum: 100
+          minimum: 1
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        table_id:
+          type: string
+          format: uuid
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - name
+      - party_size
+      - phone
+      - starts_at
+    ReservationList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reservation'
+      required:
+      - results
+    ReservationRequest:
+      type: object
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 20
+          pattern: ^[+()\d\s-]{7,20}$
+        party_size:
+          type: integer
+          maximum: 30
+          minimum: 1
+        starts_at:
+          type: string
+          format: date-time
+        note:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - branch_id
+      - name
+      - party_size
+      - phone
+      - starts_at
+    ReservationStatusEnum:
+      enum:
+      - requested
+      - confirmed
+      - declined
+      - cancelled
+      - seated
+      - no_show
+      type: string
+      description: |-
+        * `requested` - Requested
+        * `confirmed` - Confirmed
+        * `declined` - Declined
+        * `cancelled` - Cancelled
+        * `seated` - Seated
+        * `no_show` - No Show
+    ReservationStep:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ReservationStepEnum'
+        table_id:
+          type: string
+          format: uuid
+          nullable: true
+        answer:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - status
+    ReservationStepEnum:
+      enum:
+      - confirmed
+      - declined
+      - cancelled
+      - seated
+      - no_show
+      type: string
+      description: |-
+        * `confirmed` - confirmed
+        * `declined` - declined
+        * `cancelled` - cancelled
+        * `seated` - seated
+        * `no_show` - no_show
     Restaurant:
       type: object
       properties:
@@ -9818,6 +12335,7 @@ components:
       - ownership.manage
       - data.export
       - audit.view
+      - support.request
       - staff.view
       - staff.manage
       - role.manage
@@ -9868,6 +12386,7 @@ components:
         * `ownership.manage` - ownership.manage
         * `data.export` - data.export
         * `audit.view` - audit.view
+        * `support.request` - support.request
         * `staff.view` - staff.view
         * `staff.manage` - staff.manage
         * `role.manage` - role.manage
@@ -9970,6 +12489,84 @@ components:
       description: |-
         * `active` - Active
         * `suspended` - Suspended
+    Review:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+          description: The first name only
+        rating:
+          type: integer
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        reply:
+          type: string
+          readOnly: true
+        replied_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_hidden:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - comment
+      - created_at
+      - id
+      - is_hidden
+      - rating
+      - replied_at
+      - reply
+    ReviewAnswer:
+      type: object
+      properties:
+        reply:
+          type: string
+          default: ''
+          maxLength: 1000
+        is_hidden:
+          type: boolean
+          default: false
+    ReviewInput:
+      type: object
+      properties:
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - rating
+    ReviewPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
     Role:
       type: object
       properties:
@@ -10131,6 +12728,16 @@ components:
       required:
       - results
       - total
+    SenderEnum:
+      enum:
+      - customer
+      - bot
+      - staff
+      type: string
+      description: |-
+        * `customer` - Customer
+        * `bot` - Bot
+        * `staff` - Staff
     Session:
       type: object
       description: A visit as staff see it. With its orders.
@@ -10667,6 +13274,43 @@ components:
             $ref: '#/components/schemas/Supplier'
       required:
       - results
+    SupportAreaEnum:
+      enum:
+      - orders
+      - bills
+      - stock
+      - staff
+      type: string
+      description: |-
+        * `orders` - Orders
+        * `bills` - Bills
+        * `stock` - Stock
+        * `staff` - Staff
+    SupportMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author:
+          type: string
+        from_platform:
+          type: boolean
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - body
+      - created_at
+      - from_platform
+      - id
     Suspend:
       type: object
       properties:
@@ -10752,6 +13396,138 @@ components:
       required:
       - next_cursor
       - results
+    TeamMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author:
+          type: string
+        is_mine:
+          type: boolean
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - body
+      - created_at
+      - id
+      - is_mine
+    TeamMessageInput:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 2000
+        branch_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - body
+    TeamMessagePage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMessage'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - status
+      - subject
+      - updated_at
+    TicketDetail:
+      type: object
+      properties:
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupportMessage'
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessGrant'
+      required:
+      - grants
+      - messages
+      - ticket
+    TicketInput:
+      type: object
+      properties:
+        subject:
+          type: string
+          maxLength: 150
+        body:
+          type: string
+          maxLength: 4000
+      required:
+      - body
+      - subject
+    TicketPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        next_cursor:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    TicketStatusEnum:
+      enum:
+      - open
+      - answered
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `answered` - Answered
+        * `closed` - Closed
     TierEnum:
       enum:
       - manager

@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/account/places/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Points, reservations and complaints of the signed-in person, everywhere. */
+        get: operations["own_places"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/visits/": {
         parameters: {
             query?: never;
@@ -587,6 +604,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/support/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_support_list"];
+        put?: never;
+        /** @description For a restaurant that called or wrote an email. */
+        post: operations["platform_support_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/{restaurant_id}/{ticket_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_support_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/{restaurant_id}/{ticket_id}/access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask the restaurant's owners to let oneself look at some areas. */
+        post: operations["platform_support_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/{restaurant_id}/{ticket_id}/access/{grant_id}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Give one's own access back early. */
+        post: operations["platform_support_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/{restaurant_id}/{ticket_id}/access/issue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Access without an owner's approval. Only the Platform Owner can do this. */
+        post: operations["platform_support_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/{restaurant_id}/{ticket_id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_support_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/{restaurant_id}/{ticket_id}/reply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_support_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/": {
         parameters: {
             query?: never;
@@ -678,6 +815,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/{slug}/bills/{bill_id}/points/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Pay a part of a bill with one's own points. */
+        post: operations["guest_points"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/{slug}/cart/": {
         parameters: {
             query?: never;
@@ -723,6 +877,51 @@ export interface paths {
         put?: never;
         /** @description For someone sitting at a table. */
         post: operations["guest_cart_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/{slug}/chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Runs the request in the context of the restaurant named by its web address.
+         *
+         *     A suspended restaurant looks like one that does not exist. Whatever such a view returns
+         *     is public, so it must name each field.
+         */
+        get: operations["guest_chat"];
+        put?: never;
+        /** @description Writing after the end begins a new conversation. */
+        post: operations["guest_chat_write"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/{slug}/chat/person/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Runs the request in the context of the restaurant named by its web address.
+         *
+         *     A suspended restaurant looks like one that does not exist. Whatever such a view returns
+         *     is public, so it must name each field.
+         */
+        post: operations["guest_chat_person"];
         delete?: never;
         options?: never;
         head?: never;
@@ -858,6 +1057,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/{slug}/reservations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For someone with an account, at one restaurant. */
+        post: operations["guest_reservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/{slug}/reservations/{reservation_id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For someone with an account, at one restaurant. */
+        post: operations["guest_reservation_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/{slug}/reviews/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reviews anyone can read. Hidden ones are left out. */
+        get: operations["public_reviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/{slug}/session/": {
         parameters: {
             query?: never;
@@ -903,6 +1153,40 @@ export interface paths {
         get: operations["public_table"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/{slug}/visits/{session_id}/complaint/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For someone with an account, at one restaurant. */
+        post: operations["guest_complaint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/{slug}/visits/{session_id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Write or change one's own review of a visit. */
+        post: operations["guest_review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1144,6 +1428,126 @@ export interface paths {
         get: operations["colleagues"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/complaints/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["complaint_list"];
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["complaint_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/complaints/{complaint_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        put: operations["complaint_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Those still open, then the latest that ended. */
+        get: operations["conversation_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/{conversation_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["conversation_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/{conversation_id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["conversation_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/{conversation_id}/reply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["conversation_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/{conversation_id}/take/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["conversation_take"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1680,6 +2084,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/reservations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description From today on, or the days asked for. */
+        get: operations["reservation_list"];
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["reservation_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/reservations/{reservation_id}/step/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["reservation_step"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/reviews/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["review_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/reviews/{review_id}/answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reply, or hide something abusive. Hiding is in the audit log, and the rating stays. */
+        post: operations["review_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/sessions/": {
         parameters: {
             query?: never;
@@ -2163,6 +2636,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/chat-settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["chat_settings"];
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["chat_settings_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/chatbot-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["chatbotrule_list"];
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["chatbotrule_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/chatbot-rules/{record_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["chatbotrule_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/chatbot-rules/{record_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["chatbotrule_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/coupons/": {
         parameters: {
             query?: never;
@@ -2348,6 +2891,41 @@ export interface paths {
         put?: never;
         /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
         post: operations["ingredient_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/loyalty/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["loyalty"];
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        put: operations["loyalty_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/loyalty/{customer_id}/adjust/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Give or take points by hand, with a reason. */
+        post: operations["loyalty_adjust"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3009,6 +3587,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/support/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["support_list"];
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["support_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/support-access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who of the platform may look at the restaurant, or asked to. */
+        get: operations["support_access_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/support-access/{grant_id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["support_access_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/support-access/{grant_id}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["support_access_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/support-access/{grant_id}/refuse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["support_access_refuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/support/{ticket_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        get: operations["support_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/support/{ticket_id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["support_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/support/{ticket_id}/reply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["support_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/team-chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One room for everyone, and one for each branch, for those who work there. */
+        get: operations["team_chat"];
+        put?: never;
+        /** @description One room for everyone, and one for each branch, for those who work there. */
+        post: operations["team_chat_write"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/simulated-payments/{reference}/": {
         parameters: {
             query?: never;
@@ -3034,6 +3767,44 @@ export interface components {
         AcceptInvitation: {
             token: string;
         };
+        AccessGrant: {
+            /** Format: uuid */
+            readonly id: string;
+            staff: string;
+            readonly areas: components["schemas"]["SupportAreaEnum"][];
+            readonly hours: number;
+            readonly reason: string;
+            readonly status: components["schemas"]["AccessGrantStatusEnum"];
+            is_active: boolean;
+            readonly issued_by_platform: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly expires_at: string | null;
+        };
+        AccessGrantPage: {
+            results: components["schemas"]["AccessGrant"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        /**
+         * @description * `requested` - Requested
+         *     * `active` - Active
+         *     * `refused` - Refused
+         *     * `ended` - Ended
+         * @enum {string}
+         */
+        AccessGrantStatusEnum: "requested" | "active" | "refused" | "ended";
+        /**
+         * @description * `text` - Text
+         *     * `hours` - Hours
+         *     * `place` - Place
+         *     * `menu` - Menu
+         *     * `reservation` - Reservation
+         *     * `person` - Person
+         * @enum {string}
+         */
+        AnswerTypeEnum: "text" | "hours" | "place" | "menu" | "reservation" | "person";
         ApplicationForm: {
             restaurant_name: string;
             contact_name: string;
@@ -3227,6 +3998,7 @@ export interface components {
             readonly value: string;
             /** Format: decimal */
             readonly amount: string;
+            readonly points: number;
         };
         /**
          * @description * `open` - Open
@@ -3268,6 +4040,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly name: string;
+            readonly timezone: string;
             permissions: string[];
         };
         BranchList: {
@@ -3338,6 +4111,36 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "rent" | "utilities" | "supplies" | "repairs" | "marketing" | "transport" | "fees" | "other";
+        Chat: {
+            is_enabled: boolean;
+            welcome: string;
+            handler: (components["schemas"]["ConversationHandlerEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description First name */
+            with_person: string | null;
+            is_closed: boolean;
+            messages: components["schemas"]["ConversationMessage"][];
+        };
+        ChatInput: {
+            body: string;
+            /** Format: uuid */
+            branch_id?: string;
+        };
+        ChatSettings: {
+            is_enabled?: boolean;
+            welcome?: string;
+            closing_message?: string;
+        };
+        ChatbotRule: {
+            /** Format: uuid */
+            readonly id: string;
+            keywords: string[];
+            answer_type?: components["schemas"]["AnswerTypeEnum"];
+            answer?: string;
+            position?: number;
+        };
+        ChatbotRuleList: {
+            results: components["schemas"]["ChatbotRule"][];
+        };
         Cleaning: {
             cleaning_status: components["schemas"]["CleaningStatusEnum"];
         };
@@ -3351,12 +4154,95 @@ export interface components {
         Code: {
             code: string;
         };
+        Complaint: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly person: string;
+            /** @description Email of a customer with an account */
+            readonly contact: string | null;
+            readonly body: string;
+            readonly status: components["schemas"]["ComplaintStatusEnum"];
+            /** Format: uuid */
+            assigned_to_id: string | null;
+            readonly assigned_to: string | null;
+            readonly resolution: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+        };
+        ComplaintAdd: {
+            /** @default  */
+            name: string;
+            body: string;
+        };
+        ComplaintChange: {
+            status: components["schemas"]["ComplaintStatusEnum"];
+            /** Format: uuid */
+            assigned_to_id?: string | null;
+            /** @default  */
+            resolution: string;
+        };
+        ComplaintInput: {
+            body: string;
+        };
+        ComplaintPage: {
+            results: components["schemas"]["Complaint"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        /**
+         * @description * `open` - Open
+         *     * `in_progress` - In Progress
+         *     * `resolved` - Resolved
+         * @enum {string}
+         */
+        ComplaintStatusEnum: "open" | "in_progress" | "resolved";
         ConfirmName: {
             /** @description The restaurant's name, typed by the person as confirmation */
             confirm_name: string;
         };
         ConfirmPassword: {
             password: string;
+        };
+        Conversation: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly person: string;
+            readonly handler: components["schemas"]["ConversationHandlerEnum"];
+            readonly assigned_to: string | null;
+            readonly is_mine: boolean;
+            readonly last_message: string;
+            /** Format: date-time */
+            readonly last_message_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly closed_at: string | null;
+        };
+        ConversationDetail: {
+            conversation: components["schemas"]["Conversation"];
+            messages: components["schemas"]["ConversationMessage"][];
+        };
+        /**
+         * @description * `bot` - Bot
+         *     * `waiting` - Waiting
+         *     * `person` - Person
+         * @enum {string}
+         */
+        ConversationHandlerEnum: "bot" | "waiting" | "person";
+        ConversationList: {
+            results: components["schemas"]["Conversation"][];
+        };
+        ConversationMessage: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly sender: components["schemas"]["SenderEnum"];
+            /** @description First name, for staff only */
+            readonly author: string | null;
+            readonly body: string;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         Count: {
             name: string;
@@ -3557,6 +4443,18 @@ export interface components {
         FloorList: {
             results: components["schemas"]["Floor"][];
         };
+        GrantInput: {
+            areas: components["schemas"]["SupportAreaEnum"][];
+            hours: number;
+            reason: string;
+        };
+        GrantIssue: {
+            areas: components["schemas"]["SupportAreaEnum"][];
+            hours: number;
+            reason: string;
+            /** Format: uuid */
+            staff_id: string;
+        };
         GuestBillCreate: {
             scope: components["schemas"]["ScopeEnum"];
         };
@@ -3702,6 +4600,23 @@ export interface components {
             email: string;
             password: string;
         };
+        Loyalty: {
+            program: components["schemas"]["LoyaltyProgram"];
+            members: components["schemas"]["LoyaltyMember"][];
+        };
+        LoyaltyMember: {
+            /** Format: uuid */
+            customer_id: string;
+            name: string;
+            points: number;
+        };
+        LoyaltyProgram: {
+            is_active?: boolean;
+            points_per_100: number;
+            /** Format: decimal */
+            point_value: string;
+            minimum_points: number;
+        };
         /** @description Pass context["branch_ids"], so a viewer sees only what concerns their branches. */
         Member: {
             /** Format: uuid */
@@ -3751,6 +4666,9 @@ export interface components {
         MenuItemList: {
             results: components["schemas"]["MenuItem"][];
         };
+        MessageInput: {
+            body: string;
+        };
         /**
          * @description * `business_registration` - business_registration
          *     * `government_id` - government_id
@@ -3797,6 +4715,8 @@ export interface components {
             results: components["schemas"]["Notification"][];
             unread: number;
         };
+        /** @enum {unknown} */
+        NullEnum: null;
         /** @description A dish as a branch sells it. */
         Offer: {
             /** Format: uuid */
@@ -3944,9 +4864,51 @@ export interface components {
             everywhere: string[];
             branches: components["schemas"]["BranchAccess"][];
         };
+        OwnComplaint: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly body: string;
+            readonly status: components["schemas"]["ComplaintStatusEnum"];
+            readonly resolution: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description What one person has at one restaurant. */
+        OwnPlace: {
+            restaurant: string;
+            slug: string;
+            currency: string;
+            points: number;
+            /**
+             * Format: decimal
+             * @description Empty without a loyalty program
+             */
+            point_value: string | null;
+            minimum_points: number;
+            reservations: components["schemas"]["OwnReservation"][];
+            complaints: components["schemas"]["OwnComplaint"][];
+            reviewed_visits: string[];
+        };
+        OwnPlaceList: {
+            results: components["schemas"]["OwnPlace"][];
+        };
         OwnPlatformAccess: {
             role: string;
             readonly permissions: string[];
+        };
+        OwnReservation: {
+            /** Format: uuid */
+            readonly id: string;
+            restaurant: string;
+            slug: string;
+            branch: string;
+            timezone: string;
+            readonly party_size: number;
+            /** Format: date-time */
+            readonly starts_at: string;
+            readonly status: components["schemas"]["ReservationStatusEnum"];
+            readonly note: string;
+            readonly answer: string;
         };
         OwnRestaurant: {
             /** Format: uuid */
@@ -4141,10 +5103,11 @@ export interface components {
          *     * `platform.analytics.view` - platform.analytics.view
          *     * `platform.audit.view` - platform.audit.view
          *     * `platform.support.handle` - platform.support.handle
+         *     * `platform.support.issue` - platform.support.issue
          *     * `platform.ownership.recover` - platform.ownership.recover
          * @enum {string}
          */
-        PlatformPermissionEnum: "platform.staff.manage" | "platform.settings.manage" | "platform.application.review" | "platform.restaurant.view" | "platform.restaurant.manage" | "platform.analytics.view" | "platform.audit.view" | "platform.support.handle" | "platform.ownership.recover";
+        PlatformPermissionEnum: "platform.staff.manage" | "platform.settings.manage" | "platform.application.review" | "platform.restaurant.view" | "platform.restaurant.manage" | "platform.analytics.view" | "platform.audit.view" | "platform.support.handle" | "platform.support.issue" | "platform.ownership.recover";
         /** @description Account details only. Nothing about what happens inside the restaurant. */
         PlatformRestaurant: {
             /** Format: uuid */
@@ -4169,6 +5132,37 @@ export interface components {
         PlatformRoleEnum: "owner" | "admin" | "support";
         PlatformSettings: {
             audit_retention_months: number;
+        };
+        PlatformTicket: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly subject: string;
+            readonly status: components["schemas"]["TicketStatusEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            restaurant: string;
+        };
+        PlatformTicketInput: {
+            subject: string;
+            body: string;
+            /** Format: uuid */
+            restaurant_id: string;
+        };
+        PlatformTicketPage: {
+            results: components["schemas"]["PlatformTicket"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        Points: {
+            points: number;
+        };
+        PointsAdjust: {
+            points: number;
+            note: string;
         };
         Priority: {
             priority: components["schemas"]["PriorityEnum"];
@@ -4341,6 +5335,82 @@ export interface components {
             /** @description The applicant will see this */
             reason: string;
         };
+        ReplyInput: {
+            body: string;
+        };
+        Reservation: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly phone: string;
+            readonly party_size: number;
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            readonly status: components["schemas"]["ReservationStatusEnum"];
+            readonly note: string;
+            readonly answer: string;
+            /** Format: uuid */
+            table_id: string | null;
+            readonly table: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description For a guest on the phone, written down by staff. It counts as confirmed. */
+        ReservationInput: {
+            name: string;
+            phone: string;
+            party_size: number;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /** Format: uuid */
+            table_id?: string | null;
+            /** @default  */
+            note: string;
+        };
+        ReservationList: {
+            results: components["schemas"]["Reservation"][];
+        };
+        ReservationRequest: {
+            /** Format: uuid */
+            branch_id: string;
+            name: string;
+            phone: string;
+            party_size: number;
+            /** Format: date-time */
+            starts_at: string;
+            /** @default  */
+            note: string;
+        };
+        /**
+         * @description * `requested` - Requested
+         *     * `confirmed` - Confirmed
+         *     * `declined` - Declined
+         *     * `cancelled` - Cancelled
+         *     * `seated` - Seated
+         *     * `no_show` - No Show
+         * @enum {string}
+         */
+        ReservationStatusEnum: "requested" | "confirmed" | "declined" | "cancelled" | "seated" | "no_show";
+        ReservationStep: {
+            status: components["schemas"]["ReservationStepEnum"];
+            /** Format: uuid */
+            table_id?: string | null;
+            /** @default  */
+            answer: string;
+        };
+        /**
+         * @description * `confirmed` - confirmed
+         *     * `declined` - declined
+         *     * `cancelled` - cancelled
+         *     * `seated` - seated
+         *     * `no_show` - no_show
+         * @enum {string}
+         */
+        ReservationStepEnum: "confirmed" | "declined" | "cancelled" | "seated" | "no_show";
         Restaurant: {
             /** Format: uuid */
             readonly id: string;
@@ -4377,6 +5447,7 @@ export interface components {
          *     * `ownership.manage` - ownership.manage
          *     * `data.export` - data.export
          *     * `audit.view` - audit.view
+         *     * `support.request` - support.request
          *     * `staff.view` - staff.view
          *     * `staff.manage` - staff.manage
          *     * `role.manage` - role.manage
@@ -4421,7 +5492,7 @@ export interface components {
          *     * `report.staff` - report.staff
          * @enum {string}
          */
-        RestaurantPermissionEnum: "restaurant.settings" | "branch.manage" | "payment_provider.manage" | "ownership.manage" | "data.export" | "audit.view" | "staff.view" | "staff.manage" | "role.manage" | "shift.manage" | "task.manage" | "salary.manage" | "menu.edit" | "menu.availability" | "table.view" | "table.manage" | "table.status" | "floor.edit" | "order.view" | "order.create" | "order.update" | "order.prioritize" | "order.cancel" | "order.assign" | "order.transfer" | "kitchen.view" | "kitchen.update" | "bill.view" | "bill.manage" | "payment.record" | "refund.create" | "discount.apply" | "discount.manage" | "stock.view" | "stock.adjust" | "supplier.manage" | "purchase.manage" | "reservation.manage" | "complaint.manage" | "review.manage" | "conversation.handle" | "conversation.takeover" | "loyalty.manage" | "site.edit" | "expense.manage" | "report.shift" | "report.finance" | "report.staff";
+        RestaurantPermissionEnum: "restaurant.settings" | "branch.manage" | "payment_provider.manage" | "ownership.manage" | "data.export" | "audit.view" | "support.request" | "staff.view" | "staff.manage" | "role.manage" | "shift.manage" | "task.manage" | "salary.manage" | "menu.edit" | "menu.availability" | "table.view" | "table.manage" | "table.status" | "floor.edit" | "order.view" | "order.create" | "order.update" | "order.prioritize" | "order.cancel" | "order.assign" | "order.transfer" | "kitchen.view" | "kitchen.update" | "bill.view" | "bill.manage" | "payment.record" | "refund.create" | "discount.apply" | "discount.manage" | "stock.view" | "stock.adjust" | "supplier.manage" | "purchase.manage" | "reservation.manage" | "complaint.manage" | "review.manage" | "conversation.handle" | "conversation.takeover" | "loyalty.manage" | "site.edit" | "expense.manage" | "report.shift" | "report.finance" | "report.staff";
         /** @description What an owner can change. The web address stays, because it is printed on tables. */
         RestaurantSettings: {
             name: string;
@@ -4441,6 +5512,36 @@ export interface components {
          * @enum {string}
          */
         RestaurantStatusEnum: "active" | "suspended";
+        Review: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description The first name only */
+            readonly author: string;
+            readonly rating: number;
+            readonly comment: string;
+            readonly reply: string;
+            /** Format: date-time */
+            readonly replied_at: string | null;
+            readonly is_hidden: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ReviewAnswer: {
+            /** @default  */
+            reply: string;
+            /** @default false */
+            is_hidden: boolean;
+        };
+        ReviewInput: {
+            rating: number;
+            /** @default  */
+            comment: string;
+        };
+        ReviewPage: {
+            results: components["schemas"]["Review"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
         Role: {
             /** Format: uuid */
             readonly id: string;
@@ -4499,6 +5600,13 @@ export interface components {
             results: components["schemas"]["Listing"][];
             total: number;
         };
+        /**
+         * @description * `customer` - Customer
+         *     * `bot` - Bot
+         *     * `staff` - Staff
+         * @enum {string}
+         */
+        SenderEnum: "customer" | "bot" | "staff";
         /** @description A visit as staff see it. With its orders. */
         Session: {
             /** Format: uuid */
@@ -4712,6 +5820,23 @@ export interface components {
         SupplierList: {
             results: components["schemas"]["Supplier"][];
         };
+        /**
+         * @description * `orders` - Orders
+         *     * `bills` - Bills
+         *     * `stock` - Stock
+         *     * `staff` - Staff
+         * @enum {string}
+         */
+        SupportAreaEnum: "orders" | "bills" | "stock" | "staff";
+        SupportMessage: {
+            /** Format: uuid */
+            readonly id: string;
+            author: string;
+            readonly from_platform: boolean;
+            readonly body: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         Suspend: {
             reason: string;
         };
@@ -4744,6 +5869,56 @@ export interface components {
             /** Format: uuid */
             next_cursor: string | null;
         };
+        TeamMessage: {
+            /** Format: uuid */
+            readonly id: string;
+            author: string;
+            readonly is_mine: boolean;
+            readonly body: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        TeamMessageInput: {
+            body: string;
+            /** Format: uuid */
+            branch_id?: string | null;
+        };
+        TeamMessagePage: {
+            results: components["schemas"]["TeamMessage"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        Ticket: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly subject: string;
+            readonly status: components["schemas"]["TicketStatusEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        TicketDetail: {
+            ticket: components["schemas"]["Ticket"];
+            messages: components["schemas"]["SupportMessage"][];
+            grants: components["schemas"]["AccessGrant"][];
+        };
+        TicketInput: {
+            subject: string;
+            body: string;
+        };
+        TicketPage: {
+            results: components["schemas"]["Ticket"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        /**
+         * @description * `open` - Open
+         *     * `answered` - Answered
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        TicketStatusEnum: "open" | "answered" | "closed";
         /**
          * @description * `manager` - Manager
          *     * `employee` - Employee
@@ -4842,6 +6017,25 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    own_places: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnPlaceList"];
+                };
+            };
+        };
+    };
     own_visits: {
         parameters: {
             query?: never;
@@ -5761,6 +6955,202 @@ export interface operations {
             };
         };
     };
+    platform_support_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                /**
+                 * @description * `open` - Open
+                 *     * `answered` - Answered
+                 *     * `closed` - Closed
+                 */
+                status?: "open" | "answered" | "closed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformTicketPage"];
+                };
+            };
+        };
+    };
+    platform_support_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformTicketInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_support_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_support_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_support_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+                restaurant_id: string;
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_support_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantIssue"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_support_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_support_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
     public_restaurants: {
         parameters: {
             query?: {
@@ -5906,6 +7296,32 @@ export interface operations {
             };
         };
     };
+    guest_points: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Points"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestBills"];
+                };
+            };
+        };
+    };
     guest_cart_add: {
         parameters: {
             query?: never;
@@ -5975,6 +7391,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuestSession"];
+                };
+            };
+        };
+    };
+    guest_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+        };
+    };
+    guest_chat_write: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+        };
+    };
+    guest_chat_person: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
                 };
             };
         };
@@ -6147,6 +7630,76 @@ export interface operations {
             };
         };
     };
+    guest_reservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnReservation"];
+                };
+            };
+        };
+    };
+    guest_reservation_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservation_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_reviews: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+        };
+    };
     guest_session: {
         parameters: {
             query?: never;
@@ -6211,6 +7764,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicTable"];
+                };
+            };
+        };
+    };
+    guest_complaint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnComplaint"];
+                };
+            };
+        };
+    };
+    guest_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
                 };
             };
         };
@@ -6625,6 +8230,202 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonList"];
+                };
+            };
+        };
+    };
+    complaint_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintPage"];
+                };
+            };
+        };
+    };
+    complaint_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintAdd"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Complaint"];
+                };
+            };
+        };
+    };
+    complaint_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                complaint_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Complaint"];
+                };
+            };
+        };
+    };
+    conversation_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationList"];
+                };
+            };
+        };
+    };
+    conversation_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                conversation_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+        };
+    };
+    conversation_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                conversation_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+        };
+    };
+    conversation_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                conversation_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+        };
+    };
+    conversation_take: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                conversation_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
                 };
             };
         };
@@ -7455,6 +9256,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PurchaseOptions"];
+                };
+            };
+        };
+    };
+    reservation_list: {
+        parameters: {
+            query?: {
+                first?: string;
+                last?: string;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationList"];
+                };
+            };
+        };
+    };
+    reservation_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+        };
+    };
+    reservation_step: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                reservation_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationStep"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+        };
+    };
+    review_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+        };
+    };
+    review_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReviewAnswer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
                 };
             };
         };
@@ -8322,6 +10253,145 @@ export interface operations {
             };
         };
     };
+    chat_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSettings"];
+                };
+            };
+        };
+    };
+    chat_settings_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ChatSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSettings"];
+                };
+            };
+        };
+    };
+    chatbotrule_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatbotRuleList"];
+                };
+            };
+        };
+    };
+    chatbotrule_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatbotRule"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatbotRule"];
+                };
+            };
+        };
+    };
+    chatbotrule_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatbotRule"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatbotRule"];
+                };
+            };
+        };
+    };
+    chatbotrule_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     coupon_list: {
         parameters: {
             query?: never;
@@ -8662,6 +10732,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    loyalty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Loyalty"];
+                };
+            };
+        };
+    };
+    loyalty_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoyaltyProgram"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Loyalty"];
+                };
+            };
+        };
+    };
+    loyalty_adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointsAdjust"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Loyalty"];
+                };
             };
         };
     };
@@ -9760,6 +11902,266 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    support_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketPage"];
+                };
+            };
+        };
+    };
+    support_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    support_access_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessGrantPage"];
+                };
+            };
+        };
+    };
+    support_access_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessGrant"];
+                };
+            };
+        };
+    };
+    support_access_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessGrant"];
+                };
+            };
+        };
+    };
+    support_access_refuse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessGrant"];
+                };
+            };
+        };
+    };
+    support_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    support_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    support_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    team_chat: {
+        parameters: {
+            query?: {
+                /** @description Empty for the whole team */
+                branch_id?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMessagePage"];
+                };
+            };
+        };
+    };
+    team_chat_write: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamMessageInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMessage"];
+                };
             };
         };
     };

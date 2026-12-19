@@ -53,6 +53,11 @@ class Action(StrEnum):
     BILL_VOIDED = "bill.voided"
     PAYMENT_REFUNDED = "payment.refunded"
     VISIT_UNPAID = "visit.left_unpaid"
+    SUPPORT_REQUESTED = "support.access_requested"
+    SUPPORT_GRANTED = "support.access_granted"
+    SUPPORT_REFUSED = "support.access_refused"
+    SUPPORT_ENDED = "support.access_ended"
+    SUPPORT_USED = "support.access_used"
     SALARY_SET = "salary.set"
     SALARY_PAID = "salary.paid"
     # Ordinary records, such as dishes, tables and suppliers. The target says which kind.
@@ -101,6 +106,11 @@ DETAILS = {
     Action.BILL_VOIDED: {"number", "reason"},
     Action.PAYMENT_REFUNDED: {"amount", "method", "reason"},
     Action.VISIT_UNPAID: {"amount", "reason"},
+    Action.SUPPORT_REQUESTED: {"areas", "hours", "reason"},
+    Action.SUPPORT_GRANTED: {"areas", "hours", "by_platform"},
+    Action.SUPPORT_REFUSED: {"areas", "hours"},
+    Action.SUPPORT_ENDED: {"areas", "hours"},
+    Action.SUPPORT_USED: {"route"},
     Action.RECORD_ADDED: {"name"},
     Action.RECORD_CHANGED: {"name", "fields", "changes"},
     Action.RECORD_REMOVED: {"name"},

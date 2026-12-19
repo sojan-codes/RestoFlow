@@ -24,7 +24,7 @@ import {
   Stat,
 } from '../../components/ui'
 import { formatDate, formatMoney } from '../../lib/format'
-import { useBranch, useRestaurant } from '../../lib/restaurant'
+import { useBranch, useIsMember, useRestaurant } from '../../lib/restaurant'
 import { useLiveBranch, useSessions } from '../../lib/service'
 import { MyDay } from './TeamPages'
 
@@ -52,10 +52,11 @@ export function OverviewPage() {
 function BranchOverview({ id, name }: { id: string; name: string }) {
   const { branch, allowed } = useBranch()
   const seesOrders = allowed('order.view')
+  const isMember = useIsMember()
   const links = [
     allowed('order.view') && (['service', 'Open service', ConciergeBell] as const),
     allowed('kitchen.view') && (['kitchen', 'Open the kitchen', ChefHat] as const),
-    (['menu-today', "Today's menu", UtensilsCrossed] as const),
+    ['menu-today', "Today's menu", UtensilsCrossed] as const,
   ].filter((entry) => !!entry)
   return (
     <>
@@ -72,7 +73,7 @@ function BranchOverview({ id, name }: { id: string; name: string }) {
           </ButtonLink>
         ))}
       />
-      <MyDay />
+      {isMember && <MyDay />}
       {seesOrders ? (
         <Today />
       ) : (
@@ -183,13 +184,20 @@ function Today() {
               }))}
             />
           ) : (
-            <p className="grid h-48 place-items-center text-muted">The first order will show here.</p>
+            <p className="grid h-48 place-items-center text-muted">
+              The first order will show here.
+            </p>
           )}
         </Card>
         <Card>
           <h2 className="mb-5 text-lg font-bold">Selling best today</h2>
           {day.dishes.length ? (
-            <Ranking rows={day.dishes.map((dish) => ({ name: dish.name, value: dish.quantity }))} />
+            <Ranking
+              rows={day.dishes.map((dish) => ({
+                name: dish.name,
+                value: dish.quantity,
+              }))}
+            />
           ) : (
             <p className="text-muted">Nothing ordered yet.</p>
           )}

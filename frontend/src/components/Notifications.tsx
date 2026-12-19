@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Bell } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { apiGet, apiPost, type Schemas } from '../api/client'
 import { useAction } from '../lib/action'
@@ -10,17 +11,70 @@ import { Dialog, ErrorNotice } from './ui'
 
 type Notice = Schemas['Notification']
 
-/** What a notice says. Unknown kinds still show something sensible. */
-function text({ type, data }: Notice): { title: string; more?: string } {
+/** What a notice says, and the page where one can act on it. Unknown kinds still show something. */
+function text({ type, data }: Notice): {
+  title: string
+  more?: string
+  page?: string
+} {
   const value = (name: string) => String(data[name] ?? '')
   switch (type) {
     case 'stock.low':
       return {
         title: `${value('ingredient')} is running low`,
         more: `${value('left')} left at ${value('branch')}`,
+        page: 'stock',
       }
     case 'task.assigned':
-      return { title: 'New task for you', more: value('title') }
+      return { title: 'New task for you', more: value('title'), page: '' }
+    case 'reservation.requested':
+      return {
+        title: `${value('name')} wants a table for ${value('people')}`,
+        more: value('branch'),
+        page: 'reservations',
+      }
+    case 'reservation.cancelled':
+      return {
+        title: `${value('name')} cancelled their table for ${value('people')}`,
+        more: value('branch'),
+        page: 'reservations',
+      }
+    case 'review.new':
+      return {
+        title: `New review with ${value('rating')} of 5 stars`,
+        more: value('branch'),
+        page: 'reviews',
+      }
+    case 'complaint.new':
+      return {
+        title: 'A guest has a complaint',
+        more: value('branch'),
+        page: 'complaints',
+      }
+    case 'conversation.waiting':
+      return {
+        title: 'A guest wants to talk to a person',
+        more: value('branch'),
+        page: 'messages',
+      }
+    case 'support.answered':
+      return {
+        title: 'Platform support answered',
+        more: value('subject'),
+        page: 'support',
+      }
+    case 'support.access_requested':
+      return {
+        title: 'Platform support asks to look at your restaurant',
+        more: value('reason'),
+        page: 'support',
+      }
+    case 'support.access_issued':
+      return {
+        title: 'Platform support can look at your restaurant',
+        more: value('reason'),
+        page: 'support',
+      }
     default:
       return { title: words(type) }
   }
@@ -36,8 +90,14 @@ export function NotificationBell() {
     queryFn: ({ signal }) => apiGet<Schemas['NotificationList']>(`${api}/notifications/`, signal),
     refetchInterval: 60_000,
   })
-  const read = useAction(() => apiPost(`${api}/notifications/`), { refresh: [key] })
+  const read = useAction(() => apiPost(`${api}/notifications/`), {
+    refresh: [key],
+  })
   const unread = list.data?.unread ?? 0
+  function close() {
+    setOpen(false)
+    if (unread) read.mutate()
+  }
   return (
     <>
       <button
@@ -54,18 +114,12 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <Dialog
-          title="Notices"
-          onClose={() => {
-            setOpen(false)
-            if (unread) read.mutate()
-          }}
-        >
+        <Dialog title="Notices" onClose={close}>
           <ErrorNotice error={list.error} />
           {list.data?.results.length === 0 && <p className="text-muted">Nothing new.</p>}
           <ul className="divide-y divide-line">
             {list.data?.results.map((notice) => {
-              const { title, more } = text(notice)
+              const { title, more, page } = text(notice)
               return (
                 <li key={notice.id} className="flex gap-3 py-3">
                   <span
@@ -73,7 +127,19 @@ export function NotificationBell() {
                     aria-hidden
                   />
                   <div>
-                    <p className={notice.read_at ? '' : 'font-semibold'}>{title}</p>
+                    <p className={notice.read_at ? '' : 'font-semibold'}>
+                      {page === undefined ? (
+                        title
+                      ) : (
+                        <Link
+                          to={`/manage/${id}/${page}`}
+                          onClick={close}
+                          className="hover:text-brand hover:underline"
+                        >
+                          {title}
+                        </Link>
+                      )}
+                    </p>
                     {more && <p className="text-muted">{more}</p>}
                     <p className="text-sm text-muted">{formatDateTime(notice.created_at)}</p>
                   </div>

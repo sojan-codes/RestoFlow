@@ -11,12 +11,14 @@ import pytest
 from django.urls import get_resolver
 from rest_framework.parsers import MultiPartParser
 
-from apps.access.api import ANY_MEMBER, BranchAPIView, TenantAPIView
+from apps.access.api import ANY_MEMBER, MEMBER_OR_SUPPORT, BranchAPIView, TenantAPIView
 from apps.access.permissions import ALLOWED_IN, Permission
 
 from .conftest import Browser, sign_in
 from .test_api_defaults import routes
 from .test_restaurant_access import code, make_member, make_role
+
+OPEN_TO_ALL = (ANY_MEMBER, MEMBER_OR_SUPPORT)
 
 
 def endpoints(tenant, branch=None):
@@ -58,7 +60,7 @@ def test_a_member_without_permissions_is_refused(a):
     browser = sign_in(make_member(a, "nobody", (role, None)).user)
     token = browser.csrf()
     for method, path, view, needed in endpoints(a):
-        if needed != ANY_MEMBER:
+        if needed not in OPEN_TO_ALL:
             response = call(browser, method, path, token, view)
             assert response.status_code == 403, (method, path)
             assert code(response) == "permission_denied", (method, path)
@@ -85,5 +87,5 @@ def test_the_named_permission_is_the_one_that_opens_it(a, permission):
             refused = response.status_code == 403 and code(response) == "permission_denied"
             assert not refused, (method, path)
             assert response.status_code < 500, (method, path)
-        elif needed != ANY_MEMBER:
+        elif needed not in OPEN_TO_ALL:
             assert response.status_code == 403, (method, path)

@@ -1,22 +1,30 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   BookOpenText,
+  Bot,
   Boxes,
   CalendarCheck,
   CalendarDays,
+  CalendarHeart,
   ChefHat,
   ClipboardList,
   ConciergeBell,
   Crown,
+  Gift,
   HandCoins,
   HardDriveDownload,
   LayoutDashboard,
+  LifeBuoy,
   ListTodo,
+  MessageSquareWarning,
+  MessagesSquare,
   QrCode,
   ReceiptText,
   ScrollText,
   Settings,
   ShieldCheck,
+  Smile,
+  Star,
   TicketPercent,
   Truck,
   UsersRound,
@@ -30,10 +38,12 @@ import { Outlet, useParams } from 'react-router'
 import { ApiError, apiGet, type Schemas } from '../../api/client'
 import { NotificationBell } from '../../components/Notifications'
 import { Shell, ShellSelect, type NavGroup } from '../../components/Shell'
-import { ButtonLink, Empty, ErrorNotice, Loading } from '../../components/ui'
+import { ButtonLink, Empty, ErrorNotice, Loading, Notice } from '../../components/ui'
 import {
   can,
+  canEverywhere,
   CurrentRestaurant,
+  useIsMember,
   useRestaurant,
   type Access,
   type PermissionName,
@@ -116,20 +126,29 @@ function Restaurant({ me, id }: { me: Me; id: string }) {
   }
   return (
     <CurrentRestaurant
-      value={{ me, id, api, restaurant: restaurant.data, access: access.data, branch, setBranch }}
+      value={{
+        me,
+        id,
+        api,
+        restaurant: restaurant.data,
+        access: access.data,
+        branch,
+        setBranch,
+      }}
     >
       <ManageShell />
     </CurrentRestaurant>
   )
 }
 
-/** A link shows up once the person holds any of its permissions, at the chosen branch. */
-type Entry = [
-  path: string,
-  label: string,
-  icon: LucideIcon,
-  ...needs: (PermissionName | 'member')[],
-]
+/** 'member' is for everyone inside, 'staff' only for those who work here. */
+type Need = PermissionName | 'member' | 'staff'
+
+/**
+ * A link shows up once the person holds any of its permissions: at the chosen branch, or at every
+ * branch for what the branches share, such as the menu.
+ */
+type Entry = [path: string, label: string, icon: LucideIcon, ...needs: Need[]]
 const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
   { entries: [['', 'Overview', LayoutDashboard, 'member']] },
   {
@@ -141,6 +160,16 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
       ['orders', 'Orders', ClipboardList, 'order.view'],
       ['bills', 'Bills', ReceiptText, 'bill.view'],
       ['menu-today', "Today's menu", UtensilsCrossed, 'member'],
+    ],
+  },
+  {
+    title: 'Guests',
+    atBranch: true,
+    entries: [
+      ['reservations', 'Reservations', CalendarHeart, 'reservation.manage'],
+      ['messages', 'Guest messages', MessagesSquare, 'conversation.handle'],
+      ['reviews', 'Reviews', Star, 'review.manage'],
+      ['complaints', 'Complaints', MessageSquareWarning, 'complaint.manage'],
     ],
   },
   {
@@ -159,12 +188,15 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
       ['menu', 'Menu and prices', BookOpenText, 'menu.edit'],
       ['tables', 'Tables and QR codes', QrCode, 'table.manage'],
       ['offers', 'Discounts and coupons', TicketPercent, 'discount.manage'],
+      ['loyalty', 'Loyalty points', Gift, 'loyalty.manage'],
+      ['chatbot', 'Chatbot', Bot, 'conversation.takeover'],
     ],
   },
   {
     title: 'Team',
     atBranch: true,
     entries: [
+      ['team-chat', 'Team chat', Smile, 'staff'],
       ['shifts', 'Shifts', CalendarDays, 'shift.manage'],
       ['tasks', 'Tasks', ListTodo, 'task.manage'],
     ],
@@ -184,6 +216,7 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
       ['owners', 'Owners', Crown, 'ownership.manage'],
       ['audit-log', 'Audit log', ScrollText, 'audit.view'],
       ['export', 'Data export', HardDriveDownload, 'data.export'],
+      ['support', 'Help', LifeBuoy, 'support.request'],
     ],
   },
 ]
@@ -191,15 +224,19 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
 function ManageShell() {
   const { me, id, restaurant, access, branch, setBranch } = useRestaurant()
 
-  function visible(atBranch: boolean | undefined, need: PermissionName | 'member') {
+  const isMember = useIsMember()
+
+  function visible(atBranch: boolean | undefined, path: string, need: Need) {
+    if (need === 'staff') return isMember && !!branch
     if (need === 'member') return !atBranch || !!branch
-    return atBranch ? !!branch && can(access, need, branch.id) : can(access, need)
+    if (atBranch || path === 'tables') return !!branch && can(access, need, branch.id)
+    return need === 'staff.view' ? can(access, need) : canEverywhere(access, need)
   }
 
   const groups: NavGroup[] = MENU.map(({ title, atBranch, entries }) => ({
     title,
     links: entries
-      .filter(([, , , ...needs]) => needs.some((need) => visible(atBranch, need)))
+      .filter(([path, , , ...needs]) => needs.some((need) => visible(atBranch, path, need)))
       .map(([path, label, icon]) => ({
         to: path ? `/manage/${id}/${path}` : `/manage/${id}`,
         label,
@@ -212,8 +249,16 @@ function ManageShell() {
       me={me}
       name={restaurant.name}
       groups={groups}
-      bell={<NotificationBell />}
-      caption={access.is_owner ? 'Owner' : access.is_manager ? 'Manager' : 'Team'}
+      bell={isMember && <NotificationBell />}
+      caption={
+        !isMember
+          ? 'Platform support, only looking'
+          : access.is_owner
+            ? 'Owner'
+            : access.is_manager
+              ? 'Manager'
+              : 'Team'
+      }
       tools={
         access.branches.length > 1 && (
           <ShellSelect label="Branch" value={branch?.id} onChange={setBranch}>
@@ -226,6 +271,14 @@ function ManageShell() {
         )
       }
     >
+      {!isMember && (
+        <div className="mb-6">
+          <Notice tone="warn">
+            You are looking as platform support. You can change nothing, and the owner sees which
+            pages you open.
+          </Notice>
+        </div>
+      )}
       <Outlet />
     </Shell>
   )

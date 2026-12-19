@@ -152,7 +152,7 @@ class BranchAccessSerializer(NamedBranchSerializer):
     permissions = serializers.ListField(child=serializers.CharField())
 
     class Meta(NamedBranchSerializer.Meta):
-        fields = ["id", "name", "permissions"]
+        fields = ["id", "name", "timezone", "permissions"]
         read_only_fields = fields
 
 

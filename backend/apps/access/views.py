@@ -14,7 +14,7 @@ from apps.core.errors import validated
 from apps.core.pagination import PageQuerySerializer, newest_first
 
 from . import management
-from .api import ANY_MEMBER, TenantAPIView
+from .api import MEMBER_OR_SUPPORT, TenantAPIView
 from .invitations import accept_invitation
 from .models import Membership, Role
 from .permissions import ALLOWED_IN, Permission
@@ -44,7 +44,7 @@ INVITATIONS_PER_RECIPIENT = 3
 class OwnAccessView(TenantAPIView):
     """What the signed-in member may do, for deciding what to show. The API still checks."""
 
-    required_permissions = {"GET": ANY_MEMBER}
+    required_permissions = {"GET": MEMBER_OR_SUPPORT}
 
     @extend_schema(operation_id="own_access", responses=OwnAccessSerializer)
     def get(self, request, restaurant_id):

@@ -31,6 +31,13 @@ from apps.billing.models import (
     PaymentEvent,
     Refund,
 )
+from apps.engagement.models import (
+    Complaint,
+    LoyaltyEntry,
+    LoyaltyProgram,
+    Reservation,
+    Review,
+)
 from apps.inventory.models import (
     Ingredient,
     Purchase,
@@ -41,6 +48,13 @@ from apps.inventory.models import (
     Supplier,
 )
 from apps.menu.models import BranchMenuItem, MenuCategory, MenuItem, Option, OptionGroup
+from apps.messaging.models import (
+    ChatbotRule,
+    ChatSettings,
+    Conversation,
+    ConversationMessage,
+    TeamMessage,
+)
 from apps.orders.models import (
     Customer,
     Order,
@@ -50,6 +64,7 @@ from apps.orders.models import (
     TableSession,
     WaiterCall,
 )
+from apps.support.models import AccessGrant, SupportMessage, SupportTicket
 from apps.tables.models import DiningTable, Floor
 from apps.tenancy.context import current_restaurant_id
 from apps.tenancy.models import Branch, Restaurant, RestaurantProfile
@@ -343,6 +358,102 @@ EXPORTED = {
     "salary_payments": (
         SalaryPayment,
         ["id", "member_id", "amount", "period_start", "period_end", "paid_on", "note"],
+    ),
+    "reservations": (
+        Reservation,
+        [
+            "id",
+            "branch_id",
+            "customer_id",
+            "table_id",
+            "name",
+            "phone",
+            "party_size",
+            "starts_at",
+            "ends_at",
+            "status",
+            "note",
+            "answer",
+            "created_at",
+        ],
+    ),
+    "reviews": (
+        Review,
+        [
+            "id",
+            "branch_id",
+            "session_id",
+            "customer_id",
+            "rating",
+            "comment",
+            "is_hidden",
+            "reply",
+            "created_at",
+        ],
+    ),
+    "complaints": (
+        Complaint,
+        [
+            "id",
+            "branch_id",
+            "customer_id",
+            "session_id",
+            "name",
+            "body",
+            "status",
+            "assigned_to_id",
+            "resolution",
+            "created_at",
+            "resolved_at",
+        ],
+    ),
+    "loyalty_program": (
+        LoyaltyProgram,
+        ["id", "is_active", "points_per_100", "point_value", "minimum_points"],
+    ),
+    "loyalty_entries": (
+        LoyaltyEntry,
+        ["id", "customer_id", "points", "reason", "bill_id", "note", "created_at"],
+    ),
+    "conversations": (
+        Conversation,
+        [
+            "id",
+            "branch_id",
+            "customer_id",
+            "handler",
+            "assigned_to_id",
+            "created_at",
+            "closed_at",
+        ],
+    ),
+    "conversation_messages": (
+        ConversationMessage,
+        ["id", "conversation_id", "sender", "member_id", "body", "created_at"],
+    ),
+    "chat_settings": (ChatSettings, ["id", "is_enabled", "welcome", "closing_message"]),
+    "chatbot_rules": (ChatbotRule, ["id", "keywords", "answer_type", "answer", "position"]),
+    "team_messages": (TeamMessage, ["id", "branch_id", "member_id", "body", "created_at"]),
+    "support_tickets": (SupportTicket, ["id", "subject", "status", "opened_by_id", "created_at"]),
+    "support_messages": (
+        SupportMessage,
+        ["id", "ticket_id", "author__full_name", "from_platform", "body", "created_at"],
+    ),
+    "support_access": (
+        AccessGrant,
+        [
+            "id",
+            "ticket_id",
+            "staff__user__full_name",
+            "areas",
+            "hours",
+            "reason",
+            "status",
+            "approved_by_id",
+            "issued_by_platform",
+            "created_at",
+            "expires_at",
+        ],
     ),
 }
 NOT_EXPORTED = {

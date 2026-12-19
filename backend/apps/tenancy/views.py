@@ -8,7 +8,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.access.api import ANY_MEMBER, BranchAPIView, TenantAPIView
+from apps.access.api import MEMBER_OR_SUPPORT, BranchAPIView, TenantAPIView
 from apps.access.permissions import Permission
 from apps.access.resources import audit, audit_change, save_or_conflict
 from apps.audit.log import Action
@@ -37,7 +37,7 @@ IMAGES = ["cover_image", "logo"]
 
 
 class RestaurantDetailView(TenantAPIView):
-    required_permissions = {"GET": ANY_MEMBER}
+    required_permissions = {"GET": MEMBER_OR_SUPPORT}
 
     @extend_schema(operation_id="restaurant_detail", responses=RestaurantSerializer)
     def get(self, request, restaurant_id):
@@ -128,7 +128,7 @@ class RestaurantLogoView(RestaurantImageView):
 class BranchListView(TenantAPIView):
     """Branches the signed-in member may work at."""
 
-    required_permissions = {"GET": ANY_MEMBER, "POST": Permission.BRANCH_MANAGE}
+    required_permissions = {"GET": MEMBER_OR_SUPPORT, "POST": Permission.BRANCH_MANAGE}
 
     @extend_schema(operation_id="branch_list", responses=BranchListSerializer)
     def get(self, request, restaurant_id):
@@ -148,7 +148,7 @@ class BranchListView(TenantAPIView):
 
 
 class BranchDetailView(BranchAPIView):
-    required_permissions = {"GET": ANY_MEMBER, "PUT": Permission.BRANCH_MANAGE}
+    required_permissions = {"GET": MEMBER_OR_SUPPORT, "PUT": Permission.BRANCH_MANAGE}
 
     @extend_schema(operation_id="branch_detail", responses=BranchSerializer)
     def get(self, request, restaurant_id, branch_id):

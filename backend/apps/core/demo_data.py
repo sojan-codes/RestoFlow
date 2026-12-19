@@ -296,3 +296,77 @@ SALARIES = {
     "Receptionist": 26000,
     "Waiter": 24000,
 }
+GUESTS = [
+    "Sarita Gurung",
+    "Bikash Thapa",
+    "Nisha Maharjan",
+    "Roshan Karki",
+    "Anjali Rai",
+    "Deepak Lama",
+    "Maya Tamang",
+    "Suresh Adhikari",
+    "Priya Shrestha",
+    "Tenzin Dolma",
+    "Arjun Basnet",
+    "Laxmi Poudel",
+]
+# (rating, text, the restaurant's reply), the best first.
+REVIEWS = [
+    (5, "Best meal we have had in months. Everything came hot and at the same time.", ""),
+    (5, "Ordering from the table was so easy, and the food was at ours in fifteen minutes.", ""),
+    (
+        5,
+        "Warm people, honest prices and generous portions. We will be back.",
+        "Thank you! See you.",
+    ),
+    (5, "My parents are hard to please, and they asked when we go again.", ""),
+    (5, "", ""),
+    (4, "Very good food. It gets loud in the evening, so come early if you want to talk.", ""),
+    (4, "Fresh and well spiced. The tea afterwards was lovely.", "Thank you for coming!"),
+    (4, "Good value for lunch. Service was quick even though it was full.", ""),
+    (4, "", ""),
+    (
+        3,
+        "The food was fine, but we waited almost forty minutes.",
+        "We are sorry. We have added a cook in the evening.",
+    ),
+    (3, "Nice place, though my dish was a little too salty.", ""),
+    (2, "They had run out of two of the dishes we wanted.", "We now mark sold-out dishes at once."),
+    (2, "The table next to the door was cold. The food was all right.", ""),
+]
+COMPLAINTS = [
+    ("We were charged for two lassis but only had one. Could you please check?", "open", ""),
+    (
+        "One of our dishes never arrived, and nobody told us.",
+        "resolved",
+        "We are sorry. The order was lost in the kitchen. Your next meal is on us.",
+    ),
+]
+# (name or nobody for the demo customer, phone, people, days ahead, hour, status, note)
+RESERVATIONS = [
+    (None, "+977 980 0000001", 2, 1, 19, "confirmed", "A quiet table if possible"),
+    ("Sunita Joshi", "+977 980 0000002", 4, 0, 20, "confirmed", "Birthday"),
+    ("Ramesh Oli", "+977 980 0000003", 6, 1, 18, "confirmed", ""),
+    ("Nora Keller", "+977 980 0000004", 3, 1, 20, "requested", "One of us eats no gluten"),
+    ("Bibek Magar", "+977 980 0000005", 8, 2, 19, "requested", "Office dinner"),
+    ("Puja Khadka", "+977 980 0000006", 2, 3, 13, "requested", ""),
+]
+CHAT_RULES = [
+    (["parking", "park", "bike"], "You can leave bikes in our yard. Cars fit on the main road."),
+    (["wifi", "internet"], "Yes, we have free Wi-Fi. Ask our staff for the password."),
+    (
+        ["vegetarian", "vegan", "veg"],
+        "Many of our dishes are vegetarian, such as the vegetable momo and dal bhat. "
+        "Tell us if you eat no milk products, and we cook without ghee.",
+    ),
+]
+GUEST_QUESTIONS = [
+    "Hello!",
+    "How much is the Thakali set?",
+    "Can I talk to a person about a party for 20 people?",
+]
+TEAM_MESSAGES = [
+    ("Manager", "Good morning! The mutton arrives late today, around noon."),
+    ("Chef", "Noted. I will mark the Thakali set as sold out until then."),
+    ("Waiter", "Terrace is set up. Table 8 wobbles, somebody please look at it."),
+]

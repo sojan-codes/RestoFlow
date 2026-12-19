@@ -28,7 +28,7 @@ import {
 } from '../../components/ui'
 import { useAction } from '../../lib/action'
 import { formatDateTime, formatMoney } from '../../lib/format'
-import { useBranch, useCan, useRestaurant } from '../../lib/restaurant'
+import { useBranch, canEverywhere, useRestaurant } from '../../lib/restaurant'
 
 type Stock = Schemas['Stock']
 type Purchase = Schemas['Purchase']
@@ -281,9 +281,8 @@ const PURCHASE = {
 }
 
 export function PurchasesPage() {
-  const { restaurant } = useRestaurant()
+  const { access, restaurant } = useRestaurant()
   const { branch, branchApi } = useBranch()
-  const allowed = useCan()
   const [adding, setAdding] = useState(false)
   const [suppliers, setSuppliers] = useState(false)
   const key = ['purchases', branch.id]
@@ -310,7 +309,7 @@ export function PurchasesPage() {
         intro="Goods go into stock, and count as spending, when you mark them as received."
         actions={
           <>
-            {allowed('supplier.manage') && (
+            {canEverywhere(access, 'supplier.manage') && (
               <Button onClick={() => setSuppliers(true)}>Suppliers</Button>
             )}
             <Button variant="primary" onClick={() => setAdding(true)}>

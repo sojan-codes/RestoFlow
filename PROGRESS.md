@@ -1,8 +1,8 @@
 # Progress
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 
-**Current phase:** Phases 1 to 5 are complete. Phase 6 (customers and communication) is next.
+**Current phase:** Phases 1 to 6 are complete. Phase 7 (floor plans and website builder) is next.
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
@@ -126,15 +126,26 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - Closing the day: cash in the till against the books. Simulated payments are in none of the sums.
 - 666 backend and 33 frontend tests, and all of it walked through in Chrome.
 
+### Phase 6: customers and communication
+
+- Reservations: guests ask for a table online, staff confirm one that is free, and write down calls. Two people cannot promise the same table at once.
+- Reviews by people who really ate there, with replies. Hidden ones still count in the rating, which the marketplace shows.
+- Complaints through to a resolution the guest can read, and loyalty points to earn and spend on a bill.
+- A chatbot that follows rules and answers from the restaurant's own data. It passes on to a person, staff can take over, and conversations end with a closing message and keep their history.
+- A team chat of its own, support tickets, and access for platform support: for one person, some areas, at most 72 hours, only looking, approved by the owner and logged.
+- The menu no longer shows pages to managers of one branch that only work for the whole restaurant.
+- 741 backend and 33 frontend tests, and all of it clicked through in Chrome. A guest's message reached the staff after 0.3 seconds.
+- Two new blocks: `checks` runs every check side by side, `screens` photographs pages and reports errors. The backend tests now run in several processes, in about half the time.
+
 ## Not built yet
 
-No reservations, reviews, chat, floor plans or reports yet. Redis has not been tried: development runs in one process.
+No floor plans, website builder or reports yet. Redis has not been tried: development runs in one process.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task
 
-Phase 6: reservations, reviews, complaints, loyalty, chatbot, live chat, team chat, support tickets and support access. See `docs/ROADMAP.md`.
+Phase 7: 2D floor editor, 3D preview, live occupancy on the plan, branding and website sections. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -172,6 +183,10 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D30: Splitting by dish makes several bills; splitting by amount makes several payments.
 - D31: Simulated payments are a provider like any other, but never count as money.
 - D32: Stock goes down when cooking starts, and may go below zero.
+- D33: The chatbot follows rules and uses no language model.
+- D34: Hidden reviews still count.
+- D35: Loyalty points are a ledger.
+- D36: Support access is a kind of access, not a membership.
 
 Made by the project owner on 2026-12-18:
 

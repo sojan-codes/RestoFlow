@@ -26,6 +26,7 @@ TOPICS = {
     live.ORDERS: Permission.ORDER_VIEW,
     live.KITCHEN: Permission.KITCHEN_VIEW,
     live.TABLES: Permission.TABLE_VIEW,
+    live.CHAT: Permission.CONVERSATION_HANDLE,
 }
 
 

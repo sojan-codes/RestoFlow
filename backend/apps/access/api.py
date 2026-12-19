@@ -12,15 +12,19 @@ from apps.accounts.reauth import check_recent_password
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch, Restaurant
 
+from .permissions import Permission
 from .resolver import EVERYWHERE, resolve_access
 
 ANY_MEMBER = "any member"
+# Also for platform staff whom the restaurant let in, whatever areas they were given. Only
+# for what anyone needs to find their way: names of branches, the menu, one's own rights.
+MEMBER_OR_SUPPORT = "any member, or platform support"
 
 
 class TenantAPIView(APIView):
     """Runs the whole request in the restaurant's tenant context, after checking access."""
 
-    # One entry per method: a Permission, or ANY_MEMBER. A method without an entry is
+    # One entry per method: a Permission, or one of the two above. A method without one is
     # refused, even to the owner.
     required_permissions = {}
 
@@ -42,7 +46,7 @@ class TenantAPIView(APIView):
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)  # Sign-in and general permissions.
-        access = resolve_access(request.user)
+        access = resolve_access(request.user) or self.support_access(request)
         if access is None:
             # The same answer as for a restaurant that does not exist.
             request._request.denial_reason = "not_a_member"
@@ -56,15 +60,28 @@ class TenantAPIView(APIView):
         self.check_permission(request, *args, **kwargs)
         check_recent_password(request, self.recent_password_for)
 
+    def support_access(self, request):
+        # The support app builds on this one, so it is looked up only here.
+        from apps.support.access import resolve_support_access
+
+        return resolve_support_access(request)
+
+    def allows(self, needed, branch_id):
+        if needed == MEMBER_OR_SUPPORT:
+            return True
+        if needed == ANY_MEMBER:
+            return self.access.membership is not None
+        return self.access.has(needed, branch_id)
+
     def needed_permission(self, request):
         method = "GET" if request.method == "HEAD" else request.method
         return self.required_permissions.get(method)
 
     def check_permission(self, request, *args, **kwargs):
         needed = self.needed_permission(request)
-        if needed == ANY_MEMBER or self.access.has(needed, EVERYWHERE):
+        if self.allows(needed, EVERYWHERE):
             return
-        if self.any_branch and self.access.branches_with(needed):
+        if self.any_branch and needed in Permission and self.access.branches_with(needed):
             return
         raise PermissionDenied()
 
@@ -86,6 +103,6 @@ class BranchAPIView(TenantAPIView):
         if not self.access.can_access_branch(branch.id):
             raise PermissionDenied("You do not have access to this branch.")
         needed = self.needed_permission(request)
-        if needed != ANY_MEMBER and not self.access.has(needed, branch.id):
+        if not self.allows(needed, branch.id):
             raise PermissionDenied()
         self.branch = branch

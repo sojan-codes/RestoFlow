@@ -43,7 +43,7 @@ FOREIGN KEY (restaurant_id, category_id) REFERENCES menu_category (restaurant_id
 
 For optional links, use `ON DELETE SET NULL (category_id)`, which clears only that column. A plain `SET NULL` would try to clear `restaurant_id` too.
 
-One table has an extra policy. On `membership`, a person may read their own rows at every restaurant, so the app can list where they work. The policy is read-only, and switches itself off whenever a restaurant is set. The test above lists it explicitly, so no other can be added unnoticed.
+Three tables have an extra policy. On `membership` and `customer`, a person may read their own rows at every restaurant, so the app can list where they work or ate. On `support_ticket`, active platform staff may read every row, to find who asked for help. These policies are read-only, and switch themselves off whenever a restaurant is set. The test above lists them explicitly, so no other can be added unnoticed.
 
 Platform reports will need to read across restaurants (Phase 8). That needs its own review.
 
@@ -130,7 +130,7 @@ erDiagram
 | `permission_override` **(exists)** | `membership_id`, `permission`, `effect` (allow, deny), `branch_id` (empty means all branches where they work), `set_by_owner` |
 | `ownership_change` **(exists)** | `kind` (first, add, transfer, remove, recovery), `status` (unconfirmed, waiting, completed, cancelled), `email` (cleared at the end), `requested_by`, `target`, `replaces_owners`, `not_before`, `expires_at` |
 | `data_export` **(exists)** | `requested_by`, `status` (requested, ready, failed, expired), `file_name`, `file_key`, `sha256`, `size`, `expires_at`. The key exists only while the file does. |
-| `support_access_grant` | `staff_id`, `scopes`, `reason`, `approved_by`, `expires_at`, `revoked_at` |
+| `access_grant` **(exists)** | `ticket_id`, `staff_id`, `areas`, `hours` (1 to 72), `reason`, `status` (requested, active, refused, ended), `approved_by`, `issued_by_platform`, `expires_at`. The database refuses an active one without an end and someone who allowed it. |
 
 A restaurant must keep at least one active owner. `ownership.py` locks the restaurant row and checks this. A restaurant that was just approved has none until the applicant accepts.
 
@@ -176,7 +176,7 @@ Order status: `placed → accepted → preparing → ready → served → comple
 | `billing_settings` **(exists)** | Tax name and rate, whether prices include it, service charge, name and number for receipts, `demo_payments`. One per restaurant. |
 | `bill` (B) **(exists)** | `session_id`, `number` (unique per branch, without gaps), `business_day`, `status` (open, paid, void), copied rates, stored sums, `receipt_token` |
 | `bill_line` (B) **(exists)** | `bill_id`, `order_item_id`, `quantity`, `amount`. Lines for an item may not exceed the item itself. |
-| `bill_reduction` (B) **(exists)** | A discount or coupon on a bill, copied |
+| `bill_reduction` (B) **(exists)** | A discount or coupon on a bill, copied. Also loyalty points: `points`, `points_of` |
 | `discount`, `coupon` **(exist)** | Name, kind (percent, amount), value; coupons also have a code, minimum, dates and usage limit |
 | `payment` (B) **(exists)** | `bill_id`, `method` (cash, card, online), `provider`, `is_simulated`, `amount`, `tendered`, `status`, `provider_reference` (unique per provider), `verified_at` |
 | `payment_event` (B) **(exists)** | `payment_id`, `type`, `data`. Add-only. |
@@ -207,16 +207,18 @@ Payment status: `created → pending → verified`, or `failed`, `expired`, `can
 
 | Table | Main columns and rules |
 |---|---|
-| `reservation` (B) | `customer_id`, `table_id` (optional), time, party size, `status` |
-| `review` (B) | `order_id` unique, `rating`, `comment`, `status` |
-| `complaint` (B) | `customer_id`, `order_id` (optional), `status`, `assigned_to`, `resolution` |
-| `loyalty_program` | Earning and spending rules |
-| `loyalty_entry` | `customer_id`, `points`, `reason`. Add-only. |
-| `conversation` (B) | `customer_id`, `handler` (bot, human), `assigned_to`, `status`, `closed_at` |
-| `conversation_message` (B) | `conversation_id`, `sender_type`, `body` |
-| `chatbot_rule` | `keywords`, `answer_type`, `answer`, `position` |
-| `team_channel`, `team_message` | Internal chat. Kept in separate tables so staff messages cannot appear in a customer conversation. |
-| `support_ticket`, `support_message` | Restaurant's requests to the platform |
+| `reservation` (B) **(exists)** | `customer_id` (empty when staff wrote it down), `table_id` (optional), `name`, `phone`, `party_size`, `starts_at`, `ends_at`, `status` (requested, confirmed, declined, cancelled, seated, no_show), `note`, `answer`, `handled_by` |
+| `review` (B) **(exists)** | `session_id`, `customer_id`; one per person and visit. `rating` (1 to 5), `comment`, `is_hidden`, `reply` |
+| `complaint` (B) **(exists)** | `customer_id` or `name`, `session_id` (optional), `body`, `status` (open, in_progress, resolved), `assigned_to`, `resolution` |
+| `loyalty_program` **(exists)** | `is_active`, `points_per_100`, `point_value`, `minimum_points`. One per restaurant. |
+| `loyalty_entry` **(exists)** | `customer_id`, `points`, `reason` (earned, spent, returned, adjusted), `bill_id`. Add-only. The balance is the sum. |
+| `conversation` (B) **(exists)** | `customer_id` (optional), `token_hash`, `handler` (bot, waiting, person), `assigned_to`, `last_message_at`, `closed_at` |
+| `conversation_message` (B) **(exists)** | `conversation_id`, `sender` (customer, bot, staff), `member_id`, `body`. Add-only. |
+| `chat_settings` **(exists)** | `is_enabled`, `welcome`, `closing_message`. One per restaurant. |
+| `chatbot_rule` **(exists)** | `keywords`, `answer_type`, `answer`, `position` |
+| `team_message` **(exists)** | `branch_id` (empty for the whole team), `member_id`, `body`. Add-only. Its own table, so staff messages cannot appear in a customer conversation. |
+| `support_ticket` **(exists)** | `subject`, `status` (open, answered, closed), `opened_by`. Platform staff can list it through one extra read-only policy. |
+| `support_message` **(exists)** | `ticket_id`, `author_id`, `from_platform`, `body`. Add-only. |
 | `site_theme`, `site_section` | Branding values; section type, content (JSON), position |
 
 ## 5. Indexing

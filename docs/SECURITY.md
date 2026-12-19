@@ -76,7 +76,7 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 | Takeover of a platform account | Two-factor sign-in for platform staff and restaurant owners | Phase 9; must be done before real restaurants join |
 | Platform staff gaining more power | Only the Owner assigns permissions; limits per role are fixed in code; checked on every request | Built |
 | Losing or hijacking the Platform Owner role | Owners are managed only on the server, never through the API | Built |
-| Platform staff misusing access | No access to operational data at all. Limited, logged support grants come later. | Built; grants Phase 6 |
+| Platform staff misusing access | No access to operational data without a grant. Grants only allow looking, end by themselves, and each page opened is logged where the owner sees it. | Built |
 | Someone hiding what they did | Audit log that the app cannot change, saved together with each change | Built |
 
 ### Known limits of sign-in
@@ -181,6 +181,25 @@ Known limits:
 - Nobody can set or pay their own salary, except that owners are not on the payroll at all.
 - The audit log says that someone's pay was changed, but not the amount, because more people can read the log than the payroll.
 - Everyone who works at a branch can see the names of their colleagues there, and nothing more about them.
+
+### Guests, chat and support
+
+| Risk | Control | Status |
+|---|---|---|
+| Invented reviews | Only someone with an account who took part in a visit where something was served, once per visit | Built |
+| A restaurant hiding bad reviews to look better | Hidden reviews still count in the rating, and hiding is in the audit log | Built |
+| Spending the same points twice | The customer's row is locked; the ledger cannot be changed | Built |
+| Points from pretend money | Bills with a simulated payment earn nothing | Built |
+| Reading someone else's chat on a shared computer | A secret in a cookie, and for people with an account also their sign-in | Built |
+| Flooding the chat | Limits per conversation and per address | Built |
+| The chatbot making things up | It only repeats the restaurant's own data and rules. No language model. | Built |
+| Staff remarks reaching a guest | The team chat has its own table | Built |
+| Platform staff looking around | See the grants in [PERMISSIONS.md](PERMISSIONS.md), section 2 | Built |
+
+Known limits:
+
+1. **Points stay after a refund.** Someone with `loyalty.manage` can take them away by hand, which the audit log shows.
+2. **A guest without an account loses the conversation** when they clear their cookies.
 
 ### Every endpoint
 

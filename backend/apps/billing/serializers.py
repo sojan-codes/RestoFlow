@@ -105,7 +105,7 @@ class BillLineSerializer(serializers.ModelSerializer):
 class BillReductionSerializer(serializers.ModelSerializer):
     class Meta:
         model = BillReduction
-        fields = ["id", "name", "kind", "value", "amount"]
+        fields = ["id", "name", "kind", "value", "amount", "points"]
         read_only_fields = fields
 
 

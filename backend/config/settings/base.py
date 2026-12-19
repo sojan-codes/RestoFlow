@@ -42,6 +42,9 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.inventory",
     "apps.workforce",
+    "apps.engagement",
+    "apps.messaging",
+    "apps.support",
 ]
 
 MIDDLEWARE = [
@@ -145,6 +148,13 @@ SPECTACULAR_SETTINGS = {
         "PaymentStatusEnum": "apps.billing.models.Payment.Status",
         "PaymentMethodEnum": "apps.billing.models.Payment.Method",
         "RecordedMethodEnum": ["cash", "card"],
+        "TicketStatusEnum": "apps.support.models.SupportTicket.Status",
+        "AccessGrantStatusEnum": "apps.support.models.AccessGrant.Status",
+        "SupportAreaEnum": "apps.support.models.AccessGrant.Area",
+        "ConversationHandlerEnum": "apps.messaging.models.Conversation.Handler",
+        "ReservationStatusEnum": "apps.engagement.models.Reservation.Status",
+        "ReservationStepEnum": ["confirmed", "declined", "cancelled", "seated", "no_show"],
+        "ComplaintStatusEnum": "apps.engagement.models.Complaint.Status",
         "ReductionKindEnum": "apps.billing.models.Reduction.Kind",
         "SimulatedStatusEnum": "apps.billing.models.SimulatedCharge.Status",
         "SimulatedOutcomeEnum": ["paid", "refused"],

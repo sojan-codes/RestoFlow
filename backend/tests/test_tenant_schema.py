@@ -24,6 +24,19 @@ EXTRA_POLICIES = {
             None,
         )
     ],
+    # Platform staff list the support tickets of every restaurant, and nothing else.
+    "support_supportticket": [
+        (
+            "SELECT",
+            "PERMISSIVE",
+            "{public}",
+            "((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text) IS NULL) AND "
+            "(EXISTS ( SELECT 1\n   FROM platform_admin_platformstaff staff\n  WHERE "
+            "(staff.is_active AND (staff.user_id = "
+            "(NULLIF(current_setting('app.platform_user_id'::text, true), ''::text))::uuid)))))",
+            None,
+        )
+    ],
     "orders_customer": [
         (
             "SELECT",

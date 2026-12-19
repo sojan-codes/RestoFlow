@@ -102,6 +102,9 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `POST /platform/staff/{id}/remove/` **(exists)** | Remove from staff. Owner only. |
 | `GET /platform/audit-log/` **(exists)** | Platform events, newest first. Filter by `action`, `actor_id` or `target_id`. Needs `platform.audit.view`. |
 | `GET`, `PUT /platform/settings/` **(exist)** | How long audit records are kept. Owner only. |
+| `GET`, `POST /platform/support/` **(exist)** | Tickets of every restaurant; open one after a call. Needs `platform.support.handle`. |
+| `/platform/support/{restaurant}/{ticket}/`, with `reply/`, `close/`, `access/`, `access/{id}/end/` **(exist)** | One ticket; ask the owners for access, and give it back |
+| `POST .../access/issue/` **(exists)** | Access without an owner's approval. Platform Owner only, with a recent password. |
 
 ### Restaurant management
 
@@ -146,8 +149,15 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `{b}/shift-reports/`, `{b}/shift-reports/{day}/` **(exist)** | Close a business day. `today` works as a day. | 5 |
 | `{r}/payroll/`, with `{member}/salary/`, `{member}/payments/` **(exist)** | Pay | 5 |
 | `{b}/colleagues/`, `{r}/notifications/` **(exist)** | Names of those who work here; one's own notices | 5 |
-| `{b}/reservations/`, `{b}/complaints/`, `{b}/reviews/`, `{r}/loyalty/` | Customers | 6 |
-| `{b}/conversations/`, `{r}/chatbot-rules/`, `{r}/team-chat/`, `{r}/support-tickets/` | Communication | 6 |
+| `{b}/reservations/`, with `{id}/step/` **(exist)** | Reservations from today on, or of chosen days; confirm, decline, cancel, seat, missed | 6 |
+| `{b}/reviews/`, with `{id}/answer/` **(exist)** | Reviews; reply or hide one | 6 |
+| `{b}/complaints/`, `{b}/complaints/{id}/` **(exist)** | Complaints, who handles them, and how they were resolved | 6 |
+| `{r}/loyalty/`, with `{customer}/adjust/` **(exist)** | Rules for points, who has how many, and corrections | 6 |
+| `{b}/conversations/`, with `{id}/reply/`, `take/`, `close/` **(exist)** | Conversations with guests | 6 |
+| `{r}/chat-settings/`, `{r}/chatbot-rules/` **(exist)** | The chatbot | 6 |
+| `{r}/team-chat/` **(exists)** | Staff among themselves. `branch_id` chooses a room. | 6 |
+| `{r}/support/`, with `{id}/reply/`, `close/` **(exist)** | Ask the platform for help | 6 |
+| `{r}/support-access/`, with `{id}/approve/`, `refuse/`, `end/` **(exist)** | Who of the platform may look. Owner only. Approving needs a recent password. | 6 |
 | `{b}/floors/`, `{b}/floors/{id}/layouts/`, `{r}/site/` | Floor plans and website | 7 |
 | `{r}/reports/...` | Reports | 8 |
 
@@ -168,6 +178,12 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `POST /public/{slug}/bills/{id}/coupon/`, `.../payments/` **(exist)** | Use a code; start an online payment | 4 |
 | `GET /public/{slug}/payments/{id}/` **(exists)** | What became of a payment. Asks the provider. | 4 |
 | `GET /public/{slug}/receipts/{token}/` **(exists)** | A digital receipt, for whoever has its link | 4 |
+| `POST /public/{slug}/reservations/`, `.../{id}/cancel/` **(exist)** | Ask for a table; cancel it. Needs an account. | 6 |
+| `GET /public/{slug}/reviews/` **(exists)** | Reviews that are not hidden | 6 |
+| `POST /public/{slug}/visits/{id}/review/`, `.../complaint/` **(exist)** | About one's own visit, once something was served | 6 |
+| `POST /public/{slug}/bills/{id}/points/` **(exists)** | Pay a part with one's own points | 6 |
+| `GET`, `POST /public/{slug}/chat/`, `POST .../chat/person/` **(exist)** | Talk to the chatbot; ask for a person | 6 |
+| `GET /account/places/` **(exists)** | One's own points, reservations and complaints, everywhere | 6 |
 
 ### Payment providers (Phase 4)
 
@@ -180,9 +196,8 @@ There is no address that a provider calls. People return to the page `/r/{slug}/
 | Path | Who | Events | Phase |
 |---|---|---|---|
 | `/ws/health/` **(exists)** | Public | One test message, then closes | 0 |
-| `/ws/restaurants/{id}/branches/{id}/` **(exists)** | Staff | Orders, kitchen, tables, waiter calls, according to permission | 3 |
+| `/ws/restaurants/{id}/branches/{id}/` **(exists)** | Staff | Orders, kitchen, tables, waiter calls, conversations, team chat and notices, according to permission | 3, 6 |
 | `/ws/public/{slug}/session/` **(exists)** | Guests at a table | Their own cart, orders and bill | 3 |
-| `/ws/restaurants/{id}/chat/` | Staff | Team chat and customer conversations | 6 |
 
 Event format:
 

@@ -49,7 +49,7 @@ Ingredients, recipes, stock movements, low-stock alerts, suppliers, purchases, s
 
 *Done when:* a cooked order reduces stock, and a day can be closed with a shift report.
 
-## Phase 6: Customers and communication
+## Phase 6: Customers and communication (complete)
 
 Reservations, reviews, complaints, loyalty, rule-based chatbot, live chat with manager takeover, team chat, support tickets and support access grants.
 

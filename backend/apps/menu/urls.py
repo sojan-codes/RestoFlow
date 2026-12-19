@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.access.api import ANY_MEMBER
+from apps.access.api import MEMBER_OR_SUPPORT
 from apps.access.permissions import Permission
 from apps.access.resources import resource
 
@@ -20,7 +20,7 @@ urlpatterns = [
         "menu/categories",
         MenuCategorySerializer,
         name="menu_category",
-        read=ANY_MEMBER,
+        read=MEMBER_OR_SUPPORT,
         write=Permission.MENU_EDIT,
         order=("position", "name"),
         archive=True,

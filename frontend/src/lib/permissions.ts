@@ -8,6 +8,7 @@ export const PERMISSION: Record<PermissionName, string> = {
   'ownership.manage': 'Manage owners',
   'data.export': 'Export data',
   'audit.view': 'Read the audit log',
+  'support.request': 'Ask the platform for help',
   'staff.view': 'See staff',
   'staff.manage': 'Invite and manage staff',
   'role.manage': 'Manage roles',
@@ -60,7 +61,7 @@ const GROUPS: [string, string[]][] = [
   ['Stock', ['stock', 'supplier', 'purchase']],
   ['Customers', ['reservation', 'complaint', 'review', 'conversation', 'loyalty']],
   ['Website', ['site']],
-  ['Money and reports', ['expense', 'report', 'audit']],
+  ['Money and reports', ['expense', 'report', 'audit', 'support']],
 ]
 
 export function grouped(names: string[]): [string, PermissionName[]][] {

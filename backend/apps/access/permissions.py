@@ -14,6 +14,7 @@ class Permission(StrEnum):
     OWNERSHIP_MANAGE = "ownership.manage"
     DATA_EXPORT = "data.export"
     AUDIT_VIEW = "audit.view"
+    SUPPORT_REQUEST = "support.request"
 
     STAFF_VIEW = "staff.view"
     STAFF_MANAGE = "staff.manage"
