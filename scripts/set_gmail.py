@@ -26,10 +26,18 @@ NAMES = ("EMAIL_URL", "DEFAULT_FROM_EMAIL")
 def keep_private(file):
     """Only for this person and the system. On Windows a new file can be read by whoever can read
     its folder, which may include the accounts that other programs run under."""
-    if os.name == "nt":
-        me = f"{os.environ['USERDOMAIN']}\\{os.environ['USERNAME']}"
-        rights = ["/inheritance:r", "/grant:r", f"{me}:F", "*S-1-5-18:F"]
-        subprocess.run(["icacls", str(file), *rights], check=True, capture_output=True)
+    if os.name != "nt":
+        return  # Its mode says so already.
+
+    def icacls(*words):
+        command = ["icacls", str(file), *words]  # Part of Windows.
+        return subprocess.run(command, check=True, capture_output=True, text=True).stdout  # noqa: S603
+
+    me = f"{os.environ['USERDOMAIN']}\\{os.environ['USERNAME']}"
+    icacls("/reset")  # Also removes what was not inherited but copied from the folder.
+    icacls("/inheritance:r", "/grant:r", f"{me}:F", "*S-1-5-18:F")
+    if icacls().count(":(") != 2:
+        sys.exit(f"Others could still read {file.name}, so nothing was changed.")
 
 
 def write(file, values):
