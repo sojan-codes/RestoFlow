@@ -24,6 +24,10 @@ def session_group(session_id):
     return f"session.{session_id}"
 
 
+def conversation_group(conversation_id):
+    return f"conversation.{conversation_id}"
+
+
 def restaurant_group(restaurant_id):
     return f"restaurant.{restaurant_id}"
 

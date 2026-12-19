@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Bot, Hand, MessagesSquare, Plus, UserRound } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { apiGet, apiPost, apiPut, withQuery, type Schemas } from '../../api/client'
 import { Checkbox, Field, Form, Select, fieldErrors } from '../../components/form'
@@ -17,7 +18,7 @@ import {
   Segments,
 } from '../../components/ui'
 import { useAction } from '../../lib/action'
-import { useBranch, useRestaurant } from '../../lib/restaurant'
+import { can, useBranch, useRestaurant } from '../../lib/restaurant'
 import { minutesSince, useLiveBranch, useNow, waited } from '../../lib/service'
 
 type Conversation = Schemas['Conversation']
@@ -30,14 +31,18 @@ const HANDLER = {
 } as const
 
 export function ConversationsPage() {
-  const { branch, branchApi } = useBranch()
-  const [chosen, setChosen] = useState<string | null>(null)
+  const { api, access } = useRestaurant()
+  const { branch } = useBranch()
+  // In the address, so that a notice can lead here and a reload changes nothing.
+  const [params, setParams] = useSearchParams()
+  const chosen = params.get('conversation')
+  const choose = (id: string | null) => setParams(id ? { conversation: id } : {})
   const now = useNow()
   useLiveBranch()
   const list = useQuery({
     queryKey: ['live', branch.id, 'conversations'],
     queryFn: ({ signal }) =>
-      apiGet<Schemas['ConversationList']>(`${branchApi}/conversations/`, signal),
+      apiGet<Schemas['ConversationList']>(`${api}/conversations/`, signal),
     refetchInterval: 30_000,
   })
   const rows = [...(list.data?.results ?? [])].sort(
@@ -46,9 +51,17 @@ export function ConversationsPage() {
       Number(!!a.closed_at) - Number(!!b.closed_at) ||
       Number(b.handler === 'waiting') - Number(a.handler === 'waiting'),
   )
+  const several = access.branches.length > 1
   return (
     <>
-      <PageHeader title="Guest messages" intro={`From the page of ${branch.name}`} />
+      <PageHeader
+        title="Guest messages"
+        intro={
+          several
+            ? 'From your public page, for every branch where you answer guests'
+            : `From the page of ${branch.name}`
+        }
+      />
       <ErrorNotice error={list.error} />
       {list.isPending && <Loading />}
       {list.data && rows.length === 0 && (
@@ -66,7 +79,7 @@ export function ConversationsPage() {
                   <button
                     type="button"
                     aria-pressed={row.id === chosen}
-                    onClick={() => setChosen(row.id)}
+                    onClick={() => choose(row.id)}
                     className="w-full rounded-lg border border-line bg-surface p-4 text-left shadow-card transition hover:border-brand/50 aria-pressed:border-brand aria-pressed:ring-1 aria-pressed:ring-brand"
                   >
                     <span className="flex items-center justify-between gap-2">
@@ -81,6 +94,7 @@ export function ConversationsPage() {
                     </span>
                     <span className="mt-1 block truncate text-muted">{row.last_message}</span>
                     <span className="text-sm text-muted">
+                      {several && `${row.branch.name} · `}
                       {waited(minutesSince(row.last_message_at, now))} ago
                     </span>
                   </button>
@@ -89,7 +103,12 @@ export function ConversationsPage() {
             })}
           </ul>
           {chosen ? (
-            <Talk key={chosen} id={chosen} onBack={() => setChosen(null)} />
+            <Talk
+              key={chosen}
+              id={chosen}
+              branchId={rows.find((row) => row.id === chosen)?.branch.id ?? branch.id}
+              onBack={() => choose(null)}
+            />
           ) : (
             <div className="max-lg:hidden">
               <Empty icon={MessagesSquare} title="Choose a conversation" />
@@ -101,9 +120,11 @@ export function ConversationsPage() {
   )
 }
 
-function Talk({ id, onBack }: { id: string; onBack: () => void }) {
-  const { branch, branchApi, allowed } = useBranch()
-  const path = `${branchApi}/conversations/${id}/`
+function Talk({ id, branchId, onBack }: { id: string; branchId: string; onBack: () => void }) {
+  const { api, access } = useRestaurant()
+  const { branch } = useBranch()
+  // The branch the guest wrote to, which need not be the one chosen in the menu.
+  const path = `${api}/branches/${branchId}/conversations/${id}/`
   const all = ['live', branch.id]
   const detail = useQuery({
     queryKey: [...all, 'conversation', id],
@@ -118,7 +139,10 @@ function Talk({ id, onBack }: { id: string; onBack: () => void }) {
   if (!detail.data) return detail.error ? <ErrorNotice error={detail.error} /> : <Loading />
   const { conversation, messages } = detail.data
   const mine = conversation.is_mine
-  const mayTake = conversation.handler === 'waiting' || allowed('conversation.takeover')
+  const waiting = conversation.handler === 'waiting'
+  const mayTake = waiting || can(access, 'conversation.takeover', branchId)
+  // Answering someone who waits also takes the conversation.
+  const mayWrite = !conversation.closed_at && (mine || waiting)
   return (
     <section
       aria-label={`Conversation with ${conversation.person}`}
@@ -139,7 +163,7 @@ function Talk({ id, onBack }: { id: string; onBack: () => void }) {
             busy={act.isPending}
             onClick={() => act.mutate({ step: 'take' })}
           >
-            <Hand aria-hidden /> {conversation.handler === 'waiting' ? 'Answer' : 'Take over'}
+            <Hand aria-hidden /> {waiting ? 'Answer' : 'Take over'}
           </Button>
         )}
         {!conversation.closed_at && mine && (
@@ -156,7 +180,7 @@ function Talk({ id, onBack }: { id: string; onBack: () => void }) {
           author: message.sender === 'bot' ? 'Chatbot' : message.author,
         }))}
       />
-      {mine && !conversation.closed_at && (
+      {mayWrite && (
         <Composer
           label="Write to the guest"
           maxLength={2000}
@@ -165,7 +189,7 @@ function Talk({ id, onBack }: { id: string; onBack: () => void }) {
           error={act.error}
         />
       )}
-      {!mine && <ErrorNotice error={act.error} />}
+      {!mayWrite && <ErrorNotice error={act.error} />}
     </section>
   )
 }

@@ -55,7 +55,9 @@ function text({ type, data }: Notice): {
       return {
         title: 'A guest wants to talk to a person',
         more: value('branch'),
-        page: 'messages',
+        page: data.conversation_id
+          ? `messages?conversation=${value('conversation_id')}`
+          : 'messages',
       }
     case 'support.answered':
       return {
@@ -82,7 +84,7 @@ function text({ type, data }: Notice): {
 
 /** The bell. Opening it marks everything as read. */
 export function NotificationBell() {
-  const { api, id } = useRestaurant()
+  const { api, id, setBranch } = useRestaurant()
   const [open, setOpen] = useState(false)
   const key = ['notifications', id]
   const list = useQuery({
@@ -94,6 +96,11 @@ export function NotificationBell() {
     refresh: [key],
   })
   const unread = list.data?.unread ?? 0
+  function follow({ data }: Notice) {
+    // The page would otherwise show the branch that happens to be chosen, where this is not.
+    if (data.branch_id) setBranch(String(data.branch_id))
+    close()
+  }
   function close() {
     setOpen(false)
     if (unread) read.mutate()
@@ -133,7 +140,7 @@ export function NotificationBell() {
                       ) : (
                         <Link
                           to={`/manage/${id}/${page}`}
-                          onClick={close}
+                          onClick={() => follow(notice)}
                           className="hover:text-brand hover:underline"
                         >
                           {title}

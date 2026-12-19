@@ -15,6 +15,10 @@ def notify_members(members, kind, /, **data):
 
 
 def notify(branch, permission, kind, /, **data):
-    """Tell everyone who holds a permission at the branch. Owners hold all of them."""
+    """Tell everyone who holds a permission at the branch. Owners hold all of them.
+
+    The notice says which branch it is about, because the reader may be looking at another one.
+    """
+    data["branch_id"] = str(branch.id)
     active = Membership.objects.filter(status=Membership.Status.ACTIVE).select_related("restaurant")
     notify_members((m for m in active if load_access(m).has(permission, branch.id)), kind, **data)

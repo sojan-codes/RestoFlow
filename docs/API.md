@@ -169,7 +169,8 @@ Each needs a recent password.
 | `{b}/reviews/`, with `{id}/answer/` **(exist)** | Reviews; reply or hide one | 6 |
 | `{b}/complaints/`, `{b}/complaints/{id}/` **(exist)** | Complaints, who handles them, and how they were resolved | 6 |
 | `{r}/loyalty/`, with `{customer}/adjust/` **(exist)** | Rules for points, who has how many, and corrections | 6 |
-| `{b}/conversations/`, with `{id}/reply/`, `take/`, `close/` **(exist)** | Conversations with guests | 6 |
+| `{r}/conversations/` **(exists)** | The inbox: conversations with guests at every branch where one may answer | 6 |
+| `{b}/conversations/`, with `{id}/reply/`, `take/`, `close/` **(exist)** | Conversations with guests at one branch | 6 |
 | `{r}/chat-settings/`, `{r}/chatbot-rules/` **(exist)** | The chatbot | 6 |
 | `{r}/team-chat/` **(exists)** | Staff among themselves. `branch_id` chooses a room. | 6 |
 | `{r}/support/`, with `{id}/reply/`, `close/` **(exist)** | Ask the platform for help | 6 |
@@ -214,7 +215,8 @@ There is no address that a provider calls. People return to the page `/r/{slug}/
 | Path | Who | Events | Phase |
 |---|---|---|---|
 | `/ws/health/` **(exists)** | Public | One test message, then closes | 0 |
-| `/ws/restaurants/{id}/branches/{id}/` **(exists)** | Staff | Orders, kitchen, tables, waiter calls, conversations, team chat and notices, according to permission | 3, 6 |
+| `/ws/restaurants/{id}/branches/{id}/` **(exists)** | Staff | Orders, kitchen, tables, waiter calls, team chat and notices, according to permission, and conversations of every branch where one may answer | 3, 6 |
+| `/ws/public/{slug}/chat/` **(exists)** | A visitor | Their own conversation, until it ends | 6 |
 | `/ws/public/{slug}/session/` **(exists)** | Guests at a table | Their own cart, orders and bill | 3 |
 
 Event format:

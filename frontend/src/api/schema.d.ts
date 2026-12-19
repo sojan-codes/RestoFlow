@@ -1680,7 +1680,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Those still open, then the latest that ended. */
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
         get: operations["conversation_list"];
         put?: never;
         post?: never;
@@ -2990,6 +2990,26 @@ export interface paths {
         put?: never;
         /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
         post: operations["chatbotrule_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/conversations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Of every branch where one may answer. Visitors choose a branch on the public page, and
+         *     nobody should have to guess which one to find them.
+         */
+        get: operations["conversation_inbox"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4591,6 +4611,7 @@ export interface components {
         Conversation: {
             /** Format: uuid */
             readonly id: string;
+            readonly branch: components["schemas"]["ConversationBranch"];
             readonly person: string;
             readonly handler: components["schemas"]["ConversationHandlerEnum"];
             readonly assigned_to: string | null;
@@ -4602,6 +4623,11 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly closed_at: string | null;
+        };
+        ConversationBranch: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
         };
         ConversationDetail: {
             conversation: components["schemas"]["Conversation"];
@@ -11548,6 +11574,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    conversation_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationList"];
+                };
             };
         };
     };

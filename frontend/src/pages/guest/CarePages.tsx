@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck, MessageCircle, X } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 
 import { apiGet, apiPost, withQuery, type Schemas } from '../../api/client'
@@ -11,6 +11,7 @@ import { Button, ButtonLink, Dialog, ErrorNotice, Loading, More } from '../../co
 import { useAction } from '../../lib/action'
 import { formatDate } from '../../lib/format'
 import { inZone, slotsOn, todayIn, type Hours } from '../../lib/hours'
+import { useLive } from '../../lib/live'
 import { useMe } from '../../lib/session'
 
 type Branch = Schemas['PublicBranch']
@@ -281,20 +282,34 @@ export function ChatWindow({
   branchId: string
 }) {
   const [open, setOpen] = useState(false)
+  // The last message somebody saw in the open window, to notice an answer that came later.
+  const seenKey = `chat-seen:${slug}`
+  const [seen, setSeen] = useState(() => localStorage.getItem(seenKey))
   const client = useQueryClient()
   const key = ['chat', slug]
   const path = `/public/${slug}/chat/`
   const chat = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => apiGet<Chat>(path, signal),
-    // Somebody may answer at any moment. The chatbot only speaks when spoken to.
+    // The socket below says when there is something new. This is the safety net. Also while the
+    // chatbot answers, because someone from the team can take over at any moment.
     refetchInterval: ({ state }) =>
-      state.data?.handler && state.data.handler !== 'bot' && !state.data.is_closed
-        ? open
-          ? 3000
-          : 15_000
-        : false,
+      state.data?.messages.length && !state.data.is_closed ? (open ? 8000 : 20_000) : false,
   })
+  const first = chat.data?.messages[0]?.id
+  const refresh = useCallback(
+    () => void client.invalidateQueries({ queryKey: ['chat', slug] }),
+    [client, slug],
+  )
+  // A new conversation has another secret in its cookie, so it needs another connection.
+  useLive(
+    first && !chat.data?.is_closed ? `/ws/public/${slug}/chat/?from=${first}` : null,
+    refresh,
+  )
+  const last = chat.data?.messages.at(-1)
+  useEffect(() => {
+    if (open && last) localStorage.setItem(seenKey, last.id)
+  }, [open, last, seenKey])
   const store = (data: Chat) => client.setQueryData(key, data)
   const write = useAction((body: string) => apiPost<Chat>(path, { body, branch_id: branchId }), {
     onSuccess: store,
@@ -305,6 +320,7 @@ export function ChatWindow({
   const data = chat.data
   if (!data?.is_enabled) return null
   const talking = data.messages.length > 0 && !data.is_closed
+  const answered = last?.sender === 'staff' && last.id !== seen
 
   if (!open) {
     return (
@@ -314,7 +330,8 @@ export function ChatWindow({
         className="no-print fixed right-4 bottom-4 z-20 inline-flex min-h-14 items-center gap-2 rounded-full bg-deep px-5 font-semibold text-white shadow-raised transition hover:-translate-y-0.5 sm:right-6 sm:bottom-6"
       >
         <MessageCircle className="size-6 text-accent" aria-hidden />
-        {talking ? 'Your conversation' : 'Ask us'}
+        {answered ? 'New answer' : talking ? 'Your conversation' : 'Ask us'}
+        {answered && <span className="size-2.5 animate-ring rounded-full bg-accent" aria-hidden />}
       </button>
     )
   }
@@ -339,7 +356,10 @@ export function ChatWindow({
         <button
           type="button"
           aria-label="Close the chat"
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            setSeen(last?.id ?? null)
+            setOpen(false)
+          }}
           className="grid size-10 place-items-center rounded-full hover:bg-white/10"
         >
           <X className="size-5" aria-hidden />

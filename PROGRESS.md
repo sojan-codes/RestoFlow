@@ -8,7 +8,7 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 
 ## Start here
 
-**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 851 backend tests, 42 frontend tests, 21 browser tests, 31 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
+**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 860 backend tests, 42 frontend tests, 23 browser tests, 33 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
 
 **To start working again**, from the project folder:
 
@@ -204,6 +204,11 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - The load test cancels its orders at the end.
 - 839 backend, 40 frontend and 31 browser tests.
 
+### Guest messages fixed on 2026-12-19
+
+- Conversations were saved, but the inbox showed only the branch chosen in the menu, while guests choose a branch of their own. With two branches an owner got a notice and then found "No messages yet". The inbox now covers every branch, and notices of all kinds switch to the branch they are about.
+- Guests have a live connection for their chat. Before, nobody who took over from the chatbot was seen until the guest wrote again.
+
 ## Not done, and why
 
 1. **The containers in `deploy/` have never been started.** There is no Docker on the development machine. What runs inside them is tested together, but `compose.yaml` and the image builds are not, so the first start may need small corrections.
@@ -267,6 +272,7 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D42: Plans are limits, not prices.
 - D43: The Content Security Policy lives in the Caddyfile only.
 - D44: Production is rehearsed, not only described.
+- D45: Guest messages are one inbox for all branches.
 
 Made by the project owner on 2026-12-18:
 

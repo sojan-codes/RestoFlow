@@ -3018,7 +3018,8 @@ paths:
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/conversations/:
     get:
       operationId: conversation_list
-      description: Those still open, then the latest that ended.
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
       parameters:
       - in: path
         name: branch_id
@@ -6230,6 +6231,30 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/restaurants/{restaurant_id}/conversations/:
+    get:
+      operationId: conversation_inbox
+      description: |-
+        Of every branch where one may answer. Visitors choose a branch on the public page, and
+        nobody should have to guess which one to find them.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationList'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/coupons/:
     get:
       operationId: coupon_list
@@ -9789,6 +9814,10 @@ components:
           type: string
           format: uuid
           readOnly: true
+        branch:
+          allOf:
+          - $ref: '#/components/schemas/ConversationBranch'
+          readOnly: true
         person:
           type: string
           readOnly: true
@@ -9821,6 +9850,7 @@ components:
           nullable: true
       required:
       - assigned_to
+      - branch
       - closed_at
       - created_at
       - handler
@@ -9829,6 +9859,19 @@ components:
       - last_message
       - last_message_at
       - person
+    ConversationBranch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     ConversationDetail:
       type: object
       properties:

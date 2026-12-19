@@ -56,6 +56,15 @@ def lock(conversation):
     )
 
 
+def _announce(conversation):
+    """To the staff who may answer, and to the visitor."""
+    groups = [
+        live.branch_group(conversation.branch_id, live.CHAT),
+        live.conversation_group(conversation.id),
+    ]
+    live.tell(groups, "conversation.updated", id=str(conversation.id))
+
+
 def _write(conversation, sender, body, member=None):
     ConversationMessage.objects.create(
         restaurant_id=conversation.restaurant_id,
@@ -67,11 +76,7 @@ def _write(conversation, sender, body, member=None):
     )
     conversation.last_message_at = timezone.now()
     conversation.save()
-    live.tell(
-        [live.branch_group(conversation.branch_id, live.CHAT)],
-        "conversation.updated",
-        id=str(conversation.id),
-    )
+    _announce(conversation)
 
 
 def require_open(conversation):
@@ -103,6 +108,7 @@ def ask_for_person(conversation):
         Permission.CONVERSATION_HANDLE,
         "conversation.waiting",
         branch=conversation.branch.name,
+        conversation_id=str(conversation.id),
     )
 
 
@@ -118,6 +124,7 @@ def take(conversation, access):
         raise PermissionDenied("Only someone who may take over conversations can do this.")
     conversation.handler, conversation.assigned_to = Handler.PERSON, member
     conversation.save()
+    _announce(conversation)
 
 
 def staff_writes(conversation, access, body):
@@ -132,3 +139,4 @@ def close(conversation, access):
         _write(conversation, Sender.BOT, text)
     conversation.closed_at = timezone.now()
     conversation.save()
+    _announce(conversation)

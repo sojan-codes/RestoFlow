@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+from channels.db import database_sync_to_async
 from django.core.management import call_command
 from django.db import DatabaseError, transaction
 from django.utils import timezone
@@ -10,11 +11,12 @@ from django.utils import timezone
 from apps.messaging import bot, guest_views
 from apps.messaging.models import ChatbotRule, Conversation, ConversationMessage, TeamMessage
 from apps.notifications.models import Notification
+from apps.orders.consumers import ENDED
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch
 
 from .conftest import Browser, make_user, sign_in
-from .test_orders import ALWAYS, Staff, person, set_up
+from .test_orders import ALWAYS, Staff, closed_with, person, set_up, socket, staff_socket
 from .test_restaurant_access import P, code
 
 
@@ -173,6 +175,149 @@ class TestHandingOver:
             Conversation.objects.update(last_message_at=long_ago)
         call_command("housekeeping")
         assert visitor.see()["is_closed"] is True
+
+
+class TestInbox:
+    """Guests choose a branch on the public page, and staff another one on theirs."""
+
+    def inbox(self, staff):
+        answer = staff.get("conversations/")
+        return answer.json()["results"] if answer.status_code == 200 else answer
+
+    def test_an_owner_finds_every_branch_in_one_place(self, shop):
+        owner = Staff(shop.owner, shop)
+        Visitor(shop).say("Here")
+        Visitor(shop).say("person please", branch_id=str(shop.second.id))
+        found = {row["branch"]["id"]: row for row in self.inbox(owner)}
+        assert set(found) == {str(shop.main.id), str(shop.second.id)}
+        row = found[str(shop.second.id)]
+        assert (row["handler"], row["branch"]["name"]) == ("waiting", shop.second.name)
+
+        # Answering happens at the conversation's own branch, whatever the owner was looking at.
+        there = Staff(shop.owner, shop, shop.second)
+        answer = there.do(f"conversations/{row['id']}/reply/", {"body": "Hello!"})
+        assert answer.json()["messages"][-1]["body"] == "Hello!"
+
+    def test_only_branches_where_one_may_answer(self, shop, helper):
+        Visitor(shop).say("Here")
+        Visitor(shop).say("There", branch_id=str(shop.second.id))
+        assert [row["branch"]["id"] for row in self.inbox(helper)] == [str(shop.main.id)]
+        assert self.inbox(Staff(shop.waiter, shop)).status_code == 403
+
+    def test_never_those_of_another_restaurant(self, shop, b):
+        Visitor(shop).say("Here")
+        assert self.inbox(Staff(b.owner, b)) == []
+
+    def test_the_notice_names_the_branch_and_the_conversation(self, shop):
+        visitor = Visitor(shop)
+        visitor.say("person please", branch_id=str(shop.second.id))
+        [row] = self.inbox(Staff(shop.owner, shop))
+        with tenant_context(shop.id):
+            notice = Notification.objects.filter(type="conversation.waiting").first()
+        assert notice.data == {
+            "branch": shop.second.name,
+            "branch_id": str(shop.second.id),
+            "conversation_id": row["id"],
+        }
+
+    def test_everything_written_is_kept_for_both(self, shop, helper):
+        visitor = Visitor(shop)
+        visitor.say("Is there a ramp?")
+        visitor.browser.post(f"{visitor.path}person/")
+        visitor.say("We come at seven.")
+        [row] = self.inbox(helper)
+        path = f"conversations/{row['id']}/"
+        helper.do(f"{path}reply/", {"body": "Yes, at the side."})
+        visitor.say("Thank you!")
+        expected = [
+            ("customer", "Is there a ramp?"),
+            ("bot", bot.UNKNOWN),
+            ("bot", bot.HANDED_OVER),
+            ("customer", "We come at seven."),
+            ("staff", "Yes, at the side."),
+            ("customer", "Thank you!"),
+        ]
+        staff_side = helper.get(f"{helper.here}/{path}").json()["messages"]
+        for messages in (visitor.see()["messages"], staff_side):
+            assert [(m["sender"], m["body"]) for m in messages] == expected
+
+
+async def event_of(ws):
+    return (await ws.receive_json_from())["type"]
+
+
+async def drained(ws):
+    """Everything that was sent until now."""
+    found = []
+    while not await ws.receive_nothing():
+        found.append(await event_of(ws))
+    return found
+
+
+@pytest.mark.django_db(transaction=True)
+class TestLiveChat:
+    def chat_socket(self, visitor):
+        return socket(f"/ws{visitor.path}", visitor.browser.client.cookies)
+
+    async def test_both_sides_hear_of_every_step(self, a):
+        do = database_sync_to_async
+        shop = await do(set_up)(a)
+        visitor = Visitor(shop, await do(Browser)())
+        await do(visitor.say)("hello", branch_id=str(shop.second.id))
+        # The owner looks at the other branch.
+        owner = await do(Staff)(shop.owner, shop)
+        phone, inbox = self.chat_socket(visitor), staff_socket(owner, shop.main)
+        assert (await phone.connect())[0] and (await inbox.connect())[0]
+
+        await do(visitor.browser.post)(f"{visitor.path}person/")
+        assert set(await drained(inbox)) == {"conversation.updated", "notification.new"}
+        assert set(await drained(phone)) == {"conversation.updated"}
+
+        [row] = (await do(owner.get)("conversations/")).json()["results"]
+        there = await do(Staff)(shop.owner, shop, shop.second)
+        for step, data in (("take", None), ("reply", {"body": "Hi"}), ("close", None)):
+            answer = await do(there.do)(f"conversations/{row['id']}/{step}/", data)
+            assert answer.status_code == 200
+            assert set(await drained(phone)) == {"conversation.updated"}, step
+            assert "conversation.updated" in await drained(inbox), step
+        for ws in (phone, inbox):
+            await ws.disconnect()
+
+    async def test_only_ones_own_conversation(self, a):
+        do = database_sync_to_async
+        shop = await do(set_up)(a)
+        one, other = Visitor(shop, await do(Browser)()), Visitor(shop, await do(Browser)())
+        await do(one.say)("hello")
+        await do(other.say)("hello")
+        ws = self.chat_socket(one)
+        assert (await ws.connect())[0]
+        await do(other.say)("Something private")
+        assert await ws.receive_nothing()
+        await ws.disconnect()
+        nobody = socket(f"/ws{one.path}", {})
+        assert await closed_with(nobody) == ENDED
+
+    async def test_not_for_the_next_person_at_a_shared_computer(self, a):
+        do = database_sync_to_async
+        shop = await do(set_up)(a)
+        visitor = Visitor(shop, await do(lambda: sign_in(make_user("asha")))())
+        await do(visitor.say)("I have an allergy")
+        ws = self.chat_socket(visitor)
+        assert (await ws.connect())[0]
+        await ws.disconnect()
+        cookies = {k: v for k, v in visitor.browser.client.cookies.items() if k != "sessionid"}
+        assert await closed_with(socket(f"/ws{visitor.path}", cookies)) == ENDED
+
+    async def test_staff_hear_only_of_branches_where_they_may_answer(self, a):
+        do = database_sync_to_async
+        shop = await do(set_up)(a)
+        helper = await do(person)(shop, "helper", P.CONVERSATION_HANDLE)
+        ws = staff_socket(helper, shop.main)
+        assert (await ws.connect())[0]
+        visitor = Visitor(shop, await do(Browser)())
+        await do(visitor.say)("hello", branch_id=str(shop.second.id))
+        assert await ws.receive_nothing()
+        await ws.disconnect()
 
 
 class TestPrivacy:

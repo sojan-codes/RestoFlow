@@ -7,6 +7,7 @@ from uuid import UUID
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.contrib.auth import get_user
+from django.contrib.auth.models import AnonymousUser
 from django.http import HttpRequest
 
 from apps.access.permissions import Permission
@@ -88,19 +89,22 @@ class LiveConsumer(AsyncJsonWebsocketConsumer):
     async def allowed_groups(self):
         raise NotImplementedError
 
+    def current_user(self):
+        # The session is loaded again each time, so signing out or a new password counts.
+        request = HttpRequest()
+        key = self.scope["session"].session_key
+        if not key:
+            return AnonymousUser()
+        request.session = type(self.scope["session"]._wrapped)(key)
+        return get_user(request)
+
 
 class StaffConsumer(LiveConsumer):
     """One branch of a restaurant, for someone who works there."""
 
     @database_sync_to_async
     def allowed_groups(self):
-        # The session is loaded again each time, so signing out or a new password counts.
-        request = HttpRequest()
-        key = self.scope["session"].session_key
-        request.session = type(self.scope["session"]._wrapped)(key) if key else None
-        if request.session is None:
-            return set()
-        user = get_user(request)
+        user = self.current_user()
         kwargs = self.scope["url_route"]["kwargs"]
         if not user.is_authenticated:
             return set()
@@ -118,6 +122,12 @@ class StaffConsumer(LiveConsumer):
                 live.branch_group(branch.id, topic)
                 for topic, needed in TOPICS.items()
                 if access.has(needed, branch.id)
+            }
+            # The inbox shows the guests of every branch, whichever one is on the screen.
+            groups |= {
+                live.branch_group(place.id, live.CHAT)
+                for place in access.branches()
+                if access.has(TOPICS[live.CHAT], place.id)
             }
         return groups | {
             live.restaurant_group(UUID(str(kwargs["restaurant_id"]))),

@@ -12,7 +12,7 @@ from apps.access.resources import audit_change, list_of
 from apps.core import live
 from apps.core.errors import validated
 from apps.core.pagination import PageQuerySerializer, newest_first
-from apps.tenancy.models import Plan
+from apps.tenancy.models import Branch, Plan
 
 from . import services
 from .models import ChatbotRule, ChatSettings, Conversation, ConversationMessage, TeamMessage
@@ -36,7 +36,15 @@ class ConversationMessageSerializer(serializers.ModelSerializer):
         return message.member.user.full_name.split()[0] if message.member else None
 
 
+class ConversationBranchSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Branch
+        fields = ["id", "name"]
+        read_only_fields = fields
+
+
 class ConversationSerializer(serializers.ModelSerializer):
+    branch = ConversationBranchSerializer(read_only=True)
     person = serializers.SerializerMethodField()
     assigned_to = serializers.SerializerMethodField()
     is_mine = serializers.SerializerMethodField()
@@ -46,6 +54,7 @@ class ConversationSerializer(serializers.ModelSerializer):
         model = Conversation
         fields = [
             "id",
+            "branch",
             "person",
             "handler",
             "assigned_to",
@@ -72,14 +81,40 @@ class ConversationDetailSerializer(serializers.Serializer):
     messages = ConversationMessageSerializer(many=True)
 
 
+def shown(conversations):
+    newest = ConversationMessage.objects.filter(conversation=OuterRef("id")).order_by("-id")
+    return conversations.select_related("branch", "customer__user", "assigned_to__user").annotate(
+        last_message=Subquery(newest.values("body")[:1])
+    )
+
+
+def inbox(conversations, access):
+    """Those still open, then the latest that ended."""
+    rows = shown(conversations).order_by("-last_message_at")
+    found = [*rows.filter(closed_at=None)[:200], *rows.exclude(closed_at=None)[:50]]
+    results = ConversationSerializer(found, many=True, context={"access": access}).data
+    return Response({"results": results})
+
+
+class InboxView(TenantAPIView):
+    """Of every branch where one may answer. Visitors choose a branch on the public page, and
+    nobody should have to guess which one to find them."""
+
+    any_branch = True
+    required_permissions = {"GET": P.CONVERSATION_HANDLE}
+
+    @extend_schema(operation_id="conversation_inbox", responses=list_of(ConversationSerializer))
+    def get(self, request, restaurant_id):
+        conversations = Conversation.objects.all()
+        places = self.access.branches_with(P.CONVERSATION_HANDLE)
+        if places is not None:
+            conversations = conversations.filter(branch_id__in=places)
+        return inbox(conversations, self.access)
+
+
 class ConversationBaseView(BranchAPIView):
     def rows(self):
-        newest = ConversationMessage.objects.filter(conversation=OuterRef("id")).order_by("-id")
-        return (
-            Conversation.objects.filter(branch=self.branch)
-            .select_related("customer__user", "assigned_to__user")
-            .annotate(last_message=Subquery(newest.values("body")[:1]))
-        )
+        return shown(Conversation.objects.filter(branch=self.branch))
 
     def locked(self, conversation_id):
         row = Conversation.objects.filter(id=conversation_id, branch=self.branch).first()
@@ -103,11 +138,7 @@ class ConversationListView(ConversationBaseView):
 
     @extend_schema(operation_id="conversation_list", responses=list_of(ConversationSerializer))
     def get(self, request, restaurant_id, branch_id):
-        """Those still open, then the latest that ended."""
-        rows = self.rows().order_by("-last_message_at")
-        found = [*rows.filter(closed_at=None)[:200], *rows.exclude(closed_at=None)[:50]]
-        results = ConversationSerializer(found, many=True, context={"access": self.access}).data
-        return Response({"results": results})
+        return inbox(Conversation.objects.filter(branch=self.branch), self.access)
 
 
 class ConversationDetailView(ConversationBaseView):

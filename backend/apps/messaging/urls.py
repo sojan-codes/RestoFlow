@@ -19,6 +19,7 @@ branch = [
 
 urlpatterns = [
     path("restaurants/<uuid:restaurant_id>/branches/<uuid:branch_id>/", include(branch)),
+    path("restaurants/<uuid:restaurant_id>/conversations/", views.InboxView.as_view()),
     path("restaurants/<uuid:restaurant_id>/chat-settings/", views.ChatSettingsView.as_view()),
     path("restaurants/<uuid:restaurant_id>/team-chat/", views.TeamChatView.as_view()),
     *resource(
