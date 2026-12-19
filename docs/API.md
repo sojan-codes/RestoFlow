@@ -166,8 +166,9 @@ Each needs a recent password.
 | `{r}/payroll/`, with `{member}/salary/`, `{member}/payments/` **(exist)** | Pay | 5 |
 | `{b}/colleagues/`, `{r}/notifications/` **(exist)** | Names of those who work here; one's own notices | 5 |
 | `{b}/reservations/`, with `{id}/step/` **(exist)** | Reservations from today on, or of chosen days; confirm, decline, cancel, seat, missed | 6 |
-| `{b}/reviews/`, with `{id}/answer/` **(exist)** | Reviews; reply or hide one | 6 |
-| `{b}/complaints/`, `{b}/complaints/{id}/` **(exist)** | Complaints, who handles them, and how they were resolved | 6 |
+| `{r}/reviews/`, `{r}/complaints/` **(exist)** | Those of every branch where one may handle them. `id` gives a single one, and `resolved` filters complaints. | 6 |
+| `{b}/reviews/`, with `{id}/answer/` **(exist)** | Reviews of one branch; reply or hide one | 6 |
+| `{b}/complaints/`, `{b}/complaints/{id}/` **(exist)** | Complaints at one branch, who handles them, and the answer to the guest | 6 |
 | `{r}/loyalty/`, with `{customer}/adjust/` **(exist)** | Rules for points, who has how many, and corrections | 6 |
 | `{r}/conversations/` **(exists)** | The inbox: conversations with guests at every branch where one may answer | 6 |
 | `{b}/conversations/`, with `{id}/reply/`, `take/`, `close/` **(exist)** | Conversations with guests at one branch | 6 |
@@ -199,10 +200,10 @@ Each needs a recent password.
 | `GET /public/{slug}/receipts/{token}/` **(exists)** | A digital receipt, for whoever has its link | 4 |
 | `POST /public/{slug}/reservations/`, `.../{id}/cancel/` **(exist)** | Ask for a table; cancel it. Needs an account. | 6 |
 | `GET /public/{slug}/reviews/` **(exists)** | Reviews that are not hidden | 6 |
-| `POST /public/{slug}/visits/{id}/review/`, `.../complaint/` **(exist)** | About one's own visit, once something was served | 6 |
+| `POST /public/{slug}/visits/{id}/review/`, `.../complaint/` **(exist)** | About one's own visit. A review once something was served, a complaint once something was ordered. | 6 |
 | `POST /public/{slug}/bills/{id}/points/` **(exists)** | Pay a part with one's own points | 6 |
 | `GET`, `POST /public/{slug}/chat/`, `POST .../chat/person/` **(exist)** | Talk to the chatbot; ask for a person | 6 |
-| `GET /account/places/` **(exists)** | One's own points, reservations and complaints, everywhere | 6 |
+| `GET /account/places/` **(exists)** | One's own points, reservations, reviews and complaints, everywhere | 6 |
 
 ### Payment providers (Phase 4)
 

@@ -8,11 +8,11 @@ from rest_framework.response import Response
 
 from apps.access.api import ANY_MEMBER, BranchAPIView, TenantAPIView
 from apps.access.permissions import Permission
-from apps.access.resources import audit_change, list_of
+from apps.access.resources import BranchNameSerializer, audit_change, list_of, where_allowed
 from apps.core import live
 from apps.core.errors import validated
 from apps.core.pagination import PageQuerySerializer, newest_first
-from apps.tenancy.models import Branch, Plan
+from apps.tenancy.models import Plan
 
 from . import services
 from .models import ChatbotRule, ChatSettings, Conversation, ConversationMessage, TeamMessage
@@ -36,15 +36,8 @@ class ConversationMessageSerializer(serializers.ModelSerializer):
         return message.member.user.full_name.split()[0] if message.member else None
 
 
-class ConversationBranchSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Branch
-        fields = ["id", "name"]
-        read_only_fields = fields
-
-
 class ConversationSerializer(serializers.ModelSerializer):
-    branch = ConversationBranchSerializer(read_only=True)
+    branch = BranchNameSerializer(read_only=True)
     person = serializers.SerializerMethodField()
     assigned_to = serializers.SerializerMethodField()
     is_mine = serializers.SerializerMethodField()
@@ -105,11 +98,8 @@ class InboxView(TenantAPIView):
 
     @extend_schema(operation_id="conversation_inbox", responses=list_of(ConversationSerializer))
     def get(self, request, restaurant_id):
-        conversations = Conversation.objects.all()
-        places = self.access.branches_with(P.CONVERSATION_HANDLE)
-        if places is not None:
-            conversations = conversations.filter(branch_id__in=places)
-        return inbox(conversations, self.access)
+        rows = where_allowed(Conversation.objects.all(), self.access, P.CONVERSATION_HANDLE)
+        return inbox(rows, self.access)
 
 
 class ConversationBaseView(BranchAPIView):

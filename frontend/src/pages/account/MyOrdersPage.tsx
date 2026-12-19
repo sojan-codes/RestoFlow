@@ -16,6 +16,7 @@ import {
 import { useAction } from '../../lib/action'
 import { formatDateTime, formatMoney } from '../../lib/format'
 import { useOwnPlaces } from '../../lib/session'
+import { Stars } from '../../components/Stars'
 import { ComplaintDialog, ReviewDialog } from '../guest/CarePages'
 import { SignedIn } from './SignIn'
 
@@ -135,6 +136,12 @@ function Reservations() {
   )
 }
 
+const COMPLAINT = {
+  open: { label: 'Sent', tone: 'info' },
+  in_progress: { label: 'They are looking into it', tone: 'warn' },
+  resolved: { label: 'Resolved', tone: 'good' },
+} as const
+
 function Complaints() {
   const rows = useOwnPlaces().data?.flatMap((place) =>
     place.complaints.map((row) => ({ ...row, restaurant: place.restaurant })),
@@ -147,13 +154,19 @@ function Complaints() {
         {rows.map((row) => (
           <li key={row.id} className="rounded-xl border border-line bg-surface p-5 shadow-card">
             <p className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold">{row.restaurant}</span>
-              <Badge tone={row.status === 'resolved' ? 'good' : 'warn'}>
-                {row.status === 'resolved' ? 'Resolved' : 'They are looking into it'}
-              </Badge>
+              <span>
+                <span className="font-semibold">{row.restaurant}</span>{' '}
+                <span className="text-sm text-muted">{formatDateTime(row.created_at)}</span>
+              </span>
+              <Badge tone={COMPLAINT[row.status].tone}>{COMPLAINT[row.status].label}</Badge>
             </p>
             <p className="mt-2 whitespace-pre-line text-muted">{row.body}</p>
-            {row.resolution && <p className="mt-2 whitespace-pre-line">{row.resolution}</p>}
+            {row.resolution && (
+              <div className="mt-3 rounded-lg bg-canvas p-3">
+                <p className="text-sm font-semibold">{row.restaurant} answers</p>
+                <p className="mt-1 whitespace-pre-line">{row.resolution}</p>
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -184,10 +197,10 @@ function Visits() {
       </Empty>
     )
   }
-  const reviewed = places.data?.flatMap((place) => place.reviewed_visits)
+  const reviews = places.data?.flatMap((place) => place.reviews)
+  const written = reviews?.find((review) => review.visit_id === writing?.visit.id)
   const served = (visit: Schemas['OwnVisit']) =>
     visit.orders.some((order) => order.status === 'served' || order.status === 'completed')
-  const Writing = writing?.what === 'review' ? ReviewDialog : ComplaintDialog
   return (
     <>
       <h2 className="mb-3 text-xl font-bold">Visits</h2>
@@ -246,20 +259,21 @@ function Visits() {
                 )}
               </span>
             </div>
-            {served(visit) && reviewed && (
+            <OwnReview review={reviews?.find((review) => review.visit_id === visit.id)} />
+            {reviews && (
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                {reviewed.includes(visit.id) ? (
-                  <span className="mr-auto flex items-center gap-1.5 text-sm text-muted">
-                    <Star className="size-4 fill-accent text-accent-strong" aria-hidden /> You
-                    reviewed this visit
-                  </span>
-                ) : (
+                {served(visit) && (
                   <Button
                     size="small"
-                    variant="primary"
+                    variant={
+                      reviews.some((review) => review.visit_id === visit.id) ? 'secondary' : 'primary'
+                    }
                     onClick={() => setWriting({ what: 'review', visit })}
                   >
-                    <Star aria-hidden /> Write a review
+                    <Star aria-hidden />{' '}
+                    {reviews.some((review) => review.visit_id === visit.id)
+                      ? 'Change your review'
+                      : 'Write a review'}
                   </Button>
                 )}
                 <Button
@@ -274,8 +288,17 @@ function Visits() {
           </li>
         ))}
       </ul>
-      {writing && (
-        <Writing
+      {writing?.what === 'review' && (
+        <ReviewDialog
+          slug={writing.visit.slug}
+          visitId={writing.visit.id}
+          restaurant={writing.visit.restaurant}
+          before={written}
+          onClose={() => setWriting(null)}
+        />
+      )}
+      {writing?.what === 'complaint' && (
+        <ComplaintDialog
           slug={writing.visit.slug}
           visitId={writing.visit.id}
           restaurant={writing.visit.restaurant}
@@ -283,5 +306,24 @@ function Visits() {
         />
       )}
     </>
+  )
+}
+
+function OwnReview({ review }: { review?: Schemas['OwnReview'] }) {
+  if (!review) return null
+  return (
+    <div className="mt-3 border-t border-line pt-3" role="group" aria-label="Your review">
+      <p className="flex flex-wrap items-center gap-2">
+        <Stars rating={review.rating} />
+        {review.is_hidden && <Badge tone="warn">The restaurant does not show it</Badge>}
+      </p>
+      {review.comment && <p className="mt-1 whitespace-pre-line">{review.comment}</p>}
+      {review.reply && (
+        <div className="mt-2 rounded-lg bg-canvas p-3 text-sm">
+          <p className="font-semibold">The restaurant answers</p>
+          <p className="mt-1 whitespace-pre-line text-muted">{review.reply}</p>
+        </div>
+      )}
+    </div>
   )
 }

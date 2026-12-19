@@ -188,7 +188,7 @@ Known limits:
 
 | Risk | Control | Status |
 |---|---|---|
-| Invented reviews | Only someone with an account who took part in a visit where something was served, once per visit | Built |
+| Invented reviews | Only someone with an account who took part in a visit where something was served, once per visit, and never someone who works there | Built |
 | A restaurant hiding bad reviews to look better | Hidden reviews still count in the rating, and hiding is in the audit log | Built |
 | Spending the same points twice | The customer's row is locked; the ledger cannot be changed | Built |
 | Points from pretend money | Bills with a simulated payment earn nothing | Built |

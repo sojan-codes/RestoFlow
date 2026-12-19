@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck, MessageCircle, X } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useCallback, useEffect, useId, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 
 import { apiGet, apiPost, withQuery, type Schemas } from '../../api/client'
 import { Field, Form, Select, fieldErrors } from '../../components/form'
@@ -154,8 +154,14 @@ interface VisitProps {
   onClose: () => void
 }
 
-export function ReviewDialog({ slug, visitId, restaurant, onClose }: VisitProps) {
-  const [rating, setRating] = useState(0)
+export function ReviewDialog({
+  slug,
+  visitId,
+  restaurant,
+  before,
+  onClose,
+}: VisitProps & { before?: Schemas['OwnReview'] }) {
+  const [rating, setRating] = useState(before?.rating ?? 0)
   const send = useAction(
     (values: Record<string, string>) =>
       apiPost(`/public/${slug}/visits/${visitId}/review/`, {
@@ -175,6 +181,7 @@ export function ReviewDialog({ slug, visitId, restaurant, onClose }: VisitProps)
         <Field
           name="comment"
           label="What did you like, or not?"
+          defaultValue={before?.comment}
           multiline
           optional
           maxLength={1000}
@@ -182,7 +189,7 @@ export function ReviewDialog({ slug, visitId, restaurant, onClose }: VisitProps)
           errors={fieldErrors(send.error)}
         />
         <Button type="submit" variant="accent" size="large" busy={send.isPending}>
-          Send review
+          {before ? 'Save your review' : 'Send review'}
         </Button>
       </Form>
     </Dialog>
@@ -220,7 +227,17 @@ export function ComplaintDialog({ slug, visitId, restaurant, onClose }: VisitPro
   )
 }
 
-export function ReviewList({ slug, title }: { slug: string; title?: string }) {
+/** What guests wrote, about every branch. Says so when there is nothing yet. */
+export function ReviewList({
+  slug,
+  title,
+  several,
+}: {
+  slug: string
+  title?: string
+  /** Whether to name the branch of each review. */
+  several?: boolean
+}) {
   const list = useInfiniteQuery({
     queryKey: ['reviews', slug],
     queryFn: ({ pageParam, signal }) =>
@@ -234,13 +251,24 @@ export function ReviewList({ slug, title }: { slug: string; title?: string }) {
     initialPageParam: '',
     getNextPageParam: (page) => page.next_cursor,
   })
+  const heading = useId()
   const rows = list.data?.pages.flatMap((page) => page.results) ?? []
-  if (rows.length === 0) return null
   return (
-    <section className="mt-14" aria-labelledby="reviews">
-      <h2 id="reviews" className="mb-5 text-2xl font-bold tracking-tight">
+    <section className="mt-14" aria-labelledby={heading}>
+      <h2 id={heading} className="mb-5 text-2xl font-bold tracking-tight">
         {title || 'What guests say'}
       </h2>
+      <ErrorNotice error={list.error} retry={() => void list.refetch()} />
+      {list.isPending && <Loading />}
+      {list.data && rows.length === 0 && (
+        <p className="rounded-xl border border-line bg-surface p-6 text-center text-muted shadow-card">
+          No reviews yet. After a visit, guests can write one under{' '}
+          <Link to="/my-orders" className="text-brand underline">
+            My orders
+          </Link>
+          .
+        </p>
+      )}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((review) => (
           <li
@@ -252,7 +280,10 @@ export function ReviewList({ slug, title }: { slug: string; title?: string }) {
               <span className="text-sm text-muted">{formatDate(review.created_at)}</span>
             </div>
             {review.comment && <p className="mt-3 whitespace-pre-line">{review.comment}</p>}
-            <p className="mt-2 text-sm font-semibold">{review.author}</p>
+            <p className="mt-2 text-sm font-semibold">
+              {review.author}
+              {several && <span className="font-normal text-muted">, {review.branch.name}</span>}
+            </p>
             {review.reply && (
               <div className="mt-4 rounded-lg bg-canvas p-3 text-sm">
                 <p className="font-semibold">The restaurant answers</p>

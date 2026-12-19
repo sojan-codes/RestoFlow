@@ -7,7 +7,7 @@ from apps.core.mail import send_or_retry
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Restaurant
 
-from .models import Reservation
+from .models import Complaint, Reservation
 
 TEXT = {
     Reservation.Status.CONFIRMED: ("Your table is reserved", "We look forward to seeing you."),
@@ -53,4 +53,37 @@ def send_reservation_email(restaurant_id, reservation_id, attempt=0):
         ),
         restaurant_id=restaurant_id,
         reservation_id=reservation_id,
+    )
+
+
+@task()
+def send_complaint_email(restaurant_id, complaint_id, attempt=0):
+    """The restaurant wrote an answer, or resolved it. Says what it says now."""
+    with tenant_context(restaurant_id):
+        found = (
+            Complaint.objects.select_related("restaurant", "customer__user")
+            .filter(id=complaint_id)
+            .first()
+        )
+    if (
+        found is None
+        or found.customer is None
+        or not found.resolution
+        or found.restaurant.status != Restaurant.Status.ACTIVE
+    ):
+        return
+    resolved = found.status == Complaint.Status.RESOLVED
+    text = "has resolved your complaint" if resolved else "has answered your complaint"
+    send_or_retry(
+        send_complaint_email,
+        attempt=attempt,
+        to=found.customer.user.email,
+        subject=f"About your complaint: {found.restaurant.name}",
+        body=(
+            f"{found.restaurant.name} {text}.\n\nThey write: {found.resolution}\n\n"
+            f"You wrote: {found.body}\n\n"
+            f"See all your complaints:\n{settings.FRONTEND_URL}/my-orders"
+        ),
+        restaurant_id=restaurant_id,
+        complaint_id=complaint_id,
     )

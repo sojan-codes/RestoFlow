@@ -35,6 +35,8 @@ export function usePublicRestaurant(slug: string) {
     queryKey: ['public', slug],
     queryFn: ({ signal }) => apiGet<Restaurant>(`/public/${slug}/`, signal),
     staleTime: 60_000,
+    // Someone who publishes a change and goes back to the page must see it, however soon.
+    refetchOnWindowFocus: 'always',
   })
 }
 

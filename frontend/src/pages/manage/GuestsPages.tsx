@@ -12,6 +12,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { apiGet, apiPost, apiPut, withQuery, type Schemas } from '../../api/client'
 import { Checkbox, Field, Form, Select, fieldErrors } from '../../components/form'
@@ -33,6 +34,7 @@ import { useAction } from '../../lib/action'
 import { formatDate, formatDateTime, formatMoney, formatTime } from '../../lib/format'
 import { inZone, todayIn } from '../../lib/hours'
 import { useBranch, useRestaurant } from '../../lib/restaurant'
+import { useLiveBranch } from '../../lib/service'
 
 type Reservation = Schemas['Reservation']
 type Step = Schemas['ReservationStepEnum']
@@ -339,37 +341,50 @@ function AddReservation({ refresh, onClose }: { refresh: string[]; onClose: () =
 
 // --- reviews ------------------------------------------------------------------------------
 
+/**
+ * The entry that is open, by its ID in the address. So a notice can lead to it, also when it is
+ * not on the first page of the list, and a reload keeps it open.
+ */
+function useOpened<T extends { id: string }>(name: string, key: string[], path: string, rows: T[]) {
+  const [params, setParams] = useSearchParams()
+  const id = params.get(name)
+  const listed = rows.find((row) => row.id === id)
+  const one = useQuery({
+    queryKey: [...key, 'one', id],
+    queryFn: ({ signal }) => apiGet<{ results: T[] }>(withQuery(path, { id }), signal),
+    enabled: !!id && !listed,
+  })
+  return {
+    opened: listed ?? (id ? one.data?.results[0] : undefined),
+    error: id && !listed ? one.error : null,
+    open: (next: string | null) => setParams(next ? { [name]: next } : {}),
+  }
+}
+
+type Review = Schemas['Review']
+
 export function ReviewsPage() {
-  const { branch, branchApi } = useBranch()
-  const [answering, setAnswering] = useState<Schemas['Review'] | null>(null)
-  const [hide, setHide] = useState(false)
-  const key = ['manage-reviews', branch.id]
+  const { api, id, access } = useRestaurant()
+  useLiveBranch()
+  const key = ['manage-reviews', id]
+  const path = `${api}/reviews/`
   const list = useInfiniteQuery({
     queryKey: key,
     queryFn: ({ pageParam, signal }) =>
-      apiGet<Schemas['ReviewPage']>(
-        withQuery(`${branchApi}/reviews/`, { cursor: pageParam }),
-        signal,
-      ),
+      apiGet<Schemas['ReviewPage']>(withQuery(path, { cursor: pageParam }), signal),
     initialPageParam: '',
     getNextPageParam: (page) => page.next_cursor,
   })
-  const save = useAction(
-    (values: Record<string, string>) =>
-      apiPost(`${branchApi}/reviews/${answering?.id}/answer/`, {
-        reply: values.reply,
-        is_hidden: hide,
-      }),
-    { refresh: [key], success: 'Saved', onSuccess: () => setAnswering(null) },
-  )
   const rows = list.data?.pages.flatMap((page) => page.results) ?? []
+  const { opened, open, error } = useOpened<Review>('review', key, path, rows)
+  const several = access.branches.length > 1
   return (
     <>
       <PageHeader
         title="Reviews"
         intro="Only guests who really ate with you can write one. Everyone can read your reply."
       />
-      <ErrorNotice error={list.error} />
+      <ErrorNotice error={list.error ?? error} />
       {list.isPending && <Loading />}
       {list.data && rows.length === 0 && <Empty icon={Star} title="No reviews yet" />}
       <ul className="grid gap-4 lg:grid-cols-2">
@@ -378,32 +393,14 @@ export function ReviewsPage() {
             key={review.id}
             className={`flex flex-col rounded-lg border border-line bg-surface p-5 shadow-card ${review.is_hidden ? 'opacity-70' : ''}`}
           >
-            <div className="flex flex-wrap items-center gap-3">
-              <Stars rating={review.rating} />
-              <span className="font-semibold">{review.author}</span>
-              <span className="text-sm text-muted">{formatDate(review.created_at)}</span>
-              {review.is_hidden && (
-                <Badge icon={EyeOff} tone="warn">
-                  Hidden
-                </Badge>
-              )}
-            </div>
-            <p className="mt-3 grow whitespace-pre-line">
-              {review.comment || <span className="text-muted">No words, only stars.</span>}
-            </p>
+            <ReviewText review={review} several={several} />
             {review.reply && (
               <p className="mt-3 rounded-md bg-canvas p-3 text-sm whitespace-pre-line">
                 <strong>Your reply:</strong> {review.reply}
               </p>
             )}
             <div className="mt-4">
-              <Button
-                size="small"
-                onClick={() => {
-                  setHide(review.is_hidden)
-                  setAnswering(review)
-                }}
-              >
+              <Button size="small" onClick={() => open(review.id)}>
                 {review.reply ? 'Change the reply' : 'Reply'}
               </Button>
             </div>
@@ -411,31 +408,90 @@ export function ReviewsPage() {
         ))}
       </ul>
       <More query={list} />
-      {answering && (
-        <Dialog title={`Review by ${answering.author}`} onClose={() => setAnswering(null)}>
-          <Form onSubmit={save.mutate} error={save.error}>
-            <Field
-              name="reply"
-              label="Your reply"
-              multiline
-              optional
-              maxLength={1000}
-              defaultValue={answering.reply}
-              errors={fieldErrors(save.error)}
-            />
-            <Checkbox
-              label="Hide this review"
-              hint="For insults and private details. The stars still count, and the audit log keeps it."
-              checked={hide}
-              onChange={(event) => setHide(event.target.checked)}
-            />
-            <Button type="submit" variant="primary" busy={save.isPending}>
-              Save
-            </Button>
-          </Form>
-        </Dialog>
+      {opened && (
+        <AnswerReview
+          key={opened.id}
+          review={opened}
+          several={several}
+          refresh={key}
+          onClose={() => open(null)}
+        />
       )}
     </>
+  )
+}
+
+function ReviewText({ review, several }: { review: Review; several: boolean }) {
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <Stars rating={review.rating} />
+        <span className="font-semibold">{review.author}</span>
+        <span className="text-sm text-muted">
+          {several && `${review.branch.name} · `}
+          {formatDate(review.created_at)}
+        </span>
+        {review.is_hidden && (
+          <Badge icon={EyeOff} tone="warn">
+            Hidden
+          </Badge>
+        )}
+      </div>
+      <p className="mt-3 grow whitespace-pre-line">
+        {review.comment || <span className="text-muted">No words, only stars.</span>}
+      </p>
+    </>
+  )
+}
+
+function AnswerReview({
+  review,
+  several,
+  refresh,
+  onClose,
+}: {
+  review: Review
+  several: boolean
+  refresh: string[]
+  onClose: () => void
+}) {
+  const { api, restaurant } = useRestaurant()
+  const [hide, setHide] = useState(review.is_hidden)
+  const save = useAction(
+    (values: Record<string, string>) =>
+      // At its own branch, which need not be the one chosen in the menu.
+      apiPost(`${api}/branches/${review.branch.id}/reviews/${review.id}/answer/`, {
+        reply: values.reply,
+        is_hidden: hide,
+      }),
+    { refresh: [refresh, ['reviews', restaurant.slug]], success: 'Saved', onSuccess: onClose },
+  )
+  return (
+    <Dialog title={`Review by ${review.author}`} onClose={onClose}>
+      <div className="mb-5 rounded-md bg-canvas p-4">
+        <ReviewText review={review} several={several} />
+      </div>
+      <Form onSubmit={save.mutate} error={save.error}>
+        <Field
+          name="reply"
+          label="Your reply"
+          multiline
+          optional
+          maxLength={1000}
+          defaultValue={review.reply}
+          errors={fieldErrors(save.error)}
+        />
+        <Checkbox
+          label="Hide this review"
+          hint="For insults and private details. The stars still count, and the audit log keeps it."
+          checked={hide}
+          onChange={(event) => setHide(event.target.checked)}
+        />
+        <Button type="submit" variant="primary" busy={save.isPending}>
+          Save
+        </Button>
+      </Form>
+    </Dialog>
   )
 }
 
@@ -448,51 +504,46 @@ const COMPLAINT = {
   resolved: { label: 'Resolved', tone: 'good' },
 } as const
 
+/** Where and when it happened, in one line. */
+function aboutVisit({ branch, visit }: Complaint, several: boolean) {
+  return [
+    several && branch.name,
+    visit && (visit.kind === 'pickup' ? 'Pickup' : `Table ${visit.place}`),
+    visit && `${formatDateTime(visit.opened_at)}`,
+    !!visit?.orders.length &&
+      `${visit.orders.length > 1 ? 'Orders' : 'Order'} ${visit.orders.join(', ')}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 export function ComplaintsPage() {
-  const { branch, branchApi } = useBranch()
+  const { api, id, access } = useRestaurant()
+  useLiveBranch()
   const [view, setView] = useState<'open' | 'resolved'>('open')
-  const [editing, setEditing] = useState<Complaint | 'new' | null>(null)
-  const key = ['complaints', branch.id]
+  const [adding, setAdding] = useState(false)
+  const key = ['complaints', id]
+  const path = `${api}/complaints/`
   const list = useInfiniteQuery({
-    queryKey: key,
+    queryKey: [...key, view],
     queryFn: ({ pageParam, signal }) =>
       apiGet<Schemas['ComplaintPage']>(
-        withQuery(`${branchApi}/complaints/`, { cursor: pageParam }),
+        withQuery(path, { cursor: pageParam, resolved: String(view === 'resolved') }),
         signal,
       ),
     initialPageParam: '',
     getNextPageParam: (page) => page.next_cursor,
   })
-  const colleagues = useQuery({
-    queryKey: ['colleagues', branch.id],
-    queryFn: ({ signal }) => apiGet<Schemas['PersonList']>(`${branchApi}/colleagues/`, signal),
-    select: (data) => data.results,
-  })
-  const row = editing === 'new' ? null : editing
-  const save = useAction(
-    (values: Record<string, string>) =>
-      row
-        ? apiPut(`${branchApi}/complaints/${row.id}/`, {
-            ...values,
-            assigned_to_id: values.assigned_to_id || null,
-          })
-        : apiPost(`${branchApi}/complaints/`, values),
-    {
-      refresh: [key],
-      success: 'Complaint saved',
-      onSuccess: () => setEditing(null),
-    },
-  )
-  const errors = fieldErrors(save.error)
-  const all = list.data?.pages.flatMap((page) => page.results) ?? []
-  const rows = all.filter((entry) => (entry.status === 'resolved') === (view === 'resolved'))
+  const rows = list.data?.pages.flatMap((page) => page.results) ?? []
+  const { opened, open, error } = useOpened<Complaint>('complaint', key, path, rows)
+  const several = access.branches.length > 1
   return (
     <>
       <PageHeader
         title="Complaints"
-        intro="Guests with an account read how you resolved theirs."
+        intro="Guests with an account get your answer by email, and find it under My orders."
         actions={
-          <Button variant="primary" onClick={() => setEditing('new')}>
+          <Button variant="primary" onClick={() => setAdding(true)}>
             <Plus aria-hidden /> Write one down
           </Button>
         }
@@ -508,7 +559,7 @@ export function ComplaintsPage() {
           ]}
         />
       </div>
-      <ErrorNotice error={list.error} />
+      <ErrorNotice error={list.error ?? error} />
       {list.isPending && <Loading />}
       {list.data && rows.length === 0 && (
         <Empty
@@ -521,7 +572,7 @@ export function ComplaintsPage() {
           <li key={entry.id}>
             <button
               type="button"
-              onClick={() => setEditing(entry)}
+              onClick={() => open(entry.id)}
               className="w-full rounded-lg border border-line bg-surface p-5 text-left shadow-card transition hover:border-brand/50"
             >
               <span className="flex flex-wrap items-center gap-3">
@@ -532,95 +583,140 @@ export function ComplaintsPage() {
                 {entry.assigned_to && <span className="text-sm">{entry.assigned_to}</span>}
                 <Badge tone={COMPLAINT[entry.status].tone}>{COMPLAINT[entry.status].label}</Badge>
               </span>
+              <span className="block text-sm text-muted">{aboutVisit(entry, several)}</span>
               <span className="mt-2 block whitespace-pre-line">{entry.body}</span>
               {entry.resolution && (
-                <span className="mt-2 block text-muted">Resolved: {entry.resolution}</span>
+                <span className="mt-2 block text-muted">Your answer: {entry.resolution}</span>
               )}
             </button>
           </li>
         ))}
       </ul>
       <More query={list} />
-      {editing && (
-        <Dialog
-          title={row ? `Complaint of ${row.person || 'someone'}` : 'Write down a complaint'}
-          onClose={() => {
-            save.reset()
-            setEditing(null)
-          }}
-        >
-          <Form onSubmit={save.mutate} error={save.error}>
-            {row ? (
-              <>
-                <p className="rounded-md bg-canvas p-3 whitespace-pre-line">{row.body}</p>
-                {row.contact && (
-                  <p>
-                    Answer them at{' '}
-                    <a href={`mailto:${row.contact}`} className="text-brand underline">
-                      {row.contact}
-                    </a>
-                  </p>
-                )}
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Select name="status" label="Status" defaultValue={row.status} errors={errors}>
-                    {Object.entries(COMPLAINT).map(([value, { label }]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </Select>
-                  {/* Waits for the names, because a list without the right one would change it. */}
-                  {colleagues.data && (
-                    <Select
-                      name="assigned_to_id"
-                      label="Who handles it"
-                      canBeEmpty
-                      defaultValue={row.assigned_to_id ?? ''}
-                      errors={errors}
-                    >
-                      <option value="">Nobody yet</option>
-                      {colleagues.data.map((person) => (
-                        <option key={person.id} value={person.id}>
-                          {person.full_name}
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                </div>
-                <Field
-                  name="resolution"
-                  label="How it was resolved"
-                  hint="The guest reads this."
-                  multiline
-                  optional
-                  maxLength={2000}
-                  defaultValue={row.resolution}
-                  errors={errors}
-                />
-              </>
-            ) : (
-              <>
-                <Field name="name" label="Who" optional maxLength={100} errors={errors} />
-                <Field
-                  name="body"
-                  label="What happened"
-                  multiline
-                  maxLength={2000}
-                  errors={errors}
-                />
-              </>
-            )}
-            <Button
-              type="submit"
-              variant="primary"
-              busy={save.isPending || (!!row && !colleagues.data)}
-            >
-              Save
-            </Button>
-          </Form>
-        </Dialog>
+      {adding && <AddComplaint refresh={key} onClose={() => setAdding(false)} />}
+      {opened && (
+        <HandleComplaint
+          key={opened.id}
+          complaint={opened}
+          several={several}
+          refresh={key}
+          onClose={() => open(null)}
+        />
       )}
     </>
+  )
+}
+
+function AddComplaint({ refresh, onClose }: { refresh: string[]; onClose: () => void }) {
+  const { branch, branchApi } = useBranch()
+  const save = useAction(
+    (values: Record<string, string>) => apiPost(`${branchApi}/complaints/`, values),
+    { refresh: [refresh], success: 'Complaint saved', onSuccess: onClose },
+  )
+  const errors = fieldErrors(save.error)
+  return (
+    <Dialog title="Write down a complaint" onClose={onClose}>
+      <Form onSubmit={save.mutate} error={save.error}>
+        <p className="text-muted">{branch.name}</p>
+        <Field name="name" label="Who" optional maxLength={100} errors={errors} />
+        <Field name="body" label="What happened" multiline maxLength={2000} errors={errors} />
+        <Button type="submit" variant="primary" busy={save.isPending}>
+          Save
+        </Button>
+      </Form>
+    </Dialog>
+  )
+}
+
+function HandleComplaint({
+  complaint,
+  several,
+  refresh,
+  onClose,
+}: {
+  complaint: Complaint
+  several: boolean
+  refresh: string[]
+  onClose: () => void
+}) {
+  const { api } = useRestaurant()
+  const branchId = complaint.branch.id // Not always the one chosen in the menu.
+  const colleagues = useQuery({
+    queryKey: ['colleagues', branchId],
+    queryFn: ({ signal }) =>
+      apiGet<Schemas['PersonList']>(`${api}/branches/${branchId}/colleagues/`, signal),
+    select: (data) => data.results,
+  })
+  const save = useAction(
+    (values: Record<string, string>) =>
+      apiPut(`${api}/branches/${branchId}/complaints/${complaint.id}/`, {
+        ...values,
+        assigned_to_id: values.assigned_to_id || null,
+      }),
+    { refresh: [refresh], success: 'Complaint saved', onSuccess: onClose },
+  )
+  const errors = fieldErrors(save.error)
+  return (
+    <Dialog title={`Complaint of ${complaint.person || 'someone'}`} onClose={onClose}>
+      <Form onSubmit={save.mutate} error={save.error}>
+        <div className="rounded-md bg-canvas p-3">
+          <p className="text-sm text-muted">{aboutVisit(complaint, several)}</p>
+          <p className="whitespace-pre-line">{complaint.body}</p>
+        </div>
+        {complaint.contact && (
+          <p>
+            Answer them here, or at{' '}
+            <a href={`mailto:${complaint.contact}`} className="text-brand underline">
+              {complaint.contact}
+            </a>
+          </p>
+        )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Select name="status" label="Status" defaultValue={complaint.status} errors={errors}>
+            {Object.entries(COMPLAINT).map(([value, { label }]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+          {/* Waits for the names, because a list without the right one would change it. */}
+          {colleagues.data && (
+            <Select
+              name="assigned_to_id"
+              label="Who handles it"
+              canBeEmpty
+              defaultValue={complaint.assigned_to_id ?? ''}
+              errors={errors}
+            >
+              <option value="">Nobody yet</option>
+              {colleagues.data.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.full_name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
+        <Field
+          name="resolution"
+          label="Your answer"
+          hint={
+            complaint.contact
+              ? 'The guest gets this by email. Needed to resolve it.'
+              : 'What you did about it. Needed to resolve it.'
+          }
+          multiline
+          optional
+          maxLength={2000}
+          defaultValue={complaint.resolution}
+          errors={errors}
+        />
+        <ErrorNotice error={colleagues.error} />
+        <Button type="submit" variant="primary" busy={save.isPending || !colleagues.data}>
+          Save
+        </Button>
+      </Form>
+    </Dialog>
   )
 }
 

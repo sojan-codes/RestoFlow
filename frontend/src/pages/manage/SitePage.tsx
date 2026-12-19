@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   CalendarPlus,
+  Check,
   CircleHelp,
   Clock,
   ExternalLink,
@@ -20,7 +21,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { apiGet, apiPost, apiPut, type Schemas } from '../../api/client'
 import { fieldErrors } from '../../components/form'
@@ -47,6 +48,9 @@ const KIND: Record<Kind, { label: string; hint: string; icon: LucideIcon }> = {
   questions: { label: 'Questions', hint: 'With their answers', icon: CircleHelp },
   reserve: { label: 'Reserve a table', hint: 'A large button', icon: CalendarPlus },
 }
+
+/** What these show comes from the whole restaurant, so two of them would be the same. */
+const ONCE: Kind[] = ['reviews']
 
 const PALETTES: [name: string, brand: string, accent: string][] = [
   ['Juniper', '#0b6b50', '#ffb31f'],
@@ -115,7 +119,16 @@ function Editor({ site }: { site: Site }) {
     sections.splice(index + by, 0, section!)
     set({ sections })
   }
+  const there = (kind: Kind) =>
+    ONCE.includes(kind) ? draft.sections.find((entry) => entry.kind === kind) : undefined
   function add(kind: Kind) {
+    const old = there(kind)
+    if (old) {
+      // A second one would only repeat it further down. So show where it is.
+      if (old.is_visible === false) change({ ...old, is_visible: true })
+      setOpen(old.id)
+      return
+    }
     const section: Section = {
       id: randomId().slice(0, 18),
       kind,
@@ -248,6 +261,12 @@ function Editor({ site }: { site: Site }) {
                         onClick={() => add(kind)}
                       >
                         <Icon aria-hidden /> {label}
+                        {there(kind) && (
+                          <>
+                            <Check aria-hidden className="text-good" />
+                            <span className="sr-only">, on the page already</span>
+                          </>
+                        )}
                       </Button>
                     </li>
                   )
@@ -255,23 +274,37 @@ function Editor({ site }: { site: Site }) {
             </ul>
           </Card>
         </div>
-        <Preview key={id} draft={draft} />
+        <Preview key={id} draft={draft} focus={open} />
       </div>
     </>
   )
 }
 
 /** The real page with the unsaved changes, made small. One can look at it but not use it. */
-function Preview({ draft }: { draft: Draft }) {
+function Preview({ draft, focus }: { draft: Draft; focus: string | null }) {
   const { restaurant } = useRestaurant()
   const page = usePublicRestaurant(restaurant.slug)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // Only this box moves. scrollIntoView would also move the editor beside it.
+    const part = focus && box.current?.querySelector(`[data-part="${focus}"]`)
+    if (!part || !box.current) return
+    const by = part.getBoundingClientRect().top - box.current.getBoundingClientRect().top
+    box.current.scrollTop += by - 12
+  }, [focus, page.data])
   return (
     <section aria-label="Preview" className="xl:sticky xl:top-6">
       <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-raised">
         <p className="flex items-center gap-1.5 border-b border-line bg-canvas px-4 py-2.5 text-sm text-muted">
           <Eye className="size-4" aria-hidden /> How guests will see it
         </p>
-        <div className="max-h-[80dvh] overflow-y-auto" tabIndex={0} role="region" aria-label="Preview, scrollable">
+        <div
+          ref={box}
+          className="max-h-[80dvh] overflow-y-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="Preview, scrollable"
+        >
           <ErrorNotice error={page.error} />
           {page.data && (
             <div inert className="bg-canvas [zoom:0.62]">

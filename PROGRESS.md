@@ -8,7 +8,7 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 
 ## Start here
 
-**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 860 backend tests, 42 frontend tests, 23 browser tests, 33 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
+**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 870 backend tests, 44 frontend tests, 26 browser tests, 36 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
 
 **To start working again**, from the project folder:
 
@@ -209,6 +209,25 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - Conversations were saved, but the inbox showed only the branch chosen in the menu, while guests choose a branch of their own. With two branches an owner got a notice and then found "No messages yet". The inbox now covers every branch, and notices of all kinds switch to the branch they are about.
 - Guests have a live connection for their chat. Before, nobody who took over from the chatbot was seen until the guest wrote again.
 
+### Website reviews, and an audit of reviews and complaints, on 2026-12-19
+
+**The Reviews section that "did not appear".** Saving, publishing, the API and the public page all worked: the new section was in the database and on the page. It was not noticed, for these reasons, which are fixed:
+
+- The page had a Reviews section already. The editor added a second one with the same content and headline, at the very bottom. It now marks what is there, and shows where, instead of repeating it.
+- The preview stayed at the top, whatever was added. It now moves to the part being edited.
+- A Reviews section drew nothing without reviews, while loading, or after an error. So at a new restaurant it really never appeared. It now always shows its headline, and says which of these it is.
+- A public page that was open in another tab could stay old for up to a minute after publishing.
+
+The demo restaurant on this machine still has both sections, because it is the owner's page. One can be removed in the editor.
+
+**Reviews.** Already right: one for each visit and person, only after something was served, one to five stars, hidden ones still count, nothing across restaurants. Fixed or added: the list for staff covers every branch and updates by itself; a notice opens the review; authors see their review, the reply and whether it is hidden, and can change it; nobody reviews the restaurant they work at; the public page names the branch when there are several.
+
+**Complaints.** Already right: saved with guest, restaurant and visit, permissions, and that resolving needs an answer. Fixed or added: the list covers every branch, so an open complaint no longer hides behind the chosen one, or behind resolved ones on a later page; a notice opens the complaint; staff see table, time and order numbers; guests can complain when the food never came; they see "sent", "being looked into" and "resolved" apart, and get the answer by email.
+
+**Tests.** 870 backend, 44 frontend and 26 browser tests. `backend/browser_tests/test_voices.py` follows a review and a complaint from the guest's phone to the owner and back, and the section through the editor to the public page. It also passes with `--production`.
+
+**Still open:** the reservations page shows only the chosen branch. A notice leads to the right one, but someone who opens the page at another branch does not see that a request is waiting.
+
 ## Not done, and why
 
 1. **The containers in `deploy/` have never been started.** There is no Docker on the development machine. What runs inside them is tested together, but `compose.yaml` and the image builds are not, so the first start may need small corrections.
@@ -272,7 +291,7 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D42: Plans are limits, not prices.
 - D43: The Content Security Policy lives in the Caddyfile only.
 - D44: Production is rehearsed, not only described.
-- D45: Guest messages are one inbox for all branches.
+- D45: What guests write is one inbox for all branches: messages, reviews and complaints.
 
 Made by the project owner on 2026-12-18:
 

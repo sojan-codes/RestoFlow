@@ -171,6 +171,16 @@ class TestWebsite:
         assert site["sections"][2]["item_ids"] == [item["id"]]
         assert "images" not in site  # Other uploads are not announced to the world.
 
+    def test_a_reviews_section_comes_out_as_it_was_put_in(self, a, owner):
+        """Added, named, hidden and shown again, and read as a visitor does each time."""
+        reviews = {"id": "voices", "kind": "reviews", "title": "Loved by guests"}
+        for version, visible in ((1, True), (2, False), (3, True)):
+            sections = [reviews | {"is_visible": visible}]
+            saved = owner.put("site/", page(sections=sections) | {"version": version})
+            assert saved.status_code == 200, saved.json()
+            found = [s for s in public(a).json()["site"]["sections"] if s["kind"] == "reviews"]
+            assert [s["title"] for s in found] == (["Loved by guests"] if visible else [])
+
     def test_an_old_version_does_not_overwrite_a_newer_one(self, owner):
         assert owner.put("site/", page()).status_code == 200
         assert code(owner.put("site/", page(font="round"))) == "version_conflict"

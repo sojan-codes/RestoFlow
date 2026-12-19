@@ -43,13 +43,13 @@ function text({ type, data }: Notice): {
       return {
         title: `New review with ${value('rating')} of 5 stars`,
         more: value('branch'),
-        page: 'reviews',
+        page: data.review_id ? `reviews?review=${value('review_id')}` : 'reviews',
       }
     case 'complaint.new':
       return {
         title: 'A guest has a complaint',
         more: value('branch'),
-        page: 'complaints',
+        page: data.complaint_id ? `complaints?complaint=${value('complaint_id')}` : 'complaints',
       }
     case 'conversation.waiting':
       return {

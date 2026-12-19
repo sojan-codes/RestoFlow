@@ -218,4 +218,4 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 
 **D44. Production is rehearsed, not only described.** `scripts/rehearse.py` runs the real role definitions, migrations, archiving, backup and restore in a cluster made for a minute. Tests cannot do this, because they run as one role.
 
-**D45. Guest messages are one inbox.** Most pages for staff show one branch, but a guest picks a branch on the public page without knowing who looks where. So the inbox holds the conversations of every branch where someone may answer, with the name of the branch, and each is answered at its own branch. Notices about a branch carry its ID, and following one switches to it.
+**D45. What guests write is one inbox.** Most pages for staff show one branch, but a guest picks a branch on the public page without knowing who looks where. So the inbox holds the conversations of every branch where someone may answer, with the name of the branch, and each is answered at its own branch. Reviews and complaints work the same way. Notices about a branch carry its ID, and that of the entry, and following one switches to the branch and opens it.

@@ -216,3 +216,29 @@ test('the kitchen shows what to cook and moves an order on', async () => {
     ),
   )
 })
+
+const WITH_REVIEWS = {
+  ...RESTAURANT,
+  site: {
+    ...RESTAURANT.site,
+    sections: [...RESTAURANT.site.sections, { id: 'r', kind: 'reviews', is_visible: true }],
+  },
+}
+
+test('a reviews section without reviews says so instead of vanishing', async () => {
+  openApp('/r/himal', {
+    'GET /public/himal/': WITH_REVIEWS,
+    'GET /public/himal/reviews/': { results: [], next_cursor: null },
+  })
+  const section = await screen.findByRole('region', { name: 'What guests say' })
+  expect(await within(section).findByText(/No reviews yet/)).toBeTruthy()
+})
+
+test('a reviews section that could not load offers to try again', async () => {
+  openApp('/r/himal', {
+    'GET /public/himal/': WITH_REVIEWS,
+    'GET /public/himal/reviews/': () => refusal(400, 'invalid', 'Broken'),
+  })
+  const section = await screen.findByRole('region', { name: 'What guests say' })
+  expect(await within(section).findByText(/Broken/)).toBeTruthy()
+})

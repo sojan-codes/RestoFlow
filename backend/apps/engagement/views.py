@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
@@ -11,16 +11,17 @@ from rest_framework.response import Response
 
 from apps.access.api import BranchAPIView, TenantAPIView
 from apps.access.permissions import Permission
-from apps.access.resources import audit_change, list_of
+from apps.access.resources import BranchNameSerializer, audit_change, list_of, where_allowed
 from apps.core.errors import Conflict, validated
 from apps.core.pagination import PageQuerySerializer, newest_first
 from apps.discovery.tasks import refresh_listing
-from apps.orders.models import Customer
+from apps.orders.models import Customer, TableSession
 from apps.tenancy.models import Plan
 from apps.workforce.views import ColleagueField, PeriodSerializer
 
 from . import services
 from .models import Complaint, LoyaltyEntry, LoyaltyProgram, Reservation, Review
+from .tasks import send_complaint_email
 
 P = Permission
 PHONE = r"^[+()\d\s-]{7,20}$"
@@ -159,12 +160,14 @@ class ReservationStepView(BranchAPIView):
 
 
 class ReviewSerializer(serializers.ModelSerializer):
+    branch = BranchNameSerializer(read_only=True)
     author = serializers.SerializerMethodField(help_text="The first name only")
 
     class Meta:
         model = Review
         fields = [
             "id",
+            "branch",
             "author",
             "rating",
             "comment",
@@ -184,6 +187,34 @@ class ReviewAnswerSerializer(serializers.Serializer):
     is_hidden = serializers.BooleanField(default=False)
 
 
+def with_author(reviews):
+    return reviews.select_related("branch", "customer__user")
+
+
+class OneOfThemSerializer(PageQuerySerializer):
+    id = serializers.UUIDField(required=False, help_text="Only this one, as a notice links to it")
+
+
+class ReviewInboxView(TenantAPIView):
+    """Of every branch where one may answer, so that none waits behind another branch."""
+
+    any_branch = True
+    required_permissions = {"GET": P.REVIEW_MANAGE}
+
+    @extend_schema(
+        operation_id="review_inbox",
+        parameters=[OneOfThemSerializer],
+        responses=list_of(ReviewSerializer, paged=True),
+    )
+    def get(self, request, restaurant_id):
+        query = validated(OneOfThemSerializer, request.query_params)
+        rows = where_allowed(with_author(Review.objects), self.access, P.REVIEW_MANAGE)
+        if "id" in query:
+            rows = rows.filter(id=query["id"])
+        page, cursor = newest_first(rows, request)
+        return Response({"results": ReviewSerializer(page, many=True).data, "next_cursor": cursor})
+
+
 class ReviewListView(BranchAPIView):
     required_permissions = {"GET": P.REVIEW_MANAGE}
 
@@ -193,7 +224,7 @@ class ReviewListView(BranchAPIView):
         responses=list_of(ReviewSerializer, paged=True),
     )
     def get(self, request, restaurant_id, branch_id):
-        rows = Review.objects.filter(branch=self.branch).select_related("customer__user")
+        rows = with_author(Review.objects.filter(branch=self.branch))
         page, cursor = newest_first(rows, request)
         return Response({"results": ReviewSerializer(page, many=True).data, "next_cursor": cursor})
 
@@ -224,7 +255,24 @@ class ReviewAnswerView(BranchAPIView):
 # --- complaints ----------------------------------------------------------------------------
 
 
+class ComplaintVisitSerializer(serializers.ModelSerializer):
+    """What it is about, so that nobody has to ask the guest."""
+
+    place = serializers.CharField(source="label", help_text="Table, or who picked up")
+    orders = serializers.SerializerMethodField(help_text="Their numbers")
+
+    class Meta:
+        model = TableSession
+        fields = ["id", "kind", "place", "opened_at", "orders"]
+        read_only_fields = fields
+
+    def get_orders(self, session) -> list[int]:
+        return sorted(order.number for order in session.orders.all())
+
+
 class ComplaintSerializer(serializers.ModelSerializer):
+    branch = BranchNameSerializer(read_only=True)
+    visit = ComplaintVisitSerializer(source="session", read_only=True, allow_null=True)
     person = serializers.SerializerMethodField()
     contact = serializers.SerializerMethodField(help_text="Email of a customer with an account")
     assigned_to = serializers.SerializerMethodField()
@@ -234,6 +282,8 @@ class ComplaintSerializer(serializers.ModelSerializer):
         model = Complaint
         fields = [
             "id",
+            "branch",
+            "visit",
             "person",
             "contact",
             "body",
@@ -272,11 +322,43 @@ class ComplaintChangeSerializer(serializers.Serializer):
         return data
 
 
+def with_visit(complaints):
+    return complaints.select_related(
+        "branch", "customer__user", "assigned_to__user", "session__table"
+    ).prefetch_related("session__orders")
+
+
+class ComplaintQuerySerializer(OneOfThemSerializer):
+    resolved = serializers.BooleanField(required=False, allow_null=True, default=None)
+
+
+class ComplaintInboxView(TenantAPIView):
+    """Of every branch where one may handle them."""
+
+    any_branch = True
+    required_permissions = {"GET": P.COMPLAINT_MANAGE}
+
+    @extend_schema(
+        operation_id="complaint_inbox",
+        parameters=[ComplaintQuerySerializer],
+        responses=list_of(ComplaintSerializer, paged=True),
+    )
+    def get(self, request, restaurant_id):
+        query = validated(ComplaintQuerySerializer, request.query_params)
+        rows = where_allowed(with_visit(Complaint.objects), self.access, P.COMPLAINT_MANAGE)
+        if "id" in query:
+            rows = rows.filter(id=query["id"])
+        if query["resolved"] is not None:
+            done = Q(status=Complaint.Status.RESOLVED)
+            rows = rows.filter(done if query["resolved"] else ~done)
+        page, cursor = newest_first(rows, request)
+        results = ComplaintSerializer(page, many=True).data
+        return Response({"results": results, "next_cursor": cursor})
+
+
 class ComplaintView(BranchAPIView):
     def rows(self):
-        return Complaint.objects.filter(branch=self.branch).select_related(
-            "customer__user", "assigned_to__user"
-        )
+        return with_visit(Complaint.objects.filter(branch=self.branch))
 
 
 class ComplaintListView(ComplaintView):
@@ -319,10 +401,13 @@ class ComplaintDetailView(ComplaintView):
         if row is None:
             raise NotFound()
         resolved = data["status"] == Complaint.Status.RESOLVED
+        before = (row.status, row.resolution)
         row.status, row.resolution = data["status"], data["resolution"]
         row.assigned_to = data["assigned_to_id"]
         row.resolved_at = (row.resolved_at or timezone.now()) if resolved else None
         row.save()
+        if row.customer_id and row.resolution and before != (row.status, row.resolution):
+            send_complaint_email.enqueue(restaurant_id=str(restaurant_id), complaint_id=str(row.id))
         return Response(ComplaintSerializer(row).data)
 
 

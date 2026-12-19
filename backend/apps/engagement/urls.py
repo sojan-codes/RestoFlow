@@ -21,6 +21,8 @@ guest = [
 ]
 
 urlpatterns = [
+    path("restaurants/<uuid:restaurant_id>/reviews/", views.ReviewInboxView.as_view()),
+    path("restaurants/<uuid:restaurant_id>/complaints/", views.ComplaintInboxView.as_view()),
     path("restaurants/<uuid:restaurant_id>/loyalty/", views.LoyaltyView.as_view()),
     path(
         "restaurants/<uuid:restaurant_id>/loyalty/<uuid:customer_id>/adjust/",

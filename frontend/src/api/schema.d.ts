@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Points, reservations and complaints of the signed-in person, everywhere. */
+        /** @description Points, reservations, reviews and complaints of the signed-in person, everywhere. */
         get: operations["own_places"];
         put?: never;
         post?: never;
@@ -2996,6 +2996,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/complaints/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Of every branch where one may handle them. */
+        get: operations["complaint_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/conversations/": {
         parameters: {
             query?: never;
@@ -3775,6 +3792,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/reviews/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Of every branch where one may answer, so that none waits behind another branch. */
+        get: operations["review_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/roles/": {
         parameters: {
             query?: never;
@@ -4453,6 +4487,12 @@ export interface components {
             categories: components["schemas"]["MenuCategory"][];
             items: components["schemas"]["BranchOffer"][];
         };
+        /** @description For lists that cover several branches. */
+        BranchName: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+        };
         /** @description The same for staff, who also see whether the price is the branch's own. */
         BranchOffer: {
             /** Format: uuid */
@@ -4560,6 +4600,8 @@ export interface components {
         Complaint: {
             /** Format: uuid */
             readonly id: string;
+            readonly branch: components["schemas"]["BranchName"];
+            readonly visit: components["schemas"]["ComplaintVisit"] | null;
             readonly person: string;
             /** @description Email of a customer with an account */
             readonly contact: string | null;
@@ -4601,6 +4643,18 @@ export interface components {
          * @enum {string}
          */
         ComplaintStatusEnum: "open" | "in_progress" | "resolved";
+        /** @description What it is about, so that nobody has to ask the guest. */
+        ComplaintVisit: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["VisitKindEnum"];
+            /** @description Table, or who picked up */
+            place: string;
+            /** Format: date-time */
+            readonly opened_at: string;
+            /** @description Their numbers */
+            readonly orders: number[];
+        };
         ConfirmName: {
             /** @description The restaurant's name, typed by the person as confirmation */
             confirm_name: string;
@@ -4611,7 +4665,7 @@ export interface components {
         Conversation: {
             /** Format: uuid */
             readonly id: string;
-            readonly branch: components["schemas"]["ConversationBranch"];
+            readonly branch: components["schemas"]["BranchName"];
             readonly person: string;
             readonly handler: components["schemas"]["ConversationHandlerEnum"];
             readonly assigned_to: string | null;
@@ -4623,11 +4677,6 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly closed_at: string | null;
-        };
-        ConversationBranch: {
-            /** Format: uuid */
-            readonly id: string;
-            readonly name: string;
         };
         ConversationDetail: {
             conversation: components["schemas"]["Conversation"];
@@ -5477,7 +5526,7 @@ export interface components {
             minimum_points: number;
             reservations: components["schemas"]["OwnReservation"][];
             complaints: components["schemas"]["OwnComplaint"][];
-            reviewed_visits: string[];
+            reviews: components["schemas"]["OwnReview"][];
         };
         OwnPlaceList: {
             results: components["schemas"]["OwnPlace"][];
@@ -5507,6 +5556,18 @@ export interface components {
             slug: string;
             status: string;
             is_owner: boolean;
+        };
+        OwnReview: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            visit_id: string;
+            readonly rating: number;
+            readonly comment: string;
+            readonly reply: string;
+            readonly is_hidden: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         /** @description A past or present visit, for the person whose account it was. */
         OwnVisit: {
@@ -6175,6 +6236,7 @@ export interface components {
         Review: {
             /** Format: uuid */
             readonly id: string;
+            readonly branch: components["schemas"]["BranchName"];
             /** @description The first name only */
             readonly author: string;
             readonly rating: number;
@@ -11577,6 +11639,33 @@ export interface operations {
             };
         };
     };
+    complaint_inbox: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                /** @description Only this one, as a notice links to it */
+                id?: string;
+                limit?: number;
+                resolved?: boolean | null;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintPage"];
+                };
+            };
+        };
+    };
     conversation_inbox: {
         parameters: {
             query?: never;
@@ -12879,6 +12968,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffFiguresList"];
+                };
+            };
+        };
+    };
+    review_inbox: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                /** @description Only this one, as a notice links to it */
+                id?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
                 };
             };
         };

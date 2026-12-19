@@ -8,6 +8,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.access.models import Membership
 from apps.access.permissions import Permission
 from apps.billing.models import BillReduction, Reduction
 from apps.billing.services import recalculate, require_untouched
@@ -124,13 +125,17 @@ def move_reservation(reservation, status, *, member=None, answer=""):
 # --- reviews and complaints ----------------------------------------------------------------
 
 
-def own_visit(user, session_id):
-    """A visit this person took part in and where something was served, or None."""
+def own_visit(user, session_id, *, served=True):
+    """A visit this person took part in and where something was served, or None.
+
+    Without `served`, an order is enough: food that never came is a reason to complain.
+    """
+    had = {"orders__status__in": [Order.Status.SERVED, Order.Status.COMPLETED]}
     return (
         TableSession.objects.filter(
             id=session_id,
             participants__customer__user=user,
-            orders__status__in=[Order.Status.SERVED, Order.Status.COMPLETED],
+            **(had if served else {"orders__isnull": False}),
         )
         .select_related("branch")
         .distinct()
@@ -141,6 +146,8 @@ def own_visit(user, session_id):
 def save_review(session, user, *, rating, comment):
     from apps.discovery.tasks import refresh_listing
 
+    if Membership.objects.filter(user=user, status=Membership.Status.ACTIVE).exists():
+        raise Conflict("You work here, so you cannot review it.", code="own_restaurant")
     customer = Customer.objects.get(user=user)
     review, created = Review.objects.update_or_create(
         restaurant_id=session.restaurant_id,
@@ -157,6 +164,7 @@ def save_review(session, user, *, rating, comment):
             "review.new",
             rating=str(rating),
             branch=session.branch.name,
+            review_id=str(review.id),
         )
     return review
 
@@ -170,7 +178,13 @@ def open_complaint(branch, *, body, customer=None, session=None, name=""):
         name=name,
         body=body,
     )
-    notify(branch, Permission.COMPLAINT_MANAGE, "complaint.new", branch=branch.name)
+    notify(
+        branch,
+        Permission.COMPLAINT_MANAGE,
+        "complaint.new",
+        branch=branch.name,
+        complaint_id=str(complaint.id),
+    )
     return complaint
 
 

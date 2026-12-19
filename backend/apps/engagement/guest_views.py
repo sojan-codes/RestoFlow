@@ -22,7 +22,7 @@ from apps.tenancy.public import PublicRestaurantView
 
 from . import services
 from .models import Complaint, LoyaltyProgram, Reservation, Review
-from .views import PHONE, ReviewSerializer
+from .views import PHONE, ReviewSerializer, with_author
 
 HOUR = timedelta(hours=1)
 
@@ -117,8 +117,8 @@ class ReviewInputSerializer(serializers.Serializer):
 
 
 class OwnVisitView(SignedInView):
-    def visit(self, session_id):
-        visit = services.own_visit(self.request.user, session_id)
+    def visit(self, session_id, **options):
+        visit = services.own_visit(self.request.user, session_id, **options)
         if visit is None:
             raise NotFound()
         return visit
@@ -157,7 +157,7 @@ class VisitComplaintView(OwnVisitView):
     )
     def post(self, request, slug, session_id):
         data = validated(ComplaintInputSerializer, request.data)
-        visit = self.visit(session_id)
+        visit = self.visit(session_id, served=False)
         row = services.open_complaint(visit.branch, customer=self.customer(), session=visit, **data)
         return Response(OwnComplaintSerializer(row).data, status=status.HTTP_201_CREATED)
 
@@ -171,7 +171,7 @@ class PublicReviewListView(PublicRestaurantView):
         responses=list_of(ReviewSerializer, paged=True),
     )
     def get(self, request, slug):
-        rows = Review.objects.filter(is_hidden=False).select_related("customer__user")
+        rows = with_author(Review.objects.filter(is_hidden=False))
         page, cursor = newest_first(rows, request)
         return Response({"results": ReviewSerializer(page, many=True).data, "next_cursor": cursor})
 
@@ -195,6 +195,15 @@ class GuestPointsView(GuestBillView):
         return Response(self.bills())
 
 
+class OwnReviewSerializer(serializers.ModelSerializer):
+    visit_id = serializers.UUIDField(source="session_id")
+
+    class Meta:
+        model = Review
+        fields = ["id", "visit_id", "rating", "comment", "reply", "is_hidden", "created_at"]
+        read_only_fields = fields
+
+
 class OwnPlaceSerializer(serializers.Serializer):
     """What one person has at one restaurant."""
 
@@ -206,11 +215,11 @@ class OwnPlaceSerializer(serializers.Serializer):
     minimum_points = serializers.IntegerField()
     reservations = OwnReservationSerializer(many=True)
     complaints = OwnComplaintSerializer(many=True)
-    reviewed_visits = serializers.ListField(child=serializers.UUIDField())
+    reviews = OwnReviewSerializer(many=True)
 
 
 class OwnPlacesView(APIView):
-    """Points, reservations and complaints of the signed-in person, everywhere."""
+    """Points, reservations, reviews and complaints of the signed-in person, everywhere."""
 
     @extend_schema(operation_id="own_places", responses=list_of(OwnPlaceSerializer))
     def get(self, request):
@@ -237,9 +246,7 @@ class OwnPlacesView(APIView):
                     .select_related("restaurant", "branch")
                     .order_by("-starts_at")[:20],
                     "complaints": Complaint.objects.filter(customer=me).order_by("-id")[:20],
-                    "reviewed_visits": list(
-                        Review.objects.filter(customer=me).values_list("session_id", flat=True)
-                    ),
+                    "reviews": Review.objects.filter(customer=me).order_by("-id"),
                 }
                 results.append(OwnPlaceSerializer(data).data)
         return Response({"results": results})

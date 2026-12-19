@@ -190,6 +190,47 @@ def test_two_people_promise_the_same_table_at_once(a):
 # --- reviews and complaints ----------------------------------------------------------------
 
 
+def everywhere(staff, path):
+    """From the list of the whole restaurant, not of one branch."""
+    answer = staff.get(path)
+    return answer.json()["results"] if answer.status_code == 200 else answer
+
+
+def own_place(guest):
+    [place] = guest.browser.get("/account/places/").json()["results"]
+    return place
+
+
+def notice_of(shop, kind):
+    with tenant_context(shop.id):
+        return Notification.objects.filter(type=kind).first().data
+
+
+class TestAllBranches:
+    """An owner looks at one branch, and the guest was at another."""
+
+    def test_owners_find_both_kinds_wherever_they_were_written(self, shop, owner, asha):
+        guest = visit(shop, asha)
+        guest.post(f"visits/{guest.session}/review/", {"rating": 3})
+        guest.post(f"visits/{guest.session}/complaint/", {"body": "Cold soup"})
+        there = Staff(shop.owner, shop, shop.second)
+        there.do("complaints/", {"body": "At the second branch"})
+        assert there.see("reviews/") == []  # The list of one branch hides it.
+        assert len(everywhere(there, "reviews/")) == 1
+        found = {row["branch"]["name"] for row in everywhere(there, "complaints/")}
+        assert found == {shop.main.name, shop.second.name}
+
+    def test_others_only_where_they_may(self, shop, b, owner):
+        elsewhere = Staff(shop.owner, shop, shop.second)
+        elsewhere.do("complaints/", {"body": "At the second branch"})
+        owner.do("complaints/", {"body": "Here"})
+        helper = person(shop, "helper", P.COMPLAINT_MANAGE)
+        assert [row["body"] for row in everywhere(helper, "complaints/")] == ["Here"]
+        assert everywhere(helper, "reviews/").status_code == 403
+        assert everywhere(Staff(b.owner, b), "complaints/") == []
+        assert Staff(b.owner, shop).get("complaints/").status_code == 404
+
+
 class TestReviews:
     def test_full_path(self, shop, owner, asha):
         with tenant_context(shop.id):
@@ -224,6 +265,35 @@ class TestReviews:
         assert sign_in(make_user("bina")).post(path, {"rating": 1}).status_code == 404
         assert Browser().post(path, {"rating": 1}).status_code in (401, 403)
 
+    def test_not_about_ones_own_workplace(self, shop, owner):
+        guest = visit(shop, shop.owner)
+        answer = guest.post(f"visits/{guest.session}/review/", {"rating": 5})
+        assert code(answer) == "own_restaurant"
+        with tenant_context(shop.id):
+            assert not Review.objects.exists()
+
+    def test_the_author_sees_the_answer_and_can_change_the_review(self, shop, owner, asha):
+        guest = visit(shop, asha)
+        path = f"visits/{guest.session}/review/"
+        guest.post(path, {"rating": 2, "comment": "Slow"})
+        [row] = everywhere(owner, "reviews/")
+        owner.do(f"reviews/{row['id']}/answer/", {"reply": "Sorry!", "is_hidden": True})
+        [own] = own_place(guest)["reviews"]
+        assert (own["visit_id"], own["reply"], own["is_hidden"]) == (guest.session, "Sorry!", True)
+        guest.post(path, {"rating": 4, "comment": "Better now"})
+        [own] = own_place(guest)["reviews"]
+        assert (own["rating"], own["comment"]) == (4, "Better now")
+        # Writing it again does not undo what the restaurant decided.
+        assert Browser().get(f"{guest.base}/reviews/").json()["results"] == []
+
+    def test_the_notice_leads_to_the_review(self, shop, owner, asha):
+        guest = visit(shop, asha)
+        guest.post(f"visits/{guest.session}/review/", {"rating": 5})
+        data = notice_of(shop, "review.new")
+        [row] = everywhere(owner, f"reviews/?id={data['review_id']}")
+        assert data["branch_id"] == row["branch"]["id"] == str(shop.main.id)
+        assert everywhere(owner, f"reviews/?id={guest.session}") == []
+
     @pytest.mark.parametrize("rating", [0, 6, "good"])
     def test_one_to_five(self, shop, asha, rating):
         guest = visit(shop, asha)
@@ -246,6 +316,53 @@ class TestComplaints:
         assert owner.change(path, done).json()["resolved_at"]
         [place] = guest.browser.get("/account/places/").json()["results"]
         assert place["complaints"][0]["resolution"] == "A free tea next time"
+
+    def test_also_when_the_food_never_came(self, shop, owner, asha):
+        guest = visit(shop, asha, served=False)
+        sent = guest.post(f"visits/{guest.session}/complaint/", {"body": "An hour, and nothing"})
+        assert sent.status_code == 201
+        stranger = sign_in(make_user("bina"))
+        path = f"{guest.base}/visits/{guest.session}/complaint/"
+        assert stranger.post(path, {"body": "Me too"}).status_code == 404
+
+    def test_staff_see_which_visit_it_is_about(self, shop, owner, asha):
+        guest = visit(shop, asha)
+        guest.post(f"visits/{guest.session}/complaint/", {"body": "Cold soup"})
+        number = first(guest)["number"]
+        data = notice_of(shop, "complaint.new")
+        [row] = everywhere(owner, f"complaints/?id={data['complaint_id']}")
+        assert row["visit"]["id"] == guest.session
+        assert (row["visit"]["place"], row["visit"]["orders"]) == (shop.tables[0].label, [number])
+        assert row["branch"] == {"id": str(shop.main.id), "name": shop.main.name}
+        owner.do("complaints/", {"body": "By phone"})
+        assert everywhere(owner, "complaints/")[0]["visit"] is None
+
+    def test_the_guest_hears_of_every_answer_once(self, shop, owner, asha):
+        guest = visit(shop, asha)
+        guest.post(f"visits/{guest.session}/complaint/", {"body": "Cold soup"})
+        [row] = everywhere(owner, "complaints/")
+        path = f"complaints/{row['id']}/"
+        owner.change(path, {"status": "in_progress"})
+        run_jobs()
+        assert mail.outbox == []  # Nothing to read yet, but the page says it.
+        assert own_place(guest)["complaints"][0]["status"] == "in_progress"
+        owner.change(path, {"status": "resolved", "resolution": "Tea is on us"})
+        helper = str(shop.manager_membership.id)
+        same = {"status": "resolved", "resolution": "Tea is on us", "assigned_to_id": helper}
+        owner.change(path, same)
+        run_jobs()
+        [sent] = mail.outbox
+        assert sent.to == ["asha@example.com"]
+        assert "Tea is on us" in sent.body and "Cold soup" in sent.body
+
+    def test_open_and_resolved_apart(self, shop, owner):
+        for body in ("One", "Two"):
+            owner.do("complaints/", {"body": body})
+        newest = everywhere(owner, "complaints/")[0]
+        done = {"status": "resolved", "resolution": "Done"}
+        owner.change(f"complaints/{newest['id']}/", done)
+        assert [c["body"] for c in everywhere(owner, "complaints/?resolved=false")] == ["One"]
+        assert [c["body"] for c in everywhere(owner, "complaints/?resolved=true")] == ["Two"]
 
     def test_reviews_are_not_enough_to_see_complaints(self, shop, owner):
         owner.do("complaints/", {"name": "Bina", "body": "Too loud"})

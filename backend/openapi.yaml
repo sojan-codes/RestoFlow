@@ -6,7 +6,8 @@ paths:
   /api/v1/account/places/:
     get:
       operationId: own_places
-      description: Points, reservations and complaints of the signed-in person, everywhere.
+      description: Points, reservations, reviews and complaints of the signed-in person,
+        everywhere.
       tags:
       - v1
       security:
@@ -6231,6 +6232,51 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/restaurants/{restaurant_id}/complaints/:
+    get:
+      operationId: complaint_inbox
+      description: Of every branch where one may handle them.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Only this one, as a notice links to it
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: query
+        name: resolved
+        schema:
+          type: boolean
+          nullable: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintPage'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/conversations/:
     get:
       operationId: conversation_inbox
@@ -7841,6 +7887,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/StaffFiguresList'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/reviews/:
+    get:
+      operationId: review_inbox
+      description: Of every branch where one may answer, so that none waits behind
+        another branch.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Only this one, as a notice links to it
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/roles/:
     get:
       operationId: role_list
@@ -9418,6 +9505,20 @@ components:
       required:
       - categories
       - items
+    BranchName:
+      type: object
+      description: For lists that cover several branches.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     BranchOffer:
       type: object
       description: The same for staff, who also see whether the price is the branch's
@@ -9684,6 +9785,15 @@ components:
           type: string
           format: uuid
           readOnly: true
+        branch:
+          allOf:
+          - $ref: '#/components/schemas/BranchName'
+          readOnly: true
+        visit:
+          allOf:
+          - $ref: '#/components/schemas/ComplaintVisit'
+          readOnly: true
+          nullable: true
         person:
           type: string
           readOnly: true
@@ -9723,6 +9833,7 @@ components:
       - assigned_to
       - assigned_to_id
       - body
+      - branch
       - contact
       - created_at
       - id
@@ -9730,6 +9841,7 @@ components:
       - resolution
       - resolved_at
       - status
+      - visit
     ComplaintAdd:
       type: object
       properties:
@@ -9789,6 +9901,37 @@ components:
         * `open` - Open
         * `in_progress` - In Progress
         * `resolved` - Resolved
+    ComplaintVisit:
+      type: object
+      description: What it is about, so that nobody has to ask the guest.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/VisitKindEnum'
+          readOnly: true
+        place:
+          type: string
+          description: Table, or who picked up
+        opened_at:
+          type: string
+          format: date-time
+          readOnly: true
+        orders:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+          description: Their numbers
+      required:
+      - id
+      - kind
+      - opened_at
+      - orders
+      - place
     ConfirmName:
       type: object
       properties:
@@ -9816,7 +9959,7 @@ components:
           readOnly: true
         branch:
           allOf:
-          - $ref: '#/components/schemas/ConversationBranch'
+          - $ref: '#/components/schemas/BranchName'
           readOnly: true
         person:
           type: string
@@ -9859,19 +10002,6 @@ components:
       - last_message
       - last_message_at
       - person
-    ConversationBranch:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        name:
-          type: string
-          readOnly: true
-      required:
-      - id
-      - name
     ConversationDetail:
       type: object
       properties:
@@ -12039,11 +12169,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OwnComplaint'
-        reviewed_visits:
+        reviews:
           type: array
           items:
-            type: string
-            format: uuid
+            $ref: '#/components/schemas/OwnReview'
       required:
       - complaints
       - currency
@@ -12052,7 +12181,7 @@ components:
       - points
       - reservations
       - restaurant
-      - reviewed_visits
+      - reviews
       - slug
     OwnPlaceList:
       type: object
@@ -12139,6 +12268,40 @@ components:
       - name
       - slug
       - status
+    OwnReview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        visit_id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        reply:
+          type: string
+          readOnly: true
+        is_hidden:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - comment
+      - created_at
+      - id
+      - is_hidden
+      - rating
+      - reply
+      - visit_id
     OwnVisit:
       type: object
       description: A past or present visit, for the person whose account it was.
@@ -13821,6 +13984,10 @@ components:
           type: string
           format: uuid
           readOnly: true
+        branch:
+          allOf:
+          - $ref: '#/components/schemas/BranchName'
+          readOnly: true
         author:
           type: string
           readOnly: true
@@ -13848,6 +14015,7 @@ components:
           readOnly: true
       required:
       - author
+      - branch
       - comment
       - created_at
       - id

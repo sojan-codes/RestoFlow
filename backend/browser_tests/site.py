@@ -173,6 +173,13 @@ class Site:
             time.sleep(0.2)
         raise AssertionError(f"No email to {recipient} with {path}:\n{self.tail('worker')}")
 
+    def wait_for_mail(self, recipient, words, *, timeout=30):
+        """Until an email with these words has come. Others to the same person do not count."""
+        until = time.monotonic() + timeout
+        while not any(words in text for text in self.mail_texts(recipient)):
+            assert time.monotonic() < until, f"No email to {recipient} says {words!r}"
+            time.sleep(0.2)
+
     def mail_texts(self, recipient):
         """What was sent to someone, the latest first. Development prints it in the worker."""
         printed = self.log("worker").read_text("utf-8", errors="replace")

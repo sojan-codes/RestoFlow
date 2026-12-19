@@ -19,7 +19,12 @@ interface Context {
 
 /** The parts of a restaurant's page, in the order the restaurant chose. */
 export function SiteSections({ sections, ...context }: Context & { sections: Section[] }) {
-  return sections.map((section) => <Part key={section.id} section={section} {...context} />)
+  return sections.map((section) => (
+    // The name is for the preview in the website editor, which moves to the part being edited.
+    <div key={section.id} data-part={section.id} className="not-first:has-[[data-menu]]:mt-10">
+      <Part section={section} {...context} />
+    </div>
+  ))
 }
 
 function Title({ children }: { children: string }) {
@@ -31,7 +36,7 @@ function Part({ section, restaurant, branch, onPick, onReserve }: Context & { se
   switch (section.kind) {
     case 'menu':
       return (
-        <div className="not-first:mt-10">
+        <div data-menu>
           <MenuList
             slug={restaurant.slug}
             branchId={branch.id}
@@ -41,7 +46,13 @@ function Part({ section, restaurant, branch, onPick, onReserve }: Context & { se
         </div>
       )
     case 'reviews':
-      return <ReviewList slug={restaurant.slug} title={title} />
+      return (
+        <ReviewList
+          slug={restaurant.slug}
+          title={title}
+          several={restaurant.branches.length > 1}
+        />
+      )
     case 'text':
       return (
         <section className="mx-auto mt-12 max-w-prose text-center">

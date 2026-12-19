@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from apps.audit.log import Action, record
 from apps.core.errors import Conflict
 from apps.core.pagination import PageQuerySerializer, newest_first
+from apps.tenancy.models import Branch
 
 from .api import BranchAPIView, TenantAPIView
 
@@ -68,6 +69,21 @@ def audit(view, action, target, **details):
         restaurant_id=view.access.restaurant.id,
         **details,
     )
+
+
+class BranchNameSerializer(serializers.ModelSerializer):
+    """For lists that cover several branches."""
+
+    class Meta:
+        model = Branch
+        fields = ["id", "name"]
+        read_only_fields = fields
+
+
+def where_allowed(rows, access, permission):
+    """Only those of branches where this person holds the permission. For views with any_branch."""
+    places = access.branches_with(permission)
+    return rows if places is None else rows.filter(branch_id__in=places)
 
 
 def audit_change(view, target, before, after, *, name="", values=()):
