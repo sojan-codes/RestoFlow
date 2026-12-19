@@ -168,7 +168,7 @@ export default function Scene({ room, tables, look, onPick, label }: Props) {
       ref={box}
       role="img"
       aria-label={label}
-      className="h-[min(72dvh,42rem)] w-full cursor-grab touch-none overflow-hidden rounded-lg active:cursor-grabbing"
+      className="contain-inline-size h-[min(72dvh,42rem)] w-full cursor-grab touch-none overflow-hidden rounded-lg active:cursor-grabbing"
     />
   )
 }

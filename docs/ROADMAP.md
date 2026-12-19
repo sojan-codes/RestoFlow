@@ -73,7 +73,7 @@ Two-factor sign-in, Content Security Policy, archiving of old audit records, con
 
 Also a review of the design and usability of the whole frontend.
 
-*Still open:* starting the containers on a real server, and the external security review. Neither can be done on the development machine.
+*Still open:* starting the containers on a real server, and the external security review. Neither can be done on the development machine. Everything inside the containers runs there together, in the browser tests with `--production`.
 
 *Done when:* someone new can install it from the guide, and the checklist in [SECURITY.md](SECURITY.md) section 6 is complete.
 

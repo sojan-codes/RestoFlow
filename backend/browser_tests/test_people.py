@@ -1,13 +1,10 @@
 """How people come in: restaurants, owners, staff, and back into a locked account."""
 
-import base64
-import hashlib
-import hmac
 import re
-import struct
-import time
 
 from playwright.sync_api import expect
+
+from .signing_in import confirm_password, pass_gate, set_up_second_factor
 
 PASSWORD = "brass-lantern-terrace-7"  # Of accounts that exist for one test run.
 
@@ -34,14 +31,6 @@ def sign_in(page, email, password=PASSWORD):
     page.get_by_label("Email").fill(email)
     page.get_by_label("Password").fill(password)
     page.get_by_role("button", name="Sign in").click()
-
-
-def confirm_password(page, password=PASSWORD):
-    """Asked before anything sensitive, unless it was given a few minutes ago."""
-    dialog = page.get_by_role("dialog", name="Confirm it is you")
-    dialog.get_by_label("Password").fill(password)
-    dialog.get_by_role("button").last.click()
-    expect(dialog).to_be_hidden()
 
 
 def test_a_restaurant_applies_and_hires_a_waiter(site, visitor):
@@ -72,9 +61,11 @@ def test_a_restaurant_applies_and_hires_a_waiter(site, visitor):
     follow(owner, site.mailed_link(email, "/ownership/accept"))
     sign_in(owner, email)
     owner.get_by_role("button", name="Accept ownership").click()
-    confirm_password(owner)
+    confirm_password(owner, PASSWORD)
     owner.get_by_role("button", name="Open the restaurant").click()
     expect(owner).to_have_url(re.compile("/manage/"))
+    if site.production:
+        pass_gate(owner, PASSWORD)
 
     waiter = "tek@example.test"
     owner.goto(f"{owner.url.rstrip('/')}/staff")
@@ -96,15 +87,6 @@ def test_a_restaurant_applies_and_hires_a_waiter(site, visitor):
     expect(person.get_by_role("button", name="Invite someone")).to_be_hidden()
 
 
-def authenticator(secret):
-    """What an authenticator app shows now (RFC 6238)."""
-    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
-    digest = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
-    start = digest[-1] & 15
-    number = struct.unpack(">I", digest[start : start + 4])[0] & 0x7FFFFFFF
-    return f"{number % 1_000_000:06}"
-
-
 def test_two_factor_sign_in_and_a_forgotten_password(site, visitor):
     page, email = visitor(), "mina@example.test"
     create_account(site, page, email, "Mina")
@@ -114,14 +96,7 @@ def test_two_factor_sign_in_and_a_forgotten_password(site, visitor):
     page.goto("/account")
     page.get_by_role("button", name="Turn on").click()
     dialog = page.get_by_role("dialog", name="Turn on two-factor sign-in")
-    dialog.get_by_role("button", name="I have an app").click()
-    confirm_password(page)
-    dialog.get_by_text("I cannot scan it").click()
-    secret = dialog.locator("code").inner_text().replace(" ", "")
-    dialog.get_by_label("2. Type the six digits it shows").fill(authenticator(secret))
-    dialog.get_by_role("button", name="Turn it on").click()
-    recovery = dialog.get_by_role("listitem").first.inner_text()
-    dialog.get_by_role("button", name="I have kept them").click()
+    recovery = set_up_second_factor(dialog, PASSWORD)[0]
     expect(page.get_by_role("button", name="Turn off")).to_be_visible()
 
     changed = "another-brass-lantern-8"

@@ -25,4 +25,5 @@ RUN useradd --uid 10001 --no-create-home app \
   && mkdir -p /files/public /files/private && chown -R app /files && chmod 700 /files/private
 USER app
 EXPOSE 8000
-CMD ["daphne", "--bind", "0.0.0.0", "--port", "8000", "--no-server-name", "config.asgi:application"]
+# Quiet about requests: the proxy logs each of them already, as JSON and without secrets.
+CMD ["daphne", "--verbosity", "0", "--bind", "0.0.0.0", "--port", "8000", "--no-server-name", "config.asgi:application"]

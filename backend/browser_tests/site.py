@@ -23,6 +23,7 @@ from psycopg import sql
 BACKEND = Path(__file__).resolve().parent.parent
 FRONTEND = BACKEND.parent / "frontend"
 DATABASE = "rms_browser_tests"
+VITE = "node_modules/vite/bin/vite.js"
 
 
 def free_port():
@@ -32,9 +33,12 @@ def free_port():
 
 
 class Site:
+    production = False
+
     def __init__(self, folder):
         self.folder = folder
-        self.programs = []
+        self.programs = {}
+        self.recovery_codes = {}  # Of people who signed in with a second factor.
         web, api = free_port(), free_port()
         self.address, self.api = f"http://localhost:{web}", f"http://127.0.0.1:{api}"
         self.ports = {"web": web, "api": api}
@@ -57,33 +61,46 @@ class Site:
     # --- starting and stopping ---
 
     def start(self):
-        self.drop_database()
-        self.on_server("CREATE DATABASE {}")
+        self.make_database()
         manage = [sys.executable, "manage.py"]
         logins = self.folder / "logins.txt"
-        vite = ["node", "node_modules/vite/bin/vite.js"]
-        dist = ["--outDir", str(self.folder / "dist")]
+        dist = self.folder / "dist"
         # The two long preparations do not need each other.
-        build = self.launch("build", [*vite, "build", "--emptyOutDir", *dist], FRONTEND)
-        self.run("migrate", [*manage, "migrate", "--noinput"])
-        # Three, so that the owner of the others has more than one.
-        self.run("seed", [*manage, "seed_demo", "--logins", str(logins), "--restaurants", "3"])
+        command = ["node", VITE, "build", "--emptyOutDir", "--outDir", str(dist)]
+        build = self.launch("build", command, FRONTEND)
+        self.fill_database(manage, logins)
         self.finish("build", build)
         self.password = re.search(r"Password for all: (\S+)", logins.read_text("utf-8")).group(1)
-        address = ["--bind", "127.0.0.1", "--port", str(self.ports["api"])]
-        daphne = [sys.executable, "-m", "daphne", *address, "config.asgi:application"]
-        preview = ["preview", "--host", "localhost", "--port", str(self.ports["web"])]
-        self.programs = [
-            self.launch("api", daphne, BACKEND),
-            self.launch("worker", [*manage, "db_worker"], BACKEND),
-            self.launch("web", [*vite, *preview, *dist], FRONTEND),
-        ]
+        for program in self.serve(manage, dist):
+            self.programs[program.name] = program
         self.wait_until_ready()
 
+    def make_database(self):
+        self.drop_database()
+        self.on_server("CREATE DATABASE {}")
+
+    def fill_database(self, manage, logins):
+        self.run("migrate", [*manage, "migrate", "--noinput"])
+        self.seed(manage, logins)
+
+    def seed(self, manage, logins, environment=None):
+        # Three restaurants, so that the owner of the others has more than one.
+        options = ["--logins", str(logins), "--restaurants", "3"]
+        self.run("seed", [*manage, "seed_demo", *options], environment)
+
+    def serve(self, manage, dist):
+        address = ["--bind", "127.0.0.1", "--port", str(self.ports["api"])]
+        daphne = [sys.executable, "-m", "daphne", *address, "config.asgi:application"]
+        yield self.launch("api", daphne, BACKEND)
+        # Its reloader starts a second process, which would go on after this one was stopped.
+        yield self.launch("worker", [*manage, "db_worker", "--no-reload"], BACKEND)
+        preview = ["--host", "localhost", "--port", str(self.ports["web"]), "--outDir", str(dist)]
+        yield self.launch("web", ["node", VITE, "preview", *preview], FRONTEND)
+
     def stop(self):
-        for program in self.programs:
+        for program in self.programs.values():
             program.terminate()
-        for program in self.programs:
+        for program in self.programs.values():
             try:
                 program.wait(timeout=10)
             except subprocess.TimeoutExpired:
@@ -91,19 +108,21 @@ class Site:
                 program.wait()
         self.drop_database()
 
-    def launch(self, name, command, folder):
+    def launch(self, name, command, folder, environment=None):
         with self.log(name).open("w", encoding="utf-8") as out:
-            return subprocess.Popen(
+            program = subprocess.Popen(
                 command,
                 cwd=folder,
-                env=self.environment,
+                env=environment or self.environment,
                 stdin=subprocess.DEVNULL,
                 stdout=out,
                 stderr=subprocess.STDOUT,
             )
+        program.name = name
+        return program
 
-    def run(self, name, command):
-        self.finish(name, self.launch(name, command, BACKEND))
+    def run(self, name, command, environment=None):
+        self.finish(name, self.launch(name, command, BACKEND, environment))
 
     def finish(self, name, program):
         if program.wait(timeout=300):
@@ -112,17 +131,20 @@ class Site:
     def wait_until_ready(self):
         until = time.monotonic() + 60
         while True:
-            for name, program in zip(("api", "worker", "web"), self.programs, strict=True):
+            for name, program in self.programs.items():
                 if program.poll() is not None:
                     raise RuntimeError(f"{name} stopped:\n{self.tail(name)}")
             try:
                 # Through the frontend, so this proves that all of them answer.
-                with urllib.request.urlopen(f"{self.address}/api/v1/health/", timeout=5):  # noqa: S310
+                with self.open(f"{self.address}/api/v1/health/"):
                     return
             except urllib.error.URLError, OSError:
                 if time.monotonic() > until:
                     raise
                 time.sleep(0.2)
+
+    def open(self, address):
+        return urllib.request.urlopen(address, timeout=10)  # noqa: S310
 
     def log(self, name):
         return self.folder / f"{name}.log"
@@ -140,13 +162,19 @@ class Site:
     # --- what tests ask for ---
 
     def mailed_link(self, recipient, path, *, timeout=30):
-        """The address in the latest email to someone. Development prints emails in the worker."""
+        """The address in the latest email to someone."""
         wanted = re.compile(rf"^{re.escape(self.address)}{re.escape(path)}\S*", re.M)
         until = time.monotonic() + timeout
         while time.monotonic() < until:
-            text = self.log("worker").read_text("utf-8", errors="replace")
-            for mail in reversed(text.split("Content-Type: text/plain")):
-                if f"To: {recipient}" in mail and (found := wanted.search(mail)):
+            for text in self.mail_texts(recipient):
+                if found := wanted.search(text):
                     return found.group(0)
             time.sleep(0.2)
         raise AssertionError(f"No email to {recipient} with {path}:\n{self.tail('worker')}")
+
+    def mail_texts(self, recipient):
+        """What was sent to someone, the latest first. Development prints it in the worker."""
+        printed = self.log("worker").read_text("utf-8", errors="replace")
+        for mail in reversed(printed.split("Content-Type: text/plain")):
+            if f"To: {recipient}" in mail:
+                yield mail

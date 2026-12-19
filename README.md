@@ -29,7 +29,8 @@ All planned phases are built, and nothing has been deployed yet. It has sign-in,
 Run from the project folder in PowerShell:
 
 ```powershell
-# 1. Database: creates a project-only cluster on port 5433 and writes backend/.env
+# 1. Database: creates a project-only cluster on port 5433 and writes backend/.env.
+#    If that port is taken, add -Port with another one.
 powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1 init
 
 # 2. Backend
@@ -100,6 +101,8 @@ In a real browser, also from `backend/`. It needs the database and an installed 
 ```powershell
 .venv/Scripts/python -m pytest -c browser_tests/pytest.ini browser_tests
 ```
+
+With `--production` at the end, the site is put together as on a server: production settings, the real database roles, Redis, HTTPS and the proxy from `deploy/`. That needs [Caddy](https://caddyserver.com/download), in `.local/tools/caddy`, on the PATH or named in `RMS_CADDY`, and Redis, on the PATH or inside WSL.
 
 Frontend, from `frontend/`:
 

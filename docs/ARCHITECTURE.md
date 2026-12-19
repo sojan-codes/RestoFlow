@@ -23,7 +23,7 @@ This is a modular monolith. Orders, stock, bills and payments need to change tog
 
 ## 2. Backend structure
 
-Each area is a Django app under `backend/apps/`. Planned apps:
+Each area is a Django app under `backend/apps/`. They are:
 
 | App | Holds | Phase |
 |---|---|---|

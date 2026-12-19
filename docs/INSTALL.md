@@ -2,7 +2,7 @@
 
 How to run your own copy on one Linux server, either as a platform for many restaurants or for a single one. Everything used here is free software. You pay only for the server and the domain name.
 
-**State on 2026-12-19:** the database roles, the migration, archiving, backup and restore are rehearsed automatically by `scripts/rehearse.py`. The containers themselves were written but **not yet started anywhere**, because the development machine has no Docker. Expect to fix small things in `deploy/` the first time, and do the first installation on a test server.
+**State on 2026-12-19:** the database roles, the migration, archiving, backup and restore are rehearsed automatically by `scripts/rehearse.py`. The browser tests with `--production` use the site with the production settings, those roles, Redis, the scheduler, and Caddy with `deploy/Caddyfile` over HTTPS. The containers themselves were **not yet started anywhere**, because the development machine has no Docker. So `deploy/compose.yaml` and the build in `deploy/Dockerfile` may need small corrections. Do the first installation on a test server.
 
 ## 1. What you need
 

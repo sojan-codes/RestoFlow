@@ -61,5 +61,5 @@ Recovery is for an owner who has lost their account and their mailbox. An owner 
 
 1. **Owners are equal, so one can remove another.** It needs the steps above, and the removed person is told, but cannot stop it unless they cancel before it is confirmed. Disputes between owners have to be settled outside the system.
 2. **The week only helps if an owner reads their email or signs in.** If nobody reacts, the recovery goes ahead. This is why the checks before starting matter most.
-3. **Someone with access to an owner's mailbox can take over the account** with a password reset, and then ownership. Two-factor sign-in (Phase 9) will address this.
+3. **Someone with access to an owner's mailbox can take over the account** with a password reset, and then ownership. Two-factor sign-in, which owners must use in production, prevents it.
 4. **If an owner cancels a recovery, the platform's log does not show it.** The restaurant's log does, and the platform sees it in the list of recoveries.

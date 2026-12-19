@@ -31,10 +31,11 @@ const NEXT = {
   cleaning: ['clean', 'Clean now'],
 } as const
 
-export function useTables() {
+export function useTables(enabled = true) {
   const { branch, branchApi } = useBranch()
   return useQuery({
     queryKey: ['tables', branch.id],
+    enabled,
     queryFn: async ({ signal }) => {
       const [floors, tables] = await Promise.all([
         apiGet<Schemas['FloorList']>(`${branchApi}/floors/`, signal),

@@ -5,6 +5,8 @@ import re
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
+from .production import ProductionSite, find_caddy, find_redis
+from .signing_in import sign_in
 from .site import Site
 
 PHONE = {"width": 390, "height": 844}
@@ -16,9 +18,20 @@ EXPECTED = re.compile(r"Failed to load resource: the server responded with a sta
 expect.set_options(timeout=10_000)
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--production",
+        action="store_true",
+        help="Put the site together as on a server, with Caddy, Redis and the real roles",
+    )
+
+
 @pytest.fixture(scope="session")
-def site(tmp_path_factory):
-    site = Site(tmp_path_factory.mktemp("site"))
+def site(tmp_path_factory, request):
+    kind = ProductionSite if request.config.getoption("--production") else Site
+    if kind.production and not (find_caddy() and find_redis()):
+        pytest.exit("--production needs Caddy and Redis. See production.py.", returncode=2)
+    site = kind(tmp_path_factory.mktemp("site"))
     try:
         site.start()
         yield site
@@ -42,6 +55,7 @@ def visitor(site, chrome):
     def make(email=None, *, phone=False):
         context = chrome.new_context(
             base_url=site.address,
+            ignore_https_errors=site.production,
             viewport=PHONE if phone else COMPUTER,
             is_mobile=phone,
             has_touch=phone,
@@ -58,11 +72,7 @@ def visitor(site, chrome):
         page.on("console", note)
         page.on("pageerror", lambda error: problems.append(f"{page.url}: {error}"))
         if email:
-            page.goto("/login")
-            page.get_by_label("Email").fill(email)
-            page.get_by_label("Password").fill(site.password)
-            page.get_by_role("button", name="Sign in").click()
-            expect(page).not_to_have_url(re.compile("/login"))
+            sign_in(site, page, email)
         return page
 
     yield make
@@ -93,13 +103,9 @@ class Branch:
 
 @pytest.fixture(scope="session")
 def _branch(site, chrome):
-    context = chrome.new_context(base_url=site.address)
+    context = chrome.new_context(base_url=site.address, ignore_https_errors=site.production)
     page = context.new_page()
-    page.goto("/login")
-    page.get_by_label("Email").fill("owner@demo.test")
-    page.get_by_label("Password").fill(site.password)
-    page.get_by_role("button", name="Sign in").click()
-    expect(page).not_to_have_url(re.compile("/login"))
+    sign_in(site, page, "owner@demo.test")
     yield Branch(site, page)
     context.close()
 

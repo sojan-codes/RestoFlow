@@ -71,15 +71,15 @@ export function ServicePage() {
   const { branch, branchApi, allowed } = useBranch()
   const now = useNow()
   const state = useLiveBranch()
-  const tables = useTables()
+  // Without this, as for a cashier, there are no floors to show. The visits still are.
+  const seesTables = allowed('table.view')
+  const tables = useTables(seesTables)
   const sessions = useSessions()
   const calls = useWaiterCalls()
   const step = useStep()
   const [openId, setOpenId] = useState<string | null>(null)
   const opened = sessions.data?.find((session) => session.id === openId)
   const pickups = sessions.data?.filter((session) => session.kind === 'pickup') ?? []
-  // Without this, as for a cashier, there are no floors to show. The visits still are.
-  const seesTables = allowed('table.view')
   const seat = useStep()
   const [view, setView] = useState<View>(
     () => VIEWS.find(([name]) => name === localStorage.getItem('service-view'))?.[0] ?? 'list',
@@ -90,7 +90,7 @@ export function ServicePage() {
     queryKey: ['tables', branch.id, 'layouts'],
     queryFn: ({ signal }) => apiGet<Schemas['FloorLayoutList']>(`${branchApi}/layouts/`, signal),
     select: (data) => data.results,
-    enabled: allowed('table.view'),
+    enabled: seesTables,
   })
   const rows = sessions.data
   const look = useCallback(
@@ -145,7 +145,7 @@ export function ServicePage() {
     <>
       <PageHeader
         title="Service"
-        intro={`${branch.name} · ${seesTables ? `${taken} of ${tables.data?.tables.length ?? 0}` : taken} tables taken${ready ? ` · ${ready} ready to serve` : ''}`}
+        intro={`${branch.name} · ${seesTables ? `${taken} of ${tables.data?.tables.length ?? 0} tables` : taken === 1 ? '1 table' : `${taken} tables`} taken${ready ? ` · ${ready} ready to serve` : ''}`}
         actions={
           state === 'offline' && (
             <Badge tone="warn" icon={WifiOff}>

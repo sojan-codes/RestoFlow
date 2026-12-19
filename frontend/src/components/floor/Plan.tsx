@@ -34,6 +34,8 @@ export default function Plan({ room, tables, look, onPick, editing, label }: Pro
   const thing = room.objects.find((entry) => entry.id === chosen)
 
   useEffect(() => {
+    // "contain-inline-size" below keeps the drawing from holding this box open, so that it also
+    // gets narrower again.
     const watcher = new ResizeObserver(([entry]) => setSpace(entry!.contentRect.width))
     if (box.current) watcher.observe(box.current)
     return () => watcher.disconnect()
@@ -54,7 +56,7 @@ export default function Plan({ room, tables, look, onPick, editing, label }: Pro
       ref={box}
       role="img"
       aria-label={label}
-      className="grid w-full place-items-center overflow-hidden rounded-lg"
+      className="contain-inline-size grid w-full place-items-center overflow-hidden rounded-lg"
     >
       {scale > 0 && (
         <Stage

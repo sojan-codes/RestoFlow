@@ -52,6 +52,9 @@
 				# Cookies and tokens have no place in a log.
 				request>headers>Cookie delete
 				request>headers>X-Csrftoken delete
+				request>headers>Referer delete
+				# Whoever knows these addresses can order at a table or read a receipt.
+				request>uri regexp "/(t|tables|receipt|receipts|simulated-payment|simulated-payments)/[^/?]+" "/$1/..."
 				resp_headers>Set-Cookie delete
 			}
 		}

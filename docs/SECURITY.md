@@ -12,8 +12,8 @@ Status: **Built** means it is in the code and tested. **Planned** gives the phas
 | The tenant setting left over on a reused connection | Setting lasts only for the transaction, and is cleared early inside longer ones | Built |
 | A failed request leaving partial changes | The request's transaction is rolled back | Built |
 | An employee reaching another branch of their own restaurant | Branch check in the application only (see limits below) | Built |
-| Joining another restaurant's live events | Server chooses the groups after checking membership | Phase 3 |
-| Background jobs, exports and caches | Every job and cache key carries the restaurant ID and opens the tenant context | With each feature |
+| Joining another restaurant's live events | Server chooses the groups after checking membership | Built |
+| Background jobs, exports and caches | Every job and cache key carries the restaurant ID and opens the tenant context | Built |
 | A new table added without protection | Test that inspects every tenant table | Built |
 | Database role that skips row-level security | Checked on every new connection; the app refuses to run | Built |
 
@@ -40,12 +40,12 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 ### Known limits
 
 1. **Branches are separated by the application, not by PostgreSQL.** Every endpoint must name a permission, and the base views check it at the right branch, but lists across branches must limit themselves. Row-level security covers restaurants only. An endpoint that forgets the branch filter could show one branch's data to an employee of another branch in the *same* restaurant. Each branch-level endpoint needs its own test.
-2. **Links between branches are not checked.** The database stops links between restaurants, but not, for example, an order at one branch pointing to a table at another. Tables that need this should include `branch_id` in their composite keys, starting in Phase 2.
+2. **A model can allow a link between two branches** by naming it in `may_cross_branches`. PostgreSQL refuses all others, and no model does so today.
 3. **An attacker who can run any SQL is not stopped.** They could set the restaurant themselves. Queries must always use parameters. Raw SQL exists only in the tenant context and the attempt counter, and both use parameters.
 4. **The development role owns the tables**, so it could switch the protection off. Production must use the separate roles in [DEPLOYMENT.md](DEPLOYMENT.md). We tested those on 2026-12-18: the app works, and its role was refused every attempt to weaken the protection, including that of the audit log.
-5. **Suspension is enforced in the API and in the email jobs.** Other jobs and WebSockets must check it themselves when they are built. The export job runs for suspended restaurants on purpose.
+5. **Suspension is enforced in the API, in WebSockets and in the email jobs.** A new job must check it itself. The export job runs for suspended restaurants on purpose.
 6. **Restaurant names, slugs, status and currency can be read by any backend code.** This is by design, but nothing private may be added to that table.
-7. **WebSockets between processes need Redis.** Tried on 2026-12-19 with two processes on one machine, not yet on several.
+7. **WebSockets between processes need Redis.** Tried with two processes on one machine, and behind the real proxy, but not yet on several machines.
 
 ## 2. Accounts and permissions
 
@@ -88,7 +88,7 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 4. **Nobody is alerted about sign-ins.** They are in the audit log, but someone has to look. People do get an email when their password or second factor changes.
 5. **People cannot change their email, or see their sessions.** Changing the password signs out every other device.
 6. **A stranger can use up someone's 3 emails per hour.** The links in those emails still work for the real person.
-7. **Real email delivery is untested.** Development prints emails instead of sending them.
+7. **No email has gone through a real mail server.** They are sent by SMTP in the browser tests, to a small server inside the tests.
 8. **An email job interrupted midway is not repeated.** The person has to ask again.
 
 ### Audit log
@@ -222,23 +222,24 @@ Known limits:
 | Forged requests from another site | CSRF tokens on every change, also before sign-in; `SameSite` cookies; a test checks every route | Built |
 | Another site opening a WebSocket | Origin check | Built |
 | Script injection through names, notes, reviews or chat | React escapes text; no raw HTML; website sections store structured data, not HTML | Ongoing |
-| Injected script doing harm anyway | HttpOnly session cookie; Content Security Policy that allows scripts only from the site itself | Built, not yet deployed |
-| Harmful uploads | Check the real file type, limit size, re-encode images, reject SVG, random file names | Phase 2 |
-| Unencrypted traffic | HTTPS redirect, secure cookies and HSTS in production settings | Built, not yet deployed |
+| Injected script doing harm anyway | HttpOnly session cookie; Content Security Policy that allows scripts only from the site itself | Built, tried behind the proxy |
+| Harmful uploads | Check the real file type, limit size, re-encode images, reject SVG, random file names | Built |
+| Unencrypted traffic | HTTPS redirect, secure cookies and HSTS in production settings | Built, tried behind the proxy |
 | Error messages revealing internals | One error format with generic messages; debug off in production | Built |
-| Subdomain planting a cookie | `__Host-` cookie names in production | Built, not yet deployed |
+| Subdomain planting a cookie | `__Host-` cookie names in production | Built, tried behind the proxy |
+| Logs giving something away | No cookies, tokens or passwords. The proxy shortens addresses that hold a table code, a receipt or a payment; a browser test looks for them. | Built, tried behind the proxy |
 
 ## 4. Ordering and payments
 
 | Risk | Control | Status |
 |---|---|---|
-| Fake "payment successful" redirect or screenshot | Only the server's own check with the provider counts | Phase 4 |
-| Callback sent twice, or two at once | Row lock, unique provider reference, checked status changes | Phase 4 |
-| Paying less than the bill | Compare amount and currency with our record | Phase 4 |
-| One payment reused for another bill | Reference unique and tied to one payment | Phase 4 |
-| Changed prices from the browser | Server calculates every price | Phase 3 |
-| Provider keys leaking | Encrypted in the database with a key kept outside it; never returned by the API or logged | Phase 4 |
-| Fake orders from a photographed QR code | Staff can require approval for a table's first order, replace its QR code, and close the session; request limits | Phase 3 |
+| Fake "payment successful" redirect or screenshot | Only the server's own check with the provider counts | Built |
+| Callback sent twice, or two at once | Row lock, unique provider reference, checked status changes | Built |
+| Paying less than the bill | Compare amount and currency with our record | Built |
+| One payment reused for another bill | Reference unique and tied to one payment | Built |
+| Changed prices from the browser | Server calculates every price | Built |
+| Provider keys leaking | Encrypted in the database with a key kept outside it; never returned by the API or logged | Planned, together with the first real provider. The simulated one has no keys. |
+| Fake orders from a photographed QR code | Staff see every order with a name, and can cancel it, close the visit and replace the code; request limits. Nobody has to approve the first order of a table. | Built |
 
 Card numbers never enter the system.
 
@@ -256,7 +257,7 @@ Card numbers never enter the system.
 - All Phase 1 isolation and permission tests pass.
 - Two-factor sign-in, Content Security Policy and request limits are in place. *(Built.)*
 - Backup and restore have been rehearsed. *(In a test cluster. Do it once on the real server.)*
-- The containers in `deploy/` have run on a test server. *(Not yet.)*
+- The containers in `deploy/` have run on a test server. *(Not yet. What runs inside them has, with `--production` in the browser tests.)*
 - Archives and backups are copied to another place.
 - Someone other than the authors has reviewed security.
 - Legal duties for customer data, tax and invoices are confirmed for the launch country.

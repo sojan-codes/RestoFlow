@@ -6,18 +6,15 @@ Last updated: 2026-12-19
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
-## Paused on 2026-12-19: start here
+## Start here
 
-**State.** Development is paused at the project owner's request, with everything committed on `main` and nothing half done. The last code commit is `f746fd3` (Phase 9). Nothing is published: there is no Git remote. No migration is waiting. At that commit all checks passed: 833 backend tests, 40 frontend tests, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
-
-**Finished:** Phases 0 to 9 as listed below. **Unfinished:** only what "Not done, and why" lists.
+**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 839 backend tests, 40 frontend tests, 21 browser tests, 31 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
 
 **To start working again**, from the project folder:
 
-1. `powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1 start`. All servers and the database were stopped.
-2. `git status` must be clean, and `git log -1` shows the pause commit.
-3. `backend/.venv/Scripts/python .blocks/checks.py` runs every check in about two minutes.
-4. To use the site, start the three programs under "Running it" in `README.md`. One small job waits in the queue and runs once the worker starts. The demo sign-ins are in `.local/demo-logins.txt`.
+1. `powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1 start`
+2. `backend/.venv/Scripts/python .blocks/checks.py` runs every check in about five minutes. The browser tests come last and need most of it.
+3. To use the site, start the three programs under "Running it" in `README.md`. The demo sign-ins are in `.local/demo-logins.txt`.
 
 **Next steps, in this order.** The first three need the project owner.
 
@@ -29,11 +26,9 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 
 **Known issues**
 
-- The files in `deploy/` and the commands in `docs/INSTALL.md` that use Docker have never been run.
-- The click-throughs in Chrome were done with throwaway scripts that are not in the repository. There are no automatic browser tests.
-- Loyalty points stay after a refund. Someone has to take them away by hand.
-- `scripts/load_test.py` leaves its orders behind as completed, unpaid visits. The demo restaurant has about 24 of them from 2026-12-19, so its reports count a few orders too many.
-- On Windows, stopping `npm run dev` or `npm run preview` from outside can leave its `node` process on port 5173 or 4173.
+- The containers have never been started. What runs inside them has: see "After Phase 9" below.
+- The demo restaurant on this machine has 24 completed, unpaid visits of 2026-12-19 from an earlier version of `scripts/load_test.py`, so its reports count a few orders too many. New runs leave only cancelled orders, which no report counts.
+- On Windows, stopping `npm run dev` or `npm run preview` from outside can leave its `node` process on port 5173 or 4173. In development, `db_worker` starts a second process that can stay behind in the same way.
 - The limits of each security measure are in `docs/SECURITY.md`.
 
 ## Done
@@ -196,12 +191,24 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - Review of every screen on a computer and a phone. Phone tables now name their values, the audit log uses plain words, and each page has its own title. `axe-core` finds no breach of WCAG 2.2 AA on any of 50 pages.
 - 833 backend and 40 frontend tests.
 
+### After Phase 9: browser tests, and production without containers
+
+- `backend/browser_tests` walks through whole journeys in Chrome: from the QR code to the receipt, a shared order paid in the demo, a reservation, a restaurant that applies and hires a waiter, two-factor sign-in and a forgotten password. It opens every menu entry as every kind of staff. Each run makes a site of its own and deletes it, so the demo data is not touched.
+- With `--production` the same tests use the production settings, the real database roles, Redis, the scheduler, and Caddy with `deploy/Caddyfile` over HTTPS, with emails sent by SMTP to a small server inside the tests. Ten more tests look at headers, cookies, pictures, private files, upload size and logs.
+- These found faults that are now fixed:
+  - A cashier with the default role saw an error and no tables on the Service page, and so could not make a bill.
+  - Floor plans kept their old width when a window got narrower, as when a tablet is turned.
+  - In production, requests with a wrong host name filled the log with tracebacks, and the logs of the app and of the proxy held the addresses of table codes and receipts.
+- A refund takes the loyalty points of that bill back in proportion, and returns points spent on it once all of its money is given back. Nobody falls below zero.
+- The load test cancels its orders at the end.
+- 839 backend, 40 frontend and 31 browser tests.
+
 ## Not done, and why
 
-1. **The containers in `deploy/` have never been started.** There is no Docker on the development machine. What runs inside them is tested, but the first start may need small corrections.
+1. **The containers in `deploy/` have never been started.** There is no Docker on the development machine. What runs inside them is tested together, but `compose.yaml` and the image builds are not, so the first start may need small corrections.
 2. **No real payment provider.** eSewa and Khalti need a merchant account, and the project owner's permission for possible fees. Payments are simulated and labelled as such.
 3. **No security review by someone from outside.** It cannot come from the people who built it.
-4. **Real email has not been sent.** Development prints it.
+4. **Real email has not been sent.** Development prints it, and the tests receive it themselves.
 5. **Automatic accessibility checks find only part of the problems.** Nobody has used the site with a screen reader yet.
 6. The interface is in English only. Its texts are in the code, so Nepali needs work in every screen.
 
@@ -209,7 +216,7 @@ Known limits are listed in `docs/SECURITY.md`.
 
 ## Next
 
-See "Paused on 2026-12-19" at the top for the exact steps. Nothing is left to build from the roadmap that does not need a decision, an account or a server. `docs/INSTALL.md` describes the first installation, and the questions at the end of this file need answers before real guests come.
+See "Start here" at the top for the exact steps. Nothing is left to build from the roadmap that does not need a decision, an account or a server. `docs/INSTALL.md` describes the first installation, and the questions at the end of this file need answers before real guests come.
 
 ## Decisions
 
@@ -280,9 +287,10 @@ Made while building step 1:
 ## Environment notes
 
 - Windows 11, Python 3.14.6, Node 24.18.0, PostgreSQL 18.4. Docker is not installed.
-- The installed PostgreSQL service on port 5432 is not used or changed. The project runs its own cluster on port 5433.
+- The installed PostgreSQL service on port 5432 is not used or changed. The project runs its own cluster. Its port is in `backend/.env`: 5434 on this machine, because a PostgreSQL 19 service took 5433.
 - Port 8000 was already taken by another program, so the backend uses 8010.
-- Redis is only present inside WSL. Development does not need it; production does. It was tried with two server processes on 2026-12-19.
+- Redis is only present inside WSL. Development does not need it; production does. It was tried with two server processes on 2026-12-19, and the browser tests with `--production` start one of their own there.
+- Caddy 2.11.9 is in `.local/tools/caddy`, only for those tests.
 
 ## Open questions
 
