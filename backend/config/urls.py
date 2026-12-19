@@ -22,6 +22,7 @@ api_v1 = [
     path("", include("apps.engagement.urls")),
     path("", include("apps.messaging.urls")),
     path("", include("apps.support.urls")),
+    path("", include("apps.website.urls")),
 ]
 
 urlpatterns = [

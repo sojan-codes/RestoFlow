@@ -89,7 +89,7 @@ export function MenuList({
   )
 }
 
-function DishCard({
+export function DishCard({
   offer,
   currency,
   count,

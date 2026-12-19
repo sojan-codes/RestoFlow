@@ -44,7 +44,7 @@ Each area is a Django app under `backend/apps/`. Planned apps:
 | `engagement` | Reservations, reviews, complaints, loyalty points | 6 (exists) |
 | `messaging` | Chatbot, conversations with guests, team chat | 6 (exists) |
 | `support` | Support tickets, and access grants for platform staff | 6 (exists) |
-| `site` | Branding and website sections | 7 |
+| `website` | Colours and sections of the public page | 7 (exists) |
 | `reports` | Read-only reporting queries | 8 |
 
 Rules inside an app:
@@ -95,7 +95,7 @@ The design system is in `src/index.css` (colours, type, motion) and `src/compone
 
 Server data lives in TanStack Query. API types are generated from the backend's OpenAPI schema, so a changed endpoint shows up as a type error.
 
-React-Konva and Three.js are the chosen floor-plan libraries. They will be installed in Phase 7, when used. The 2D editor and 3D view read the same saved layout, so they cannot disagree.
+React-Konva draws floor plans from above, and Three.js in 3D. Both are loaded only when someone opens a plan. The editor, the live view and the 3D view read the same saved layout and share their measures in `src/lib/floor.ts`, so they cannot disagree.
 
 ## 6. Payments
 
@@ -201,3 +201,7 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 **D35. Loyalty points are a ledger.** The balance is the sum of entries that cannot be changed. Points used on a bill are a reduction like any other, so tax and service charge follow from the same rules.
 
 **D36. Support access is a kind of access, not a membership.** A grant gives `TenantAPIView` an object that looks like a member's access, with a fixed set of permissions for looking, and only for requests that read. So every endpoint checks it in the same way, and a new endpoint is closed to it unless its permission is in the list.
+
+**D37. A layout is one JSON document with a version.** Tables in it are named by ID and checked against the floor, and everything else is decoration. A plan is always saved as a whole, so two people who edit at once would overwrite each other: the version turns that into an error instead.
+
+**D38. The website is made of typed sections, never of HTML.** Owners choose from a list of kinds and fill in text, pictures and dishes. So no script can get onto the page, it works on every phone, and a later design applies to everyone. Colours are refused when text on them would be hard to read.

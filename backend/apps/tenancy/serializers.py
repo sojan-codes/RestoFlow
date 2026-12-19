@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.core.images import image_url
+from apps.website.serializers import PublicSiteSerializer
 
 from .models import Branch, Restaurant, RestaurantProfile
 
@@ -123,6 +124,7 @@ class PublicProfileSerializer(serializers.ModelSerializer):
 class PublicRestaurantSerializer(serializers.ModelSerializer):
     profile = PublicProfileSerializer()
     branches = PublicBranchSerializer(many=True)
+    site = PublicSiteSerializer()
     cover_image = serializers.SerializerMethodField()
     logo = serializers.SerializerMethodField()
 
@@ -138,6 +140,7 @@ class PublicRestaurantSerializer(serializers.ModelSerializer):
             "logo",
             "profile",
             "branches",
+            "site",
         ]
         read_only_fields = fields
 

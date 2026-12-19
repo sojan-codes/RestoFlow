@@ -144,8 +144,8 @@ A restaurant must keep at least one active owner. `ownership.py` locks the resta
 | `option` **(exists)** | `group_id`, `name`, `price_change` |
 | `branch_menu_item` (B) **(exists)** | `item_id`, `price_override`, `is_available` |
 | `floor` (B) **(exists)** | `name`, `position` |
-| `floor_layout` (B) | `floor_id`, `version`, `objects` (JSON: walls, doors, decoration), `is_active` |
-| `dining_table` (B) **(exists)** | `floor_id`, `label` (unique per branch), `seats`, `cleaning_status` (clean, needed, cleaning), `is_archived`. Position and shape come in Phase 7. |
+| `floor_layout` (B) **(exists)** | `floor_id`, `name` (unique per floor), `width`, `depth` in cm, `objects_on_it` (JSON: tables by ID, walls, doors and so on, with place, size and rotation), `is_active` (one per floor), `version` |
+| `dining_table` (B) **(exists)** | `floor_id`, `label` (unique per branch), `seats`, `cleaning_status` (clean, needed, cleaning), `is_archived`. Where it stands is in the floor's layouts. |
 | `table_qr` (B) **(exists)** | `table_id`, `token` (unique), `revoked_at`. One active code per table. See decision D23. |
 
 Tables are real rows because orders refer to them. Walls and decoration are JSON because nothing else does.
@@ -219,7 +219,8 @@ Payment status: `created → pending → verified`, or `failed`, `expired`, `can
 | `team_message` **(exists)** | `branch_id` (empty for the whole team), `member_id`, `body`. Add-only. Its own table, so staff messages cannot appear in a customer conversation. |
 | `support_ticket` **(exists)** | `subject`, `status` (open, answered, closed), `opened_by`. Platform staff can list it through one extra read-only policy. |
 | `support_message` **(exists)** | `ticket_id`, `author_id`, `from_platform`, `body`. Add-only. |
-| `site_theme`, `site_section` | Branding values; section type, content (JSON), position |
+| `site` **(exists)** | `brand_color`, `accent_color`, `font`, `sections` (JSON: kind, texts, IDs of pictures and dishes, order), `version`. One per restaurant. |
+| `site_image` **(exists)** | `path`. Deleted after a day when no section uses it. |
 
 ## 5. Indexing
 

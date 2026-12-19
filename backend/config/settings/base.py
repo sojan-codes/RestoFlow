@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.engagement",
     "apps.messaging",
     "apps.support",
+    "apps.website",
 ]
 
 MIDDLEWARE = [

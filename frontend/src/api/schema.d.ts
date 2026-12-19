@@ -1641,6 +1641,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{floor_id}/layouts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        get: operations["layout_list"];
+        put?: never;
+        /** @description The first layout of a floor is active at once. */
+        post: operations["layout_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{floor_id}/layouts/{layout_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        put: operations["layout_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{floor_id}/layouts/{layout_id}/activate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["layout_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{floor_id}/layouts/{layout_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
+        post: operations["layout_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{record_id}/": {
         parameters: {
             query?: never;
@@ -1771,6 +1840,23 @@ export interface paths {
         put?: never;
         /** @description For paths that also contain {branch_id}. The permission is checked at that branch. */
         post: operations["kitchen_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/branches/{branch_id}/layouts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The active layouts of every floor, for showing them live. */
+        get: operations["active_layouts"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3535,6 +3621,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/site/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The public page, as the owner edits it. Saving publishes it. */
+        get: operations["site"];
+        /** @description The public page, as the owner edits it. Saving publishes it. */
+        put: operations["site_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/site/images/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Runs the whole request in the restaurant's tenant context, after checking access. */
+        post: operations["site_image_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/suppliers/": {
         parameters: {
             query?: never;
@@ -4440,9 +4561,33 @@ export interface components {
             name: string;
             position?: number;
         };
+        FloorLayout: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            floor_id: string;
+            readonly name: string;
+            readonly width: number;
+            readonly depth: number;
+            objects: components["schemas"]["LayoutObject"][];
+            readonly is_active: boolean;
+            readonly version: number;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        FloorLayoutList: {
+            results: components["schemas"]["FloorLayout"][];
+        };
         FloorList: {
             results: components["schemas"]["Floor"][];
         };
+        /**
+         * @description * `modern` - Modern
+         *     * `classic` - Classic
+         *     * `round` - Round
+         * @enum {string}
+         */
+        FontEnum: "modern" | "classic" | "round";
         GrantInput: {
             areas: components["schemas"]["SupportAreaEnum"][];
             hours: number;
@@ -4538,6 +4683,52 @@ export interface components {
             name: string;
             slug: string;
         };
+        LayoutChange: {
+            name: string;
+            width: number;
+            depth: number;
+            objects: components["schemas"]["LayoutObject"][];
+            /** @description The version these changes are based on */
+            version: number;
+        };
+        LayoutInput: {
+            name: string;
+            width: number;
+            depth: number;
+            objects: components["schemas"]["LayoutObject"][];
+        };
+        LayoutObject: {
+            id: string;
+            kind: components["schemas"]["LayoutObjectKindEnum"];
+            x: number;
+            y: number;
+            width: number;
+            depth: number;
+            /** @default 0 */
+            rotation: number;
+            /** Format: uuid */
+            table_id?: string | null;
+            /** @default  */
+            label: string;
+        };
+        /**
+         * @description * `round_table` - round_table
+         *     * `square_table` - square_table
+         *     * `chair` - chair
+         *     * `sofa` - sofa
+         *     * `wall` - wall
+         *     * `door` - door
+         *     * `window` - window
+         *     * `counter` - counter
+         *     * `bar` - bar
+         *     * `plant` - plant
+         *     * `stairs` - stairs
+         *     * `toilet` - toilet
+         *     * `kitchen` - kitchen
+         *     * `text` - text
+         * @enum {string}
+         */
+        LayoutObjectKindEnum: "round_table" | "square_table" | "chair" | "sofa" | "wall" | "door" | "window" | "counter" | "bar" | "plant" | "stairs" | "toilet" | "kitchen" | "text";
         /** @description A dish someone wants. There is no price here on purpose: the server decides it. */
         LineInput: {
             /** Format: uuid */
@@ -5212,6 +5403,13 @@ export interface components {
             readonly logo: string | null;
             profile: components["schemas"]["PublicProfile"];
             branches: components["schemas"]["PublicBranch"][];
+            site: components["schemas"]["PublicSite"];
+        };
+        PublicSite: {
+            brand_color: string;
+            accent_color: string;
+            font: components["schemas"]["FontEnum"];
+            sections: components["schemas"]["Section"][];
         };
         PublicTable: {
             label: string;
@@ -5262,6 +5460,10 @@ export interface components {
          * @enum {string}
          */
         PurchaseStatusEnum: "ordered" | "received" | "cancelled";
+        Question: {
+            question: string;
+            answer: string;
+        };
         Reason: {
             /** @default  */
             reason: string;
@@ -5600,6 +5802,40 @@ export interface components {
             results: components["schemas"]["Listing"][];
             total: number;
         };
+        /** @description One part of the page. Each kind uses some of the fields, and the others stay empty. */
+        Section: {
+            id: string;
+            kind: components["schemas"]["SectionKindEnum"];
+            /** @default true */
+            is_visible: boolean;
+            /** @default  */
+            title: string;
+            /** @default  */
+            body: string;
+            images?: components["schemas"]["SectionImage"][];
+            item_ids?: string[];
+            questions?: components["schemas"]["Question"][];
+        };
+        SectionImage: {
+            /** Format: uuid */
+            id: string;
+            /** @default  */
+            caption: string;
+            readonly url: string;
+        };
+        /**
+         * @description * `menu` - menu
+         *     * `reviews` - reviews
+         *     * `text` - text
+         *     * `picture` - picture
+         *     * `gallery` - gallery
+         *     * `highlights` - highlights
+         *     * `hours` - hours
+         *     * `questions` - questions
+         *     * `reserve` - reserve
+         * @enum {string}
+         */
+        SectionKindEnum: "menu" | "reviews" | "text" | "picture" | "gallery" | "highlights" | "hours" | "questions" | "reserve";
         /**
          * @description * `customer` - Customer
          *     * `bot` - Bot
@@ -5717,6 +5953,28 @@ export interface components {
          * @enum {string}
          */
         SimulatedStatusEnum: "waiting" | "paid" | "refused";
+        Site: {
+            brand_color: string;
+            accent_color: string;
+            font: components["schemas"]["FontEnum"];
+            sections: components["schemas"]["Section"][];
+            /** @description The version these changes are based on */
+            version: number;
+        };
+        SiteEditor: {
+            brand_color: string;
+            accent_color: string;
+            font: components["schemas"]["FontEnum"];
+            sections: components["schemas"]["Section"][];
+            /** @description The version these changes are based on */
+            version: number;
+            readonly images: components["schemas"]["SiteImage"][];
+        };
+        SiteImage: {
+            /** Format: uuid */
+            id: string;
+            readonly url: string;
+        };
         SoldDish: {
             name: string;
             quantity: number;
@@ -8600,6 +8858,131 @@ export interface operations {
             };
         };
     };
+    layout_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                floor_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorLayoutList"];
+                };
+            };
+        };
+    };
+    layout_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                floor_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorLayout"];
+                };
+            };
+        };
+    };
+    layout_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                floor_id: string;
+                layout_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorLayout"];
+                };
+            };
+        };
+    };
+    layout_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                floor_id: string;
+                layout_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorLayout"];
+                };
+            };
+        };
+    };
+    layout_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                floor_id: string;
+                layout_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     floor_change: {
         parameters: {
             query?: never;
@@ -8782,6 +9165,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    active_layouts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorLayoutList"];
                 };
             };
         };
@@ -11809,6 +12214,77 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    site: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteEditor"];
+                };
+            };
+        };
+    };
+    site_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Site"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteEditor"];
+                };
+            };
+        };
+    };
+    site_image_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImageUpload"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteImage"];
+                };
             };
         };
     };

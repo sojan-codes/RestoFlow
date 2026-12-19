@@ -3179,6 +3179,205 @@ paths:
               schema:
                 $ref: '#/components/schemas/Floor'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{floor_id}/layouts/:
+    get:
+      operationId: layout_list
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: floor_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloorLayoutList'
+          description: ''
+    post:
+      operationId: layout_add
+      description: The first layout of a floor is active at once.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: floor_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LayoutInput'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloorLayout'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{floor_id}/layouts/{layout_id}/:
+    put:
+      operationId: layout_change
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: floor_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: layout_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LayoutChange'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloorLayout'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{floor_id}/layouts/{layout_id}/activate/:
+    post:
+      operationId: layout_activate
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: floor_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: layout_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloorLayout'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{floor_id}/layouts/{layout_id}/remove/:
+    post:
+      operationId: layout_remove
+      description: For paths that also contain {branch_id}. The permission is checked
+        at that branch.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: floor_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: layout_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/floors/{record_id}/:
     put:
       operationId: floor_change
@@ -3453,6 +3652,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/layouts/:
+    get:
+      operationId: active_layouts
+      description: The active layouts of every floor, for showing them live.
+      parameters:
+      - in: path
+        name: branch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloorLayoutList'
           description: ''
   /api/v1/restaurants/{restaurant_id}/branches/{branch_id}/menu/:
     get:
@@ -7471,6 +7698,84 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/restaurants/{restaurant_id}/site/:
+    get:
+      operationId: site
+      description: The public page, as the owner edits it. Saving publishes it.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteEditor'
+          description: ''
+    put:
+      operationId: site_change
+      description: The public page, as the owner edits it. Saving publishes it.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Site'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteEditor'
+          description: ''
+  /api/v1/restaurants/{restaurant_id}/site/images/:
+    post:
+      operationId: site_image_add
+      description: Runs the whole request in the restaurant's tenant context, after
+        checking access.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImageUpload'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteImage'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/suppliers/:
     get:
       operationId: supplier_list
@@ -9707,6 +10012,58 @@ components:
       required:
       - id
       - name
+    FloorLayout:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        floor_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          readOnly: true
+        width:
+          type: integer
+          readOnly: true
+        depth:
+          type: integer
+          readOnly: true
+        objects:
+          type: array
+          items:
+            $ref: '#/components/schemas/LayoutObject'
+        is_active:
+          type: boolean
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - depth
+      - floor_id
+      - id
+      - is_active
+      - name
+      - objects
+      - updated_at
+      - version
+      - width
+    FloorLayoutList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FloorLayout'
+      required:
+      - results
     FloorList:
       type: object
       properties:
@@ -9716,6 +10073,16 @@ components:
             $ref: '#/components/schemas/Floor'
       required:
       - results
+    FontEnum:
+      enum:
+      - modern
+      - classic
+      - round
+      type: string
+      description: |-
+        * `modern` - Modern
+        * `classic` - Classic
+        * `round` - Round
     GrantInput:
       type: object
       properties:
@@ -9959,6 +10326,132 @@ components:
       - id
       - name
       - slug
+    LayoutChange:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        width:
+          type: integer
+          maximum: 10000
+          minimum: 200
+        depth:
+          type: integer
+          maximum: 10000
+          minimum: 200
+        objects:
+          type: array
+          items:
+            $ref: '#/components/schemas/LayoutObject'
+        version:
+          type: integer
+          description: The version these changes are based on
+      required:
+      - depth
+      - name
+      - objects
+      - version
+      - width
+    LayoutInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        width:
+          type: integer
+          maximum: 10000
+          minimum: 200
+        depth:
+          type: integer
+          maximum: 10000
+          minimum: 200
+        objects:
+          type: array
+          items:
+            $ref: '#/components/schemas/LayoutObject'
+      required:
+      - depth
+      - name
+      - objects
+      - width
+    LayoutObject:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[\w-]{1,40}$
+        kind:
+          $ref: '#/components/schemas/LayoutObjectKindEnum'
+        x:
+          type: integer
+          maximum: 10000
+          minimum: 0
+        y:
+          type: integer
+          maximum: 10000
+          minimum: 0
+        width:
+          type: integer
+          maximum: 10000
+          minimum: 5
+        depth:
+          type: integer
+          maximum: 10000
+          minimum: 5
+        rotation:
+          type: integer
+          maximum: 359
+          minimum: 0
+          default: 0
+        table_id:
+          type: string
+          format: uuid
+          nullable: true
+        label:
+          type: string
+          default: ''
+          maxLength: 40
+      required:
+      - depth
+      - id
+      - kind
+      - width
+      - x
+      - y
+    LayoutObjectKindEnum:
+      enum:
+      - round_table
+      - square_table
+      - chair
+      - sofa
+      - wall
+      - door
+      - window
+      - counter
+      - bar
+      - plant
+      - stairs
+      - toilet
+      - kitchen
+      - text
+      type: string
+      description: |-
+        * `round_table` - round_table
+        * `square_table` - square_table
+        * `chair` - chair
+        * `sofa` - sofa
+        * `wall` - wall
+        * `door` - door
+        * `window` - window
+        * `counter` - counter
+        * `bar` - bar
+        * `plant` - plant
+        * `stairs` - stairs
+        * `toilet` - toilet
+        * `kitchen` - kitchen
+        * `text` - text
     LineInput:
       type: object
       description: 'A dish someone wants. There is no price here on purpose: the server
@@ -11750,6 +12243,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicBranch'
+        site:
+          $ref: '#/components/schemas/PublicSite'
       required:
       - branches
       - city
@@ -11759,7 +12254,26 @@ components:
       - logo
       - name
       - profile
+      - site
       - slug
+    PublicSite:
+      type: object
+      properties:
+        brand_color:
+          type: string
+        accent_color:
+          type: string
+        font:
+          $ref: '#/components/schemas/FontEnum'
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+      required:
+      - accent_color
+      - brand_color
+      - font
+      - sections
     PublicTable:
       type: object
       properties:
@@ -11888,6 +12402,18 @@ components:
         * `ordered` - Ordered
         * `received` - Received
         * `cancelled` - Cancelled
+    Question:
+      type: object
+      properties:
+        question:
+          type: string
+          maxLength: 200
+        answer:
+          type: string
+          maxLength: 1000
+      required:
+      - answer
+      - question
     Reason:
       type: object
       properties:
@@ -12728,6 +13254,82 @@ components:
       required:
       - results
       - total
+    Section:
+      type: object
+      description: One part of the page. Each kind uses some of the fields, and the
+        others stay empty.
+      properties:
+        id:
+          type: string
+          pattern: ^[\w-]{1,40}$
+        kind:
+          $ref: '#/components/schemas/SectionKindEnum'
+        is_visible:
+          type: boolean
+          default: true
+        title:
+          type: string
+          default: ''
+          maxLength: 100
+        body:
+          type: string
+          default: ''
+          maxLength: 3000
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/SectionImage'
+        item_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 8
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+      required:
+      - id
+      - kind
+    SectionImage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caption:
+          type: string
+          default: ''
+          maxLength: 150
+        url:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - url
+    SectionKindEnum:
+      enum:
+      - menu
+      - reviews
+      - text
+      - picture
+      - gallery
+      - highlights
+      - hours
+      - questions
+      - reserve
+      type: string
+      description: |-
+        * `menu` - menu
+        * `reviews` - reviews
+        * `text` - text
+        * `picture` - picture
+        * `gallery` - gallery
+        * `highlights` - highlights
+        * `hours` - hours
+        * `questions` - questions
+        * `reserve` - reserve
     SenderEnum:
       enum:
       - customer
@@ -13008,6 +13610,72 @@ components:
         * `waiting` - Waiting
         * `paid` - Paid
         * `refused` - Refused
+    Site:
+      type: object
+      properties:
+        brand_color:
+          type: string
+          maxLength: 7
+        accent_color:
+          type: string
+          maxLength: 7
+        font:
+          $ref: '#/components/schemas/FontEnum'
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+        version:
+          type: integer
+          description: The version these changes are based on
+      required:
+      - accent_color
+      - brand_color
+      - font
+      - sections
+      - version
+    SiteEditor:
+      type: object
+      properties:
+        brand_color:
+          type: string
+          maxLength: 7
+        accent_color:
+          type: string
+          maxLength: 7
+        font:
+          $ref: '#/components/schemas/FontEnum'
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+        version:
+          type: integer
+          description: The version these changes are based on
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiteImage'
+          readOnly: true
+      required:
+      - accent_color
+      - brand_color
+      - font
+      - images
+      - sections
+      - version
+    SiteImage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - url
     SoldDish:
       type: object
       properties:

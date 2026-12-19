@@ -40,6 +40,12 @@ const RESTAURANT = {
   logo: null,
   profile: { description: '', phone: '', email: '' },
   branches: [BRANCH],
+  site: {
+    brand_color: '#7a1f2b',
+    accent_color: '#ffb31f',
+    font: 'modern',
+    sections: [{ id: 'menu', kind: 'menu', is_visible: true }],
+  },
 }
 const MOMO = {
   id: 'momo',

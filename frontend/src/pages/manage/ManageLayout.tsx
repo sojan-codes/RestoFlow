@@ -11,9 +11,11 @@ import {
   ConciergeBell,
   Crown,
   Gift,
+  Globe,
   HandCoins,
   HardDriveDownload,
   LayoutDashboard,
+  LayoutGrid,
   LifeBuoy,
   ListTodo,
   MessageSquareWarning,
@@ -187,6 +189,8 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
     entries: [
       ['menu', 'Menu and prices', BookOpenText, 'menu.edit'],
       ['tables', 'Tables and QR codes', QrCode, 'table.manage'],
+      ['floor-plan', 'Floor plans', LayoutGrid, 'floor.edit'],
+      ['website', 'Website', Globe, 'site.edit'],
       ['offers', 'Discounts and coupons', TicketPercent, 'discount.manage'],
       ['loyalty', 'Loyalty points', Gift, 'loyalty.manage'],
       ['chatbot', 'Chatbot', Bot, 'conversation.takeover'],
@@ -229,7 +233,7 @@ function ManageShell() {
   function visible(atBranch: boolean | undefined, path: string, need: Need) {
     if (need === 'staff') return isMember && !!branch
     if (need === 'member') return !atBranch || !!branch
-    if (atBranch || path === 'tables') return !!branch && can(access, need, branch.id)
+    if (atBranch || path === 'tables' || path === 'floor-plan') return !!branch && can(access, need, branch.id)
     return need === 'staff.view' ? can(access, need) : canEverywhere(access, need)
   }
 

@@ -141,6 +141,7 @@ Known limits:
 | A public page showing private data | Public views name each field, and run in the restaurant's tenant context | Built |
 | Listing a restaurant that does not want it | Owners choose to be listed. A suspended restaurant has no public page. | Built |
 | A harmful or revealing upload | Only pictures, at most 8 MB, always drawn anew without their metadata | Built |
+| A script on a restaurant's page | Sections are plain text and IDs, checked by kind. Colours must be colours. | Built |
 | A misused QR code | It only opens ordering at one table, and can be replaced | Built |
 
 ### Ordering

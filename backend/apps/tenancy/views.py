@@ -17,6 +17,7 @@ from apps.core.errors import validated
 from apps.core.images import ImageUploadSerializer, delete_image, store_image
 from apps.core.pagination import PageQuerySerializer, newest_first
 from apps.discovery.tasks import refresh_listing
+from apps.website.services import public_site
 
 from .models import Branch, Restaurant, RestaurantProfile
 from .public import PublicRestaurantView
@@ -203,4 +204,5 @@ class PublicPageView(PublicRestaurantView):
     def get(self, request, slug):
         self.restaurant.profile = RestaurantProfile.objects.first() or RestaurantProfile()
         self.restaurant.branches = Branch.objects.filter(is_active=True).order_by("name")
+        self.restaurant.site = public_site()
         return Response(PublicRestaurantSerializer(self.restaurant).data)

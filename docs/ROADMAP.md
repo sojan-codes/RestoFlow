@@ -55,7 +55,7 @@ Reservations, reviews, complaints, loyalty, rule-based chatbot, live chat with m
 
 *Done when:* a customer can move from chatbot to a person, and staff can close the conversation with its history kept.
 
-## Phase 7: Floor plans and website builder
+## Phase 7: Floor plans and website builder (complete)
 
 2D floor editor, 3D preview, live occupancy on the plan, branding, website sections.
 

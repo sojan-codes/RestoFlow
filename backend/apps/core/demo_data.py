@@ -370,3 +370,21 @@ TEAM_MESSAGES = [
     ("Chef", "Noted. I will mark the Thakali set as sold out until then."),
     ("Waiter", "Terrace is set up. Table 8 wobbles, somebody please look at it."),
 ]
+SITE = {
+    "colors": ("#9c3d1e", "#ffd166"),
+    "dishes": ["Thakali set", "Chicken choila", "Dal bhat", "Buff momo"],
+    "title": "From Mustang to Thamel",
+    "story": (
+        "Our family kept an inn on the old salt route. We still grind our own timur, dry our own "
+        "gundruk, and cook the lentils slowly on a low flame.\n\nCome hungry: the rice is free "
+        "to refill."
+    ),
+    "picture": "thakali-set",
+    "caption": "A Thakali set with mutton curry",
+    "reserve": "The terrace fills up quickly on clear evenings.",
+    "questions": [
+        ("Do you have vegetarian food?", "Yes, about half of the menu. Just ask about ghee."),
+        ("Can we bring children?", "Please do. We have high chairs and mild dishes."),
+        ("Do you take large groups?", "Up to 30 people. Write to us a few days before."),
+    ],
+}

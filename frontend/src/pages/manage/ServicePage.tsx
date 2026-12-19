@@ -15,10 +15,11 @@ import {
   UtensilsCrossed,
   WifiOff,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 import { ApiError, apiGet, apiPost, type Schemas } from '../../api/client'
+import { FloorView } from '../../components/floor/FloorView'
 import { Select } from '../../components/form'
 import {
   Badge,
@@ -28,7 +29,9 @@ import {
   ErrorNotice,
   Loading,
   PageHeader,
+  Segments,
 } from '../../components/ui'
+import type { Look } from '../../lib/floor'
 import { formatMoney } from '../../lib/format'
 import { useBranch, useRestaurant } from '../../lib/restaurant'
 import {
@@ -55,6 +58,13 @@ const CALL = {
   cleaning: { label: 'Table needs a wipe', icon: Sparkles },
 }
 
+const VIEWS = [
+  ['list', 'List'],
+  ['plan', 'Plan'],
+  ['3d', '3D'],
+] as const
+type View = (typeof VIEWS)[number][0]
+
 /** What waiters and managers look at all evening: who sits where, and who needs something. */
 export function ServicePage() {
   const { restaurant } = useRestaurant()
@@ -69,12 +79,59 @@ export function ServicePage() {
   const opened = sessions.data?.find((session) => session.id === openId)
   const pickups = sessions.data?.filter((session) => session.kind === 'pickup') ?? []
   const seat = useStep()
+  const [view, setView] = useState<View>(
+    () => VIEWS.find(([name]) => name === localStorage.getItem('service-view'))?.[0] ?? 'list',
+  )
+  const [free, setFree] = useState<string | null>(null)
+  const freeOne = tables.data?.tables.find((table) => table.id === free)
+  const layouts = useQuery({
+    queryKey: ['tables', branch.id, 'layouts'],
+    queryFn: ({ signal }) => apiGet<Schemas['FloorLayoutList']>(`${branchApi}/layouts/`, signal),
+    select: (data) => data.results,
+    enabled: allowed('table.view'),
+  })
+  const rows = sessions.data
+  const look = useCallback(
+    (table: Schemas['DiningTable']): Look => {
+      const session = rows?.find((entry) => entry.table_id === table.id)
+      if (session) {
+        const { fill, ink, text } = mood(session)
+        return { fill, ink, note: text }
+      }
+      return table.cleaning_status === 'clean'
+        ? { fill: '#ffffff', ink: '#15211c', note: 'Free' }
+        : { fill: '#fff0cf', ink: '#865200', note: 'Needs cleaning' }
+    },
+    [rows],
+  )
+  function pick(table: Schemas['DiningTable']) {
+    const session = rows?.find((entry) => entry.table_id === table.id)
+    if (session) setOpenId(session.id)
+    else setFree(table.id)
+  }
 
   async function sitDown(tableId: string) {
     const session = await apiPost<Session>(`${branchApi}/sessions/`, { table_id: tableId })
     await sessions.refetch()
+    setFree(null)
     setOpenId(session.id)
   }
+
+  const freeTable = (table: Schemas['DiningTable']) => (
+    <FreeTable
+      table={table}
+      onSeat={allowed('order.create') ? () => sitDown(table.id) : undefined}
+      onClean={
+        allowed('table.status')
+          ? () =>
+              step.mutate({
+                path: `tables/${table.id}/cleaning`,
+                data: { cleaning_status: 'clean' },
+              })
+          : undefined
+      }
+    />
+  )
 
   const taken = sessions.data?.filter((session) => session.kind === 'dine_in').length ?? 0
   const ready =
@@ -149,49 +206,71 @@ export function ServicePage() {
           </ul>
         </section>
       )}
+      {!!layouts.data?.length && (
+        <div className="mb-5">
+          <Segments
+            label="Show the tables"
+            value={view}
+            onChange={(next) => {
+              localStorage.setItem('service-view', next)
+              setView(next)
+            }}
+            options={VIEWS}
+          />
+        </div>
+      )}
       <div className="space-y-8">
         {sessions.data &&
-          tables.data?.floors.map((floor) => (
-            <section key={floor.id}>
-              <h2 className="mb-3 text-lg font-bold">{floor.name}</h2>
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {tables.data.tables
-                  .filter((table) => table.floor_id === floor.id)
-                  .map((table) => {
-                    const session = sessions.data.find((entry) => entry.table_id === table.id)
-                    return (
-                      <li key={table.id}>
-                        {session ? (
-                          <VisitTile
-                            session={session}
-                            now={now}
-                            currency={restaurant.currency}
-                            onOpen={() => setOpenId(session.id)}
-                          />
-                        ) : (
-                          <FreeTable
-                            table={table}
-                            onSeat={
-                              allowed('order.create') ? () => sitDown(table.id) : undefined
-                            }
-                            onClean={
-                              allowed('table.status')
-                                ? () =>
-                                    step.mutate({
-                                      path: `tables/${table.id}/cleaning`,
-                                      data: { cleaning_status: 'clean' },
-                                    })
-                                : undefined
-                            }
-                          />
-                        )}
-                      </li>
-                    )
-                  })}
-              </ul>
-            </section>
-          ))}
+          tables.data?.floors.map((floor) => {
+            const here = tables.data.tables.filter((table) => table.floor_id === floor.id)
+            const layout =
+              view === 'list' ? null : layouts.data?.find((entry) => entry.floor_id === floor.id)
+            const drawn = new Set(layout?.objects.map((thing) => thing.table_id))
+            return (
+              <section key={floor.id}>
+                <h2 className="mb-3 text-lg font-bold">{floor.name}</h2>
+                {layout && (
+                  <div className="mb-3 rounded-lg border border-line bg-surface p-3 shadow-card">
+                    <FloorView
+                      flat={view === 'plan'}
+                      room={layout}
+                      tables={here}
+                      look={look}
+                      onPick={pick}
+                      label={`Plan of ${floor.name}. The list shows the same tables as buttons.`}
+                    />
+                  </div>
+                )}
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {here
+                    .filter((table) => !drawn.has(table.id))
+                    .map((table) => {
+                      const session = sessions.data.find((entry) => entry.table_id === table.id)
+                      return (
+                        <li key={table.id}>
+                          {session ? (
+                            <VisitTile
+                              session={session}
+                              now={now}
+                              currency={restaurant.currency}
+                              onOpen={() => setOpenId(session.id)}
+                            />
+                          ) : (
+                            freeTable(table)
+                          )}
+                        </li>
+                      )
+                    })}
+                </ul>
+              </section>
+            )
+          })}
       </div>
+      {freeOne && !rows?.some((entry) => entry.table_id === freeOne.id) && (
+        <Dialog title={`Table ${freeOne.label}`} onClose={() => setFree(null)}>
+          {freeTable(freeOne)}
+        </Dialog>
+      )}
       {opened && <VisitDialog session={opened} now={now} onClose={() => setOpenId(null)} />}
     </>
   )
@@ -245,15 +324,22 @@ function FreeTable({
 }
 
 /** The most urgent thing about a table, in one colour. */
-function mood(session: Session): { text: string; tone: string } {
+function mood(session: Session): { text: string; tone: string; fill: string; ink: string } {
   const statuses = session.orders.map((order) => order.status)
-  if (statuses.includes('ready')) return { text: 'Ready to serve', tone: 'bg-good text-white' }
-  if (statuses.includes('placed')) return { text: 'New order', tone: 'bg-accent text-[#2a1c00]' }
-  if (statuses.some((status) => OPEN_STATUSES.includes(status))) {
-    return { text: 'In the kitchen', tone: 'bg-info text-white' }
+  const white = { ink: '#ffffff' }
+  if (statuses.includes('ready')) {
+    return { text: 'Ready to serve', tone: 'bg-good text-white', fill: '#13754a', ...white }
   }
-  if (statuses.includes('served')) return { text: 'Served', tone: 'bg-brand text-white' }
-  return { text: 'Choosing', tone: 'bg-muted text-white' }
+  if (statuses.includes('placed')) {
+    return { text: 'New order', tone: 'bg-accent text-[#2a1c00]', fill: '#ffb31f', ink: '#2a1c00' }
+  }
+  if (statuses.some((status) => OPEN_STATUSES.includes(status))) {
+    return { text: 'In the kitchen', tone: 'bg-info text-white', fill: '#1d5c96', ...white }
+  }
+  if (statuses.includes('served')) {
+    return { text: 'Served', tone: 'bg-brand text-white', fill: '#0b6b50', ...white }
+  }
+  return { text: 'Choosing', tone: 'bg-muted text-white', fill: '#586860', ...white }
 }
 
 function VisitTile({

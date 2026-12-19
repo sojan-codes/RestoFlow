@@ -65,9 +65,10 @@ from apps.orders.models import (
     WaiterCall,
 )
 from apps.support.models import AccessGrant, SupportMessage, SupportTicket
-from apps.tables.models import DiningTable, Floor
+from apps.tables.models import DiningTable, Floor, FloorLayout
 from apps.tenancy.context import current_restaurant_id
 from apps.tenancy.models import Branch, Restaurant, RestaurantProfile
+from apps.website.models import Site, SiteImage
 from apps.workforce.models import (
     Expense,
     Salary,
@@ -109,6 +110,12 @@ EXPORTED = {
         ["id", "branch_id", "item_id", "is_available", "price_override"],
     ),
     "floors": (Floor, ["id", "branch_id", "name", "position"]),
+    "floor_plans": (
+        FloorLayout,
+        ["id", "floor_id", "name", "width", "depth", "objects_on_it", "is_active"],
+    ),
+    "website": (Site, ["id", "brand_color", "accent_color", "font", "sections"]),
+    "website_pictures": (SiteImage, ["id", "path", "created_at"]),
     "tables": (
         DiningTable,
         ["id", "branch_id", "floor_id", "label", "seats", "cleaning_status", "is_archived"],

@@ -15,6 +15,7 @@ from apps.notifications.models import Notification
 from apps.orders.models import IdempotencyKey, TableSession
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Restaurant
+from apps.website.services import delete_unused_images
 
 
 class Command(BaseCommand):
@@ -39,6 +40,7 @@ class Command(BaseCommand):
                 Conversation.objects.filter(
                     handler="bot", closed_at=None, last_message_at__lte=yesterday
                 ).update(closed_at=timezone.now())
+                delete_unused_images(before=yesterday)
                 # Pickups that were begun but never ordered.
                 TableSession.objects.filter(
                     kind="pickup", closed_at=None, orders=None, opened_at__lte=yesterday

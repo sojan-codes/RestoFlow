@@ -105,3 +105,31 @@ class TableQr(BranchModel):
             )
             .first()
         )
+
+
+class FloorLayout(BranchModel):
+    """Where things stand on a floor. A floor can have several, and shows the active one.
+
+    The objects are JSON, because nothing else refers to walls or plants. A table among them
+    names its DiningTable. Measures are whole centimetres, and x and y are an object's middle.
+    """
+
+    floor = models.ForeignKey(
+        Floor, on_delete=models.CASCADE, related_name="layouts", db_constraint=False
+    )
+    name = models.CharField(max_length=60)
+    width = models.PositiveIntegerField(default=1200)
+    depth = models.PositiveIntegerField(default=800)
+    objects_on_it = models.JSONField(default=list)
+    is_active = models.BooleanField(default=False)
+    version = models.PositiveIntegerField(default=1)  # Goes up with every change.
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta(BranchModel.Meta):
+        constraints = [
+            *BranchModel.Meta.constraints,
+            models.UniqueConstraint("floor", Lower("name"), name="layout_name_unique"),
+            models.UniqueConstraint(
+                fields=["floor"], condition=models.Q(is_active=True), name="layout_one_active"
+            ),
+        ]

@@ -158,7 +158,9 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `{r}/team-chat/` **(exists)** | Staff among themselves. `branch_id` chooses a room. | 6 |
 | `{r}/support/`, with `{id}/reply/`, `close/` **(exist)** | Ask the platform for help | 6 |
 | `{r}/support-access/`, with `{id}/approve/`, `refuse/`, `end/` **(exist)** | Who of the platform may look. Owner only. Approving needs a recent password. | 6 |
-| `{b}/floors/`, `{b}/floors/{id}/layouts/`, `{r}/site/` | Floor plans and website | 7 |
+| `{b}/layouts/` **(exists)** | The plans in use, one per floor | 7 |
+| `{b}/floors/{id}/layouts/`, with `{id}/`, `activate/`, `remove/` **(exist)** | Draw plans. A change names the `version` it is based on. | 7 |
+| `GET`, `PUT {r}/site/`, `POST {r}/site/images/` **(exist)** | Colours and sections of the public page, also with a `version`. Saving publishes. | 7 |
 | `{r}/reports/...` | Reports | 8 |
 
 ### Public ordering
@@ -166,7 +168,7 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | Path | Purpose | Phase |
 |---|---|---|
 | `GET /public/` **(exists)** | Restaurants that chose to be listed. Search with `q`. | 2 |
-| `GET /public/{slug}/`, `.../menu/?branch=`, `.../tables/{token}/` **(exist)** | Restaurant page, a branch's menu, and the table of a QR code | 2 |
+| `GET /public/{slug}/`, `.../menu/?branch=`, `.../tables/{token}/` **(exist)** | Restaurant page with its colours and sections, a branch's menu, and the table of a QR code | 2 |
 | `GET /discover/`, `GET /discover/home/` **(exist)** | Search listed restaurants by words, city, cuisine, distance, opening hours or pickup; and what the start page shows | 3 |
 | `POST /public/{slug}/sessions/` **(exists)** | Join a table with its QR token. Sets the guest's cookie. | 3 |
 | `POST /public/{slug}/pickup/` **(exists)** | Begin an order to pick up. Needs an account. | 3 |

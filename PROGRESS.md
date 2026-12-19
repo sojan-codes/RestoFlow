@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-19
 
-**Current phase:** Phases 1 to 6 are complete. Phase 7 (floor plans and website builder) is next.
+**Current phase:** Phases 1 to 7 are complete. Phase 8 (reports) is next.
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
@@ -137,15 +137,23 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - 741 backend and 33 frontend tests, and all of it clicked through in Chrome. A guest's message reached the staff after 0.3 seconds.
 - Two new blocks: `checks` runs every check side by side, `screens` photographs pages and reports errors. The backend tests now run in several processes, in about half the time.
 
+### Phase 7: floor plans and website builder
+
+- Plans for every floor, drawn by dragging tables, walls, doors, plants and more. With undo, exact measures, the keyboard, and several plans per floor.
+- The service screen shows the plan live, from above or in 3D: who sits where, what is ready, what needs cleaning. Pressing a table opens it.
+- The public page in the restaurant's own colours, with sections to choose from: favourite dishes, a story with a picture, gallery, questions, opening hours and more. The editor shows the real page while one types.
+- Two people who edit at the same time cannot overwrite each other.
+- 774 backend and 36 frontend tests, and all of it clicked through in Chrome.
+
 ## Not built yet
 
-No floor plans, website builder or reports yet. Redis has not been tried: development runs in one process.
+No reports yet. Redis has not been tried: development runs in one process.
 
 Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
 
 ## Next task
 
-Phase 7: 2D floor editor, 3D preview, live occupancy on the plan, branding and website sections. See `docs/ROADMAP.md`.
+Phase 8: revenue, expenses, profit, comparison of branches and periods, employee performance, platform analytics. See `docs/ROADMAP.md`.
 
 ## Decisions
 
@@ -187,6 +195,8 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D34: Hidden reviews still count.
 - D35: Loyalty points are a ledger.
 - D36: Support access is a kind of access, not a membership.
+- D37: A floor layout is one JSON document with a version.
+- D38: The website is made of typed sections, never of HTML.
 
 Made by the project owner on 2026-12-18:
 

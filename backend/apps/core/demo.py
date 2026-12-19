@@ -53,6 +53,7 @@ from .demo_guests import (
     create_reviews,
     member_of,
 )
+from .demo_places import create_plans, create_site
 from .images import store_image
 
 PICTURES = Path(__file__).parent / "demo_images"
@@ -84,6 +85,7 @@ def fill(people):
             for branch in branches:
                 if not Floor.objects.filter(branch=branch).exists():
                     create_tables(restaurant, branch)
+                create_plans(restaurant, branch)
             if index == 0:
                 create_team(restaurant, branches[0], people)
                 create_stock(restaurant, branches[0], people)
@@ -99,6 +101,7 @@ def fill(people):
             if index == 0:
                 create_requests(restaurant, branches[0], people, guests)
                 create_messages(restaurant, branches[0], people)
+                create_site(restaurant, picture)
         refresh(restaurant.id)
 
 

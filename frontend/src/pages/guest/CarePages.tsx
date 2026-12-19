@@ -219,7 +219,7 @@ export function ComplaintDialog({ slug, visitId, restaurant, onClose }: VisitPro
   )
 }
 
-export function ReviewList({ slug }: { slug: string }) {
+export function ReviewList({ slug, title }: { slug: string; title?: string }) {
   const list = useInfiniteQuery({
     queryKey: ['reviews', slug],
     queryFn: ({ pageParam, signal }) =>
@@ -238,7 +238,7 @@ export function ReviewList({ slug }: { slug: string }) {
   return (
     <section className="mt-14" aria-labelledby="reviews">
       <h2 id="reviews" className="mb-5 text-2xl font-bold tracking-tight">
-        What guests say
+        {title || 'What guests say'}
       </h2>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((review) => (

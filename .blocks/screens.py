@@ -18,7 +18,7 @@
 # logins = { type = "str", default = ".local/demo-logins.txt", help = "File written by manage.py seed_demo" }
 #
 # [stamp]
-# verified = "481b4bf9a79a"
+# verified = "6e489db71252"
 # ///
 """Take pictures of pages of the running development app, and notice what is wrong with them."""
 import argparse
@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PYTHON = ROOT / "backend" / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 HEIGHTS = {True: 844, False: 900}  # A phone, and a computer.
 COLUMNS = {True: 5, False: 3}
-IGNORED = re.compile(r"React DevTools|\[vite\]|WebSocket connection .* closed before")
+IGNORED = re.compile(r"React DevTools|\[vite\]|WebSocket connection .* closed before|status of 401")
 
 
 def sign_in(page, args):

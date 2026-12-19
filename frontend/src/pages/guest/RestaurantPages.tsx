@@ -20,9 +20,11 @@ import { useAction } from '../../lib/action'
 import { Picture, cuisineLabel } from '../../lib/brand'
 import { DAYS, dayText, isOpen, type Hours } from '../../lib/hours'
 import { useMe } from '../../lib/session'
+import { Themed } from '../../lib/theme'
 import { useStoreVisit, useVisit, type Visit } from '../../lib/visit'
-import { ChatWindow, ReserveDialog, ReviewList } from './CarePages'
-import { MenuList, useBranchChoice } from './MenuPages'
+import { ChatWindow, ReserveDialog } from './CarePages'
+import { useBranchChoice } from './MenuPages'
+import { SiteSections } from './SiteSections'
 
 type Restaurant = Schemas['PublicRestaurant']
 type Branch = Schemas['PublicBranch']
@@ -39,7 +41,9 @@ export function usePublicRestaurant(slug: string) {
 export function WithRestaurant({ children }: { children: (restaurant: Restaurant) => ReactNode }) {
   const { slug = '' } = useParams()
   const restaurant = usePublicRestaurant(slug)
-  if (restaurant.data) return children(restaurant.data)
+  if (restaurant.data) {
+    return <Themed theme={restaurant.data.site}>{children(restaurant.data)}</Themed>
+  }
   const missing = restaurant.error instanceof ApiError && restaurant.error.status === 404
   return (
     <main className="mx-auto max-w-xl px-5 py-16">
@@ -68,7 +72,15 @@ export function RestaurantPage() {
   )
 }
 
-function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
+/** The page of a restaurant. The preview in the website editor shows it without its chat. */
+export function RestaurantView({
+  restaurant,
+  preview,
+}: {
+  restaurant: Restaurant
+  preview?: boolean
+}) {
+  const Frame = preview ? 'div' : 'main'
   const [branch, setBranch] = useBranchChoice(restaurant.branches)
   const [dish, setDish] = useState<Offer | null>(null)
   const [pickup, setPickup] = useState(false)
@@ -77,6 +89,7 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
   const hours = (branch?.opening_hours ?? {}) as Hours
   const open = !!branch && isOpen(hours, branch.timezone)
   const canOrder = !!branch?.accepts_pickup && open
+  const reservable = !!branch && Object.values(hours).some((spans) => spans.length > 0)
 
   const order = visit.data ? (
     <ButtonLink to={`/r/${restaurant.slug}/visit`} variant="accent" size="large">
@@ -89,7 +102,7 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
   ) : null
 
   return (
-    <main>
+    <Frame>
       <div className="@container relative h-52 overflow-hidden sm:h-72">
         <Picture src={restaurant.cover_image} name={restaurant.name} eager className="size-full" />
         <div className="absolute inset-0 bg-linear-to-t from-deep/80 via-deep/15 to-transparent" />
@@ -121,7 +134,7 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
             </div>
             <div className="flex flex-wrap gap-3">
               {order}
-              {branch && Object.values(hours).some((spans) => spans.length > 0) && (
+              {reservable && (
                 <Button size="large" onClick={() => setReserving(true)}>
                   <CalendarPlus aria-hidden /> Reserve a table
                 </Button>
@@ -153,13 +166,13 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
                 To order here, scan the code on your table.
               </p>
             )}
-            <MenuList
-              slug={restaurant.slug}
-              branchId={branch.id}
-              currency={restaurant.currency}
+            <SiteSections
+              sections={restaurant.site.sections}
+              restaurant={restaurant}
+              branch={branch}
               onPick={setDish}
+              onReserve={reservable ? () => setReserving(true) : undefined}
             />
-            <ReviewList slug={restaurant.slug} />
           </div>
         )}
       </div>
@@ -179,7 +192,7 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
           }
         />
       )}
-      {branch && (
+      {branch && !preview && (
         <ChatWindow slug={restaurant.slug} name={restaurant.name} branchId={branch.id} />
       )}
       {reserving && branch && (
@@ -193,7 +206,7 @@ function RestaurantView({ restaurant }: { restaurant: Restaurant }) {
       {pickup && branch && (
         <PickupDialog restaurant={restaurant} branch={branch} onClose={() => setPickup(false)} />
       )}
-    </main>
+    </Frame>
   )
 }
 
