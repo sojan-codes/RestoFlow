@@ -6,6 +6,36 @@ Last updated: 2026-12-19
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
+## Paused on 2026-12-19: start here
+
+**State.** Development is paused at the project owner's request, with everything committed on `main` and nothing half done. The last code commit is `f746fd3` (Phase 9). Nothing is published: there is no Git remote. No migration is waiting. At that commit all checks passed: 833 backend tests, 40 frontend tests, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
+
+**Finished:** Phases 0 to 9 as listed below. **Unfinished:** only what "Not done, and why" lists.
+
+**To start working again**, from the project folder:
+
+1. `powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1 start`. All servers and the database were stopped.
+2. `git status` must be clean, and `git log -1` shows the pause commit.
+3. `backend/.venv/Scripts/python .blocks/checks.py` runs every check in about two minutes.
+4. To use the site, start the three programs under "Running it" in `README.md`. One small job waits in the queue and runs once the worker starts. The demo sign-ins are in `.local/demo-logins.txt`.
+
+**Next steps, in this order.** The first three need the project owner.
+
+1. Answer the open questions at the end of this file: tax and invoice rules, audit retention, rejected applications.
+2. Provide a Linux test server with Docker, a domain name and an SMTP account.
+3. Decide about a real payment provider, which needs a merchant account and may cost fees.
+4. Then install on the test server by following `docs/INSTALL.md`, and correct `deploy/` where it does not work. Send a real email, and make and restore a backup there.
+5. Arrange the external security review, and go through `docs/SECURITY.md`, section 6.
+
+**Known issues**
+
+- The files in `deploy/` and the commands in `docs/INSTALL.md` that use Docker have never been run.
+- The click-throughs in Chrome were done with throwaway scripts that are not in the repository. There are no automatic browser tests.
+- Loyalty points stay after a refund. Someone has to take them away by hand.
+- `scripts/load_test.py` leaves its orders behind as completed, unpaid visits. The demo restaurant has about 24 of them from 2026-12-19, so its reports count a few orders too many.
+- On Windows, stopping `npm run dev` or `npm run preview` from outside can leave its `node` process on port 5173 or 4173.
+- The limits of each security measure are in `docs/SECURITY.md`.
+
 ## Done
 
 ### Phase 0: planning and foundation
@@ -179,7 +209,7 @@ Known limits are listed in `docs/SECURITY.md`.
 
 ## Next
 
-Nothing is left to build from the roadmap that does not need a decision, an account or a server. `docs/INSTALL.md` describes the first installation, and the questions at the end of this file need answers before real guests come.
+See "Paused on 2026-12-19" at the top for the exact steps. Nothing is left to build from the roadmap that does not need a decision, an account or a server. `docs/INSTALL.md` describes the first installation, and the questions at the end of this file need answers before real guests come.
 
 ## Decisions
 
