@@ -200,6 +200,7 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
   - Floor plans kept their old width when a window got narrower, as when a tablet is turned.
   - In production, requests with a wrong host name filled the log with tracebacks, and the logs of the app and of the proxy held the addresses of table codes and receipts.
 - A refund takes the loyalty points of that bill back in proportion, and returns points spent on it once all of its money is given back. Nobody falls below zero.
+- Reading the container files again: `.dockerignore` now keeps `.env` and local programs out of the images, the database counts as ready only once its roles exist, and the role script works however the PostgreSQL image calls it. This was checked by reading and in parts, not by starting containers.
 - The load test cancels its orders at the end.
 - 839 backend, 40 frontend and 31 browser tests.
 

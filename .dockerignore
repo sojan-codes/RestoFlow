@@ -1,0 +1,15 @@
+# Keeps secrets, data and programs of this computer out of the images. Their builds need only
+# what is in Git.
+.git
+.local
+.blocks
+docs
+**/.env
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/node_modules
+frontend/dist
+backend/tests
+backend/browser_tests
