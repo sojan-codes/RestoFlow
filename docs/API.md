@@ -166,6 +166,7 @@ Each needs a recent password.
 | `{r}/payroll/`, with `{member}/salary/`, `{member}/payments/` **(exist)** | Pay | 5 |
 | `{b}/colleagues/`, `{r}/notifications/` **(exist)** | Names of those who work here; one's own notices | 5 |
 | `{b}/reservations/`, with `{id}/step/` **(exist)** | Reservations from today on, or of chosen days; confirm, decline, cancel, seat, missed | 6 |
+| `{r}/reservations/waiting/` **(exists)** | At which branches guests wait for an answer | 6 |
 | `{r}/reviews/`, `{r}/complaints/` **(exist)** | Those of every branch where one may handle them. `id` gives a single one, and `resolved` filters complaints. | 6 |
 | `{b}/reviews/`, with `{id}/answer/` **(exist)** | Reviews of one branch; reply or hide one | 6 |
 | `{b}/complaints/`, `{b}/complaints/{id}/` **(exist)** | Complaints at one branch, who handles them, and the answer to the guest | 6 |

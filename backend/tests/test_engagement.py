@@ -118,6 +118,23 @@ class TestReservations:
     def test_wishes_that_make_no_sense(self, shop, browser, path, changes):
         assert browser.post(path, wish(shop, **changes)).status_code == 400
 
+    def test_requests_at_another_branch_are_announced(self, shop, b, owner, browser, path):
+        def waiting(staff):
+            answer = staff.get("reservations/waiting/").json()
+            return {row["branch"]["name"]: row["count"] for row in answer["results"]}
+
+        assert waiting(owner) == {}
+        browser.post(path, wish(shop))
+        there = wish(shop, branch_id=str(shop.second.id))
+        made = [browser.post(path, there).json() for _ in range(2)]
+        assert waiting(owner) == {shop.main.name: 1, shop.second.name: 2}
+        assert waiting(person(shop, "desk", P.RESERVATION_MANAGE)) == {shop.main.name: 1}
+        assert waiting(Staff(b.owner, b)) == {}
+        at_second = Staff(shop.owner, shop, shop.second)
+        for row in made:
+            at_second.do(f"reservations/{row['id']}/step/", {"status": "declined"})
+        assert waiting(owner) == {shop.main.name: 1}
+
     def test_not_while_closed(self, shop, browser, path):
         with tenant_context(shop.id):
             Branch.objects.update(opening_hours={})

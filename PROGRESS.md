@@ -8,7 +8,7 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 
 ## Start here
 
-**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 870 backend tests, 44 frontend tests, 26 browser tests, 36 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
+**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 871 backend tests, 44 frontend tests, 26 browser tests, 36 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
 
 **To start working again**, from the project folder:
 
@@ -224,9 +224,9 @@ The demo restaurant on this machine still has both sections, because it is the o
 
 **Complaints.** Already right: saved with guest, restaurant and visit, permissions, and that resolving needs an answer. Fixed or added: the list covers every branch, so an open complaint no longer hides behind the chosen one, or behind resolved ones on a later page; a notice opens the complaint; staff see table, time and order numbers; guests can complain when the food never came; they see "sent", "being looked into" and "resolved" apart, and get the answer by email.
 
-**Tests.** 870 backend, 44 frontend and 26 browser tests. `backend/browser_tests/test_voices.py` follows a review and a complaint from the guest's phone to the owner and back, and the section through the editor to the public page. It also passes with `--production`.
+**Tests.** 871 backend, 44 frontend and 26 browser tests. `backend/browser_tests/test_voices.py` follows a review and a complaint from the guest's phone to the owner and back, and the section through the editor to the public page. It also passes with `--production`.
 
-**Still open:** the reservations page shows only the chosen branch. A notice leads to the right one, but someone who opens the page at another branch does not see that a request is waiting.
+**Reservations** had the same trap. Their page stays a plan for one branch, but now says at which other branches a request is waiting, and leads there.
 
 ## Not done, and why
 

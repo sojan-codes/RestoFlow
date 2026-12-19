@@ -7887,6 +7887,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/StaffFiguresList'
           description: ''
+  /api/v1/restaurants/{restaurant_id}/reservations/waiting/:
+    get:
+      operationId: reservations_waiting
+      description: |-
+        At which branches guests wait for an answer. The plan for the day is made at each branch,
+        but a request must not go unseen because someone looks at another one.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingRequestsList'
+          description: ''
   /api/v1/restaurants/{restaurant_id}/reviews/:
     get:
       operationId: review_inbox
@@ -15487,6 +15511,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Waiter'
+      required:
+      - results
+    WaitingRequests:
+      type: object
+      properties:
+        branch:
+          $ref: '#/components/schemas/BranchName'
+        count:
+          type: integer
+      required:
+      - branch
+      - count
+    WaitingRequestsList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaitingRequests'
       required:
       - results
   securitySchemes:

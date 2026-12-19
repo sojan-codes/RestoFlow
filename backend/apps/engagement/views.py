@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
@@ -80,6 +80,38 @@ class ReservationStepSerializer(serializers.Serializer):
     )
     table_id = serializers.UUIDField(required=False, allow_null=True)
     answer = serializers.CharField(max_length=300, allow_blank=True, default="")
+
+
+class WaitingRequestsSerializer(serializers.Serializer):
+    branch = BranchNameSerializer()
+    count = serializers.IntegerField()
+
+
+class ReservationWaitingView(TenantAPIView):
+    """At which branches guests wait for an answer. The plan for the day is made at each branch,
+    but a request must not go unseen because someone looks at another one."""
+
+    any_branch = True
+    required_permissions = {"GET": P.RESERVATION_MANAGE}
+
+    @extend_schema(
+        operation_id="reservations_waiting", responses=list_of(WaitingRequestsSerializer)
+    )
+    def get(self, request, restaurant_id):
+        waiting = Reservation.objects.filter(
+            status=Reservation.Status.REQUESTED, starts_at__gte=timezone.now()
+        )
+        rows = (
+            where_allowed(waiting, self.access, P.RESERVATION_MANAGE)
+            .values("branch_id", "branch__name")
+            .annotate(count=Count("id"))
+            .order_by("branch__name")
+        )
+        found = [
+            {"branch": {"id": r["branch_id"], "name": r["branch__name"]}, "count": r["count"]}
+            for r in rows
+        ]
+        return Response({"results": WaitingRequestsSerializer(found, many=True).data})
 
 
 class ReservationListView(BranchAPIView):

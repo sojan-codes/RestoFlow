@@ -26,6 +26,7 @@ import {
   ErrorNotice,
   Loading,
   More,
+  Notice,
   PageHeader,
   Segments,
   Table,
@@ -51,7 +52,9 @@ const RESERVATION = {
 } as const
 
 export function ReservationsPage() {
+  const { api, id, setBranch } = useRestaurant()
   const { branch, branchApi } = useBranch()
+  useLiveBranch()
   // Empty for everything from today on.
   const [day, setDay] = useState('')
   const [adding, setAdding] = useState(false)
@@ -59,14 +62,21 @@ export function ReservationsPage() {
     row: Reservation
     status: Step
   } | null>(null)
-  const key = ['live', branch.id, 'reservations']
+  const key = ['reservations', id]
   const list = useQuery({
-    queryKey: [...key, day],
+    queryKey: [...key, branch.id, day],
     queryFn: ({ signal }) =>
       apiGet<Schemas['ReservationList']>(
         withQuery(`${branchApi}/reservations/`, { first: day, last: day }),
         signal,
       ),
+    refetchInterval: 60_000,
+  })
+  const elsewhere = useQuery({
+    queryKey: [...key, 'waiting'],
+    queryFn: ({ signal }) =>
+      apiGet<Schemas['WaitingRequestsList']>(`${api}/reservations/waiting/`, signal),
+    select: (data) => data.results.filter((row) => row.branch.id !== branch.id),
     refetchInterval: 60_000,
   })
   const step = useAction(
@@ -188,7 +198,20 @@ export function ReservationsPage() {
           </>
         }
       />
-      <ErrorNotice error={list.error ?? step.error} />
+      {elsewhere.data?.map((row) => (
+        <div key={row.branch.id} className="mb-4">
+          <Notice tone="warn">
+            <span className="flex flex-wrap items-center justify-between gap-3">
+              {row.count === 1 ? 'One request is' : `${row.count} requests are`} waiting at{' '}
+              {row.branch.name}.
+              <Button size="small" onClick={() => setBranch(row.branch.id)}>
+                Show {row.branch.name}
+              </Button>
+            </span>
+          </Notice>
+        </div>
+      ))}
+      <ErrorNotice error={list.error ?? elsewhere.error ?? step.error} />
       {list.isPending && <Loading />}
       {list.data && rows.length === 0 && (
         <Empty icon={CalendarDays} title={day ? 'Nothing on this day' : 'No reservations yet'}>

@@ -9,26 +9,25 @@ from playwright.sync_api import expect
 def test_a_guest_reserves_and_the_restaurant_confirms(site, visitor, home):
     guest = visitor("customer@demo.test", phone=True)
     guest.goto("/r/himal-kitchen")
+    guest.get_by_role("button", name="Thamel", exact=True).click()
     guest.get_by_role("button", name="Reserve a table").first.click()
     dialog = guest.get_by_role("dialog", name=re.compile("^Reserve a table"))
     dialog.get_by_label("Day").fill((date.today() + timedelta(days=6)).isoformat())
     dialog.get_by_label("How many people").fill("3")
     dialog.get_by_label("Name").fill("Sunita from the browser test")
     dialog.get_by_label("Phone").fill("+977 980 0000000")
+    desk = visitor("owner@demo.test")
+    desk.goto(f"{home}/reservations")
+    waiting = desk.get_by_text(re.compile("waiting at Thamel"))
+    expect(waiting).to_be_visible()
+    before = waiting.inner_text()
     dialog.get_by_role("button", name="Ask for this table").click()
     expect(dialog.get_by_text("Your request is on its way")).to_be_visible()
 
-    # Reservations belong to a branch. The page showed the first one, so look there.
-    desk = visitor("owner@demo.test")
-    desk.goto(f"{home}/reservations")
+    expect(waiting).not_to_have_text(before)
+    # The page was open all the time, at the other branch, and says where someone is waiting.
+    desk.get_by_role("button", name="Show Thamel").click()
     request = desk.get_by_role("listitem").filter(has_text="Sunita from the browser test")
-    branches = desk.get_by_label("Branch")
-    for name in branches.locator("option").all_inner_texts():
-        branches.select_option(label=name)
-        expect(desk.get_by_text(name, exact=True).last).to_be_visible()
-        desk.wait_for_load_state("networkidle")
-        if request.count():
-            break
     request.get_by_role("button", name="Confirm").click()
     answer = desk.get_by_role("dialog", name="Confirm the table")
     answer.get_by_label("Message to the guest").fill("See you on the terrace")

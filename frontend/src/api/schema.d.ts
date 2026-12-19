@@ -3792,6 +3792,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/reservations/waiting/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description At which branches guests wait for an answer. The plan for the day is made at each branch,
+         *     but a request must not go unseen because someone looks at another one.
+         */
+        get: operations["reservations_waiting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/reviews/": {
         parameters: {
             query?: never;
@@ -6849,6 +6869,13 @@ export interface components {
         };
         WaiterList: {
             results: components["schemas"]["Waiter"][];
+        };
+        WaitingRequests: {
+            branch: components["schemas"]["BranchName"];
+            count: number;
+        };
+        WaitingRequestsList: {
+            results: components["schemas"]["WaitingRequests"][];
         };
     };
     responses: never;
@@ -12968,6 +12995,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffFiguresList"];
+                };
+            };
+        };
+    };
+    reservations_waiting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingRequestsList"];
                 };
             };
         };

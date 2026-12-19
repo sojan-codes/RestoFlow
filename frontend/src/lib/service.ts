@@ -50,7 +50,7 @@ export function useLiveBranch(onEvent?: (event: LiveEvent) => void) {
       }
       if (event.type === 'notification.new') {
         // These lists have no event of their own. A notice comes with every new entry.
-        for (const key of ['notifications', 'manage-reviews', 'complaints']) {
+        for (const key of ['notifications', 'manage-reviews', 'complaints', 'reservations']) {
           void client.invalidateQueries({ queryKey: [key] })
         }
         return
