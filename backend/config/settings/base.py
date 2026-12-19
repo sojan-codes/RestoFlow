@@ -10,6 +10,8 @@ env = environ.Env()
 env.read_env(BASE_DIR / ".env")  # No-op when the file is absent; real env vars win.
 
 SECRET_KEY = env("DJANGO_SECRET_KEY")
+# Earlier keys, after a change. They open what was closed with them, and close nothing new.
+SECRET_KEY_FALLBACKS = env.list("DJANGO_SECRET_KEY_FALLBACKS", default=[])
 DEBUG = False
 ALLOWED_HOSTS: list[str] = []
 
@@ -72,7 +74,10 @@ if REDIS_URL:
     CHANNEL_LAYERS = {
         "default": {
             "BACKEND": "channels_redis.core.RedisChannelLayer",
-            "CONFIG": {"hosts": [REDIS_URL]},
+            # Waiting for a message takes up to 5 seconds (brpop_timeout in channels_redis), and
+            # redis-py gives up on any answer after 5 seconds by default. Then every quiet
+            # connection broke. A limit is still needed, to notice a server that is gone.
+            "CONFIG": {"hosts": [{"address": REDIS_URL, "socket_timeout": 20}]},
         }
     }
 else:
@@ -168,6 +173,15 @@ SPECTACULAR_SETTINGS = {
 # Pretend payments, for development and demonstrations. Off unless asked for, so a real
 # restaurant cannot mistake them for money. A restaurant must also switch them on itself.
 ALLOW_SIMULATED_PAYMENTS = env.bool("ALLOW_SIMULATED_PAYMENTS", default=False)
+
+# Platform staff and restaurant owners must then use a second factor. On in production.
+REQUIRE_TWO_FACTOR = env.bool("REQUIRE_TWO_FACTOR", default=False)
+
+# For an installation that belongs to one restaurant: no applications and no marketplace.
+SINGLE_RESTAURANT = env.bool("SINGLE_RESTAURANT", default=False)
+
+# Who hears of problems found by "manage.py check_system --mail".
+ALERT_EMAIL = env("ALERT_EMAIL", default="")
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"  # Stored and computed in UTC; branches carry their own display timezone.

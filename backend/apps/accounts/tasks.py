@@ -79,3 +79,34 @@ def send_password_changed_email(email, attempt=0):
         ),
         email=email,
     )
+
+
+TWO_FACTOR_TEXT = {
+    "on": ("Two-factor sign-in is on", "From now on, signing in also needs a code."),
+    "off": ("Two-factor sign-in is off", "Signing in now needs only your password."),
+    "recovery": (
+        "A recovery code was used",
+        "Someone just signed in with your password and one of your recovery codes.",
+    ),
+    "reset": (
+        "Two-factor sign-in was reset",
+        "The operators of the platform switched it off for you. Please set it up again.",
+    ),
+}
+
+
+@task()
+def send_two_factor_email(email, what, attempt=0):
+    subject, text = TWO_FACTOR_TEXT[what]
+    send_or_retry(
+        send_two_factor_email,
+        attempt=attempt,
+        to=email,
+        subject=subject,
+        body=(
+            f"{text}\n\nIf this was not you, reset your password now:\n"
+            f"{settings.FRONTEND_URL}/forgot-password"
+        ),
+        email=email,
+        what=what,
+    )

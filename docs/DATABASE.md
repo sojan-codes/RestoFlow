@@ -102,16 +102,17 @@ erDiagram
 | Sessions and jobs **(exist)** | Managed by Django and `django-tasks-db` |
 | `platform_staff` **(exists)** | `user_id` unique, `role` (owner, admin, support), `is_active` |
 | `platform_staff_permission` **(exists)** | `staff_id`, `permission`; unique together |
-| `platform_settings` **(exists)** | A single row. `audit_retention_months` (24 to 120). |
+| `platform_settings` **(exists)** | A single row. `audit_retention_months` (24 to 120), `last_housekeeping_at`. |
 | `restaurant_application` **(exists)** | Applicant and restaurant details, `status` (unconfirmed, pending, approved, rejected), `reason`, `decided_by`, `decided_at`, `created_restaurant` |
 | `discovery_listing`, `discovery_listeddish` **(exist)** | The marketplace's public copy of listed branches and their dishes. See decision D26. |
 | `reports_platformday` **(exists)** | `day`, and how many restaurants, orders, guests, reservations and reviews there were on the whole platform. Names no restaurant. |
-| `plan`, `plan_limit` | Plan name; limit key and value |
+| `plan` **(exists)** | `name`, `max_branches`, `max_members` (empty for no limit), `features`, `is_default`. A restaurant without a plan has no limits. |
+| `two_factor`, `recovery_code` **(exist)** | The encrypted secret, `confirmed_at`, and `last_step`, so that no code works twice; one hash per recovery code |
 | `audit_log` **(exists)** | `action`, `source` (api, command), `actor_id`, `target_type`, `target_id`, `restaurant_id` (optional), `ip` (platform events only), `details`, `created_at` (set by PostgreSQL). See below. |
 
 #### The audit log
 
-- **Add-only.** A trigger refuses every `UPDATE`, `DELETE` and `TRUNCATE`, even from the table's owner. In production the app's role only has `SELECT` and `INSERT`.
+- **Add-only.** A trigger refuses every `UPDATE`, `DELETE` and `TRUNCATE`, even from the table's owner. The one exception is the role `rms_archiver`, for records older than 24 months. In production the app's role only has `SELECT` and `INSERT`.
 - **Two kinds of event.** An empty `restaurant_id` means a platform event, visible only outside a tenant context. Otherwise it is that restaurant's own event, visible only in its context. A platform event about a restaurant names it as the target.
 - **Retention** is at least two years. See [AUDIT_RETENTION.md](AUDIT_RETENTION.md).
 - **No foreign keys**, so deleting another row cannot change or remove a record.
@@ -121,7 +122,7 @@ erDiagram
 
 | Table | Main columns and rules |
 |---|---|
-| `restaurant` **(exists)** | `name`, `slug` (unique), `status` (active, suspended), `currency` (default NPR), `city`, `cuisines`, `cover_image`, `logo`, `is_listed`. Later: `plan_id` |
+| `restaurant` **(exists)** | `name`, `slug` (unique), `status` (active, suspended), `currency` (default NPR), `city`, `cuisines`, `cover_image`, `logo`, `is_listed`, `plan_id` |
 | `branch` **(exists)** | `name` (unique per restaurant), `address`, `phone`, `timezone` (default Asia/Kathmandu), `opening_hours` (JSON), `day_starts_at`, `accepts_pickup`, `latitude`, `longitude`, `is_active` |
 | `restaurant_profile` **(exists)** | `description`, `phone`, `email` for guests. One per restaurant. |
 | `membership` **(exists)** | `user_id` (empty while invited), `invited_email` (only while invited), `is_owner`, `status` (invited, active, suspended, removed), `suspended_by_owner`. One per person and restaurant, not counting removed ones. |

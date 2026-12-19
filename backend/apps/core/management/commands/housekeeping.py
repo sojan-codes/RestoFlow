@@ -13,6 +13,7 @@ from apps.exports.services import delete_forgotten_files
 from apps.messaging.models import Conversation
 from apps.notifications.models import Notification
 from apps.orders.models import IdempotencyKey, TableSession
+from apps.platform_admin.models import PlatformSettings
 from apps.reports.platform import collect
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Restaurant
@@ -48,5 +49,8 @@ class Command(BaseCommand):
                 ).delete()
             refresh_listing.enqueue(restaurant_id=str(restaurant_id))
         collect()
+        PlatformSettings.objects.update_or_create(
+            id=1, defaults={"last_housekeeping_at": timezone.now()}
+        )
         # Job arguments contain email addresses, so they are not kept for long.
         call_command("prune_db_task_results", min_age_days=1, failed_min_age_days=14)

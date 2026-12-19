@@ -17,6 +17,7 @@ import {
 } from '../../components/ui'
 import { useAction } from '../../lib/action'
 import { formatDate, formatDateTime, words } from '../../lib/format'
+import { ChoosePlanDialog } from './PlansPage'
 import { usePlatformCan } from './PlatformLayout'
 
 type Restaurant = Schemas['PlatformRestaurant']
@@ -27,7 +28,7 @@ interface DialogProps {
 
 export function RestaurantsPage() {
   const allowed = usePlatformCan()
-  const [opened, setOpened] = useState<{ what: 'status' | 'recovery'; restaurant: Restaurant }>()
+  const [opened, setOpened] = useState<{ what: 'status' | 'recovery' | 'plan'; restaurant: Restaurant }>()
   const list = useInfiniteQuery({
     queryKey: ['platform-restaurants'],
     queryFn: ({ pageParam, signal }) =>
@@ -50,12 +51,15 @@ export function RestaurantsPage() {
       {list.isPending && <Loading />}
       {list.data && rows.length === 0 && <Empty title="No restaurants yet" />}
       {rows.length > 0 && (
-        <Table head={['Name', 'Web address', 'Since', 'Status', '']}>
+        <Table head={['Name', 'Web address', 'Since', 'Plan', 'Status', '']}>
           {rows.map((restaurant) => (
             <tr key={restaurant.id}>
               <td className="font-medium">{restaurant.name}</td>
               <td className="text-muted">/r/{restaurant.slug}</td>
               <td className="whitespace-nowrap">{formatDate(restaurant.created_at)}</td>
+              <td className={restaurant.plan ? '' : 'text-muted'}>
+                {restaurant.plan ?? 'No limits'}
+              </td>
               <td>
                 {restaurant.status === 'active' ? (
                   <Badge tone="good">Active</Badge>
@@ -71,6 +75,11 @@ export function RestaurantsPage() {
                     </Button>
                   )}
                   {allowed('platform.restaurant.manage') && (
+                    <Button size="small" onClick={() => setOpened({ what: 'plan', restaurant })}>
+                      Plan
+                    </Button>
+                  )}
+                  {allowed('platform.restaurant.manage') && (
                     <Button size="small" onClick={() => setOpened({ what: 'status', restaurant })}>
                       {restaurant.status === 'active' ? 'Suspend' : 'Reinstate'}
                     </Button>
@@ -83,6 +92,7 @@ export function RestaurantsPage() {
       )}
       <More query={list} />
       {opened?.what === 'status' && <StatusDialog restaurant={opened.restaurant} onClose={close} />}
+      {opened?.what === 'plan' && <ChoosePlanDialog restaurant={opened.restaurant} onClose={close} />}
       {opened?.what === 'recovery' && (
         <RecoveryDialog restaurant={opened.restaurant} onClose={close} />
       )}

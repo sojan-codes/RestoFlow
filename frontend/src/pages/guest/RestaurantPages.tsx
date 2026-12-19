@@ -16,6 +16,7 @@ import {
   Notice,
   Segments,
 } from '../../components/ui'
+import { usePageTitle } from '../../hooks/usePageTitle'
 import { useAction } from '../../lib/action'
 import { Picture, cuisineLabel } from '../../lib/brand'
 import { DAYS, dayText, isOpen, type Hours } from '../../lib/hours'
@@ -81,6 +82,7 @@ export function RestaurantView({
   preview?: boolean
 }) {
   const Frame = preview ? 'div' : 'main'
+  usePageTitle(preview ? 'Website' : restaurant.name)
   const [branch, setBranch] = useBranchChoice(restaurant.branches)
   const [dish, setDish] = useState<Offer | null>(null)
   const [pickup, setPickup] = useState(false)
@@ -89,7 +91,10 @@ export function RestaurantView({
   const hours = (branch?.opening_hours ?? {}) as Hours
   const open = !!branch && isOpen(hours, branch.timezone)
   const canOrder = !!branch?.accepts_pickup && open
-  const reservable = !!branch && Object.values(hours).some((spans) => spans.length > 0)
+  const reservable =
+    restaurant.takes_reservations &&
+    !!branch &&
+    Object.values(hours).some((spans) => spans.length > 0)
 
   const order = visit.data ? (
     <ButtonLink to={`/r/${restaurant.slug}/visit`} variant="accent" size="large">

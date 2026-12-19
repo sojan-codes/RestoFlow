@@ -225,7 +225,7 @@ class OwnPlacesView(APIView):
             with tenant_context(restaurant.id):
                 me = Customer.objects.get(user=request.user)
                 program = LoyaltyProgram.objects.first()
-                active = bool(program and program.is_active)
+                active = bool(program and program.is_running)
                 data = {
                     "restaurant": restaurant.name,
                     "slug": restaurant.slug,

@@ -45,7 +45,7 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 4. **The development role owns the tables**, so it could switch the protection off. Production must use the separate roles in [DEPLOYMENT.md](DEPLOYMENT.md). We tested those on 2026-12-18: the app works, and its role was refused every attempt to weaken the protection, including that of the audit log.
 5. **Suspension is enforced in the API and in the email jobs.** Other jobs and WebSockets must check it themselves when they are built. The export job runs for suspended restaurants on purpose.
 6. **Restaurant names, slugs, status and currency can be read by any backend code.** This is by design, but nothing private may be added to that table.
-7. **WebSockets were tested within one process only.** Production needs Redis between processes, which has not been tried yet.
+7. **WebSockets between processes need Redis.** Tried on 2026-12-19 with two processes on one machine, not yet on several.
 
 ## 2. Accounts and permissions
 
@@ -73,7 +73,7 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 | Flooding someone with emails | 3 per recipient and 20 per address each hour | Built |
 | Stolen session | Ends after 12 hours, on sign-out, on password reset and on deactivation | Built |
 | Session ID planted before sign-in | Replaced on sign-in | Built |
-| Takeover of a platform account | Two-factor sign-in for platform staff and restaurant owners | Phase 9; must be done before real restaurants join |
+| Takeover of a platform account | Two-factor sign-in, which platform staff and restaurant owners must use. Anyone else can. | Built |
 | Platform staff gaining more power | Only the Owner assigns permissions; limits per role are fixed in code; checked on every request | Built |
 | Losing or hijacking the Platform Owner role | Owners are managed only on the server, never through the API | Built |
 | Platform staff misusing access | No access to operational data without a grant. Grants only allow looking, end by themselves, and each page opened is logged where the owner sees it. | Built |
@@ -81,11 +81,12 @@ On 2026-12-18 we also removed 18 protections one at a time. At least one test fa
 
 ### Known limits of sign-in
 
-1. **There is no two-factor sign-in.** A stolen password is enough until Phase 9.
+1. **Two-factor codes can be phished.** A fake page can ask for the code and use it within a minute. Passkeys would prevent that and are not built.
+   Codes work once, secrets are stored encrypted, recovery codes only as a hash. Live sockets of an owner without a second factor are not closed, but carry no data.
 2. **A large attack from many addresses is slowed, not stopped.** Each account is protected, but nobody is alerted.
 3. **An unattended device stays signed in** for up to 12 hours. There is no shorter limit for inactivity.
-4. **Nobody is alerted.** Sign-ins and blocks are in the audit log, but someone has to look.
-5. **People cannot change their password or email while signed in, or see their sessions.** A password reset works instead, and signs out every device.
+4. **Nobody is alerted about sign-ins.** They are in the audit log, but someone has to look. People do get an email when their password or second factor changes.
+5. **People cannot change their email, or see their sessions.** Changing the password signs out every other device.
 6. **A stranger can use up someone's 3 emails per hour.** The links in those emails still work for the real person.
 7. **Real email delivery is untested.** Development prints emails instead of sending them.
 8. **An email job interrupted midway is not repeated.** The person has to ask again.
@@ -105,7 +106,7 @@ Known limits:
 5. **Password reset requests are not recorded,** only completed resets.
 6. **Reading the audit log is not itself recorded.**
 7. **Free text can contain anything.** The reason for a suspension is stored as typed.
-8. **Archiving is designed but not built.** Records stay in the main log until then. See [AUDIT_RETENTION.md](AUDIT_RETENTION.md).
+8. **Archives have to be copied off the server by hand.** See [AUDIT_RETENTION.md](AUDIT_RETENTION.md).
 
 ### Roles inside a restaurant
 
@@ -114,7 +115,7 @@ Known limits:
 1. **A manager can still harm their own branch.** Within their limits they can remove or suspend employees. The audit log shows it, but nobody is alerted.
 2. **Access given by a manager stays when the manager leaves.** The owner has to review it.
 3. **Ownership has limits of its own,** listed in [OWNERSHIP.md](OWNERSHIP.md), section 5.
-4. **Most permissions protect nothing yet,** because the features do not exist. Each feature must name its permission when it is built; a test fails if it does not.
+4. **Every endpoint names its permission,** and a test fails if one does not. Whether a permission is sensible for a role is still for the owner to judge.
 5. **Everyone with `staff.view` sees the email addresses** of staff at their branches.
 
 ### Data export
@@ -221,7 +222,7 @@ Known limits:
 | Forged requests from another site | CSRF tokens on every change, also before sign-in; `SameSite` cookies; a test checks every route | Built |
 | Another site opening a WebSocket | Origin check | Built |
 | Script injection through names, notes, reviews or chat | React escapes text; no raw HTML; website sections store structured data, not HTML | Ongoing |
-| Injected script doing harm anyway | HttpOnly session cookie; Content Security Policy | Cookie built; policy Phase 9 |
+| Injected script doing harm anyway | HttpOnly session cookie; Content Security Policy that allows scripts only from the site itself | Built, not yet deployed |
 | Harmful uploads | Check the real file type, limit size, re-encode images, reject SVG, random file names | Phase 2 |
 | Unencrypted traffic | HTTPS redirect, secure cookies and HSTS in production settings | Built, not yet deployed |
 | Error messages revealing internals | One error format with generic messages; debug off in production | Built |
@@ -245,7 +246,7 @@ Card numbers never enter the system.
 
 - Secrets come from environment variables. `.env` and `.local/` are in `.gitignore`.
 - In production, use one database role for migrations and another, with fewer rights, for the running app. [DEPLOYMENT.md](DEPLOYMENT.md) has the exact commands.
-- Backups will be encrypted, and restoring one will be tested, before launch (Phase 9).
+- `scripts/backup.py` makes backups, checks them and restores them, and `scripts/rehearse.py` tries that out. Backups are not encrypted by it: [INSTALL.md](INSTALL.md) shows how to encrypt the copy that leaves the server.
 - Check dependencies for known vulnerabilities in every release. On 2026-12-18 `npm audit` found none, and `pip-audit` found one, in `pip` 26.1.2 itself. Upgrading `pip` fixes it, so the setup steps now do that. `pip-audit` found none after the job queue was added.
 - The audit log must not contain passwords, tokens or payment secrets.
 - The reverse proxy must set `X-Forwarded-Proto` itself and discard any value from the client. Production settings trust it.
@@ -253,7 +254,9 @@ Card numbers never enter the system.
 ## 6. Before real restaurants use it
 
 - All Phase 1 isolation and permission tests pass.
-- Two-factor sign-in, Content Security Policy and request limits are in place.
-- Backup and restore have been rehearsed.
+- Two-factor sign-in, Content Security Policy and request limits are in place. *(Built.)*
+- Backup and restore have been rehearsed. *(In a test cluster. Do it once on the real server.)*
+- The containers in `deploy/` have run on a test server. *(Not yet.)*
+- Archives and backups are copied to another place.
 - Someone other than the authors has reviewed security.
 - Legal duties for customer data, tax and invoices are confirmed for the launch country.

@@ -148,3 +148,65 @@
     background: white;
   }
 }
+
+/*
+  Tables on a phone: every cell is a line of its own, with the name of its column in front and
+  its text to the right of that, also when it needs several lines.
+*/
+@media (max-width: 639px) {
+  .stacked td {
+    overflow-wrap: anywhere;
+  }
+  .stacked td::before {
+    /* Takes no space itself, so the value starts on the same line, whatever it is. */
+    float: left;
+    width: 7rem;
+    margin-left: -7rem;
+    line-height: 1.5rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+  .stacked td:nth-child(2) {
+    padding-left: calc(1rem + var(--indent-2, 0rem));
+  }
+  .stacked td:nth-child(2)::before {
+    content: var(--head-2);
+  }
+  .stacked td:nth-child(3) {
+    padding-left: calc(1rem + var(--indent-3, 0rem));
+  }
+  .stacked td:nth-child(3)::before {
+    content: var(--head-3);
+  }
+  .stacked td:nth-child(4) {
+    padding-left: calc(1rem + var(--indent-4, 0rem));
+  }
+  .stacked td:nth-child(4)::before {
+    content: var(--head-4);
+  }
+  .stacked td:nth-child(5) {
+    padding-left: calc(1rem + var(--indent-5, 0rem));
+  }
+  .stacked td:nth-child(5)::before {
+    content: var(--head-5);
+  }
+  .stacked td:nth-child(6) {
+    padding-left: calc(1rem + var(--indent-6, 0rem));
+  }
+  .stacked td:nth-child(6)::before {
+    content: var(--head-6);
+  }
+  .stacked td:nth-child(7) {
+    padding-left: calc(1rem + var(--indent-7, 0rem));
+  }
+  .stacked td:nth-child(7)::before {
+    content: var(--head-7);
+  }
+  .stacked td:nth-child(8) {
+    padding-left: calc(1rem + var(--indent-8, 0rem));
+  }
+  .stacked td:nth-child(8)::before {
+    content: var(--head-8);
+  }
+}

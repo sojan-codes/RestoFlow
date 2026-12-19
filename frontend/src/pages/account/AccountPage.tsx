@@ -1,7 +1,8 @@
-import { KeyRound, LogOut, ReceiptText, Store } from 'lucide-react'
+import { LogOut, ReceiptText, Store } from 'lucide-react'
 
 import { Button, ButtonLink, Card, PageHeader } from '../../components/ui'
 import { useSignOut } from '../../lib/session'
+import { Security } from './Security'
 import { SignedIn } from './SignIn'
 
 /** A person's own account, whether they eat here, work here, or both. */
@@ -26,9 +27,6 @@ export function AccountPage() {
               <ButtonLink to="/my-orders">
                 <ReceiptText aria-hidden /> My orders
               </ButtonLink>
-              <ButtonLink to="/forgot-password">
-                <KeyRound aria-hidden /> Change password
-              </ButtonLink>
               {(me.platform || me.restaurants.length > 0) && (
                 <ButtonLink to="/home">
                   <Store aria-hidden /> My workplaces
@@ -39,6 +37,7 @@ export function AccountPage() {
               </Button>
             </div>
           </Card>
+          <Security me={me} />
         </main>
       )}
     </SignedIn>

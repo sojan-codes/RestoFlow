@@ -386,7 +386,7 @@ function Staff({ query }: { query: Query }) {
             <tr key={row.id}>
               <td className="font-semibold">{row.name}</td>
               <td>
-                <Named label="Shifts">
+                <>
                   {row.shifts || none}
                   {row.late + row.missed > 0 && (
                     <span className="block text-sm text-warn">
@@ -398,32 +398,32 @@ function Staff({ query }: { query: Query }) {
                         .join(', ')}
                     </span>
                   )}
-                </Named>
+                </>
               </td>
               <td>
-                <Named label="Hours">
+                <>
                   {Number(row.worked)}
                   <span className="text-muted"> of {Number(row.planned)}</span>
-                </Named>
+                </>
               </td>
               <td>
-                <Named label="Parties">{row.parties || none}</Named>
+                <>{row.parties || none}</>
               </td>
               <td>
-                <Named label="They ordered">
+                <>
                   {Number(row.served_value)
                     ? formatMoney(Math.round(Number(row.served_value)), restaurant.currency)
                     : none}
-                </Named>
+                </>
               </td>
               <td>
-                <Named label="Orders">{row.orders_taken || none}</Named>
+                <>{row.orders_taken || none}</>
               </td>
               <td>
-                <Named label="Payments">{row.payments || none}</Named>
+                <>{row.payments || none}</>
               </td>
               <td>
-                <Named label="Tasks">{row.tasks_done || none}</Named>
+                <>{row.tasks_done || none}</>
               </td>
             </tr>
           ))}
@@ -437,12 +437,3 @@ function Staff({ query }: { query: Query }) {
   )
 }
 
-/** On a phone the head of the table is gone, so each number says what it is. */
-function Named({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="max-sm:flex max-sm:justify-between max-sm:gap-4">
-      <span className="text-sm text-muted sm:hidden">{label}</span>
-      <div className="max-sm:text-right">{children}</div>
-    </div>
-  )
-}

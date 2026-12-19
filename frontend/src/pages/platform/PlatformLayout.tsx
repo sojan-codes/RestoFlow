@@ -1,6 +1,7 @@
 import {
   ChartNoAxesCombined,
   Inbox,
+  Layers,
   LifeBuoy,
   ScrollText,
   Settings,
@@ -14,6 +15,7 @@ import { Navigate, Outlet } from 'react-router'
 import type { Schemas } from '../../api/client'
 import { Shell } from '../../components/Shell'
 import { ButtonLink } from '../../components/ui'
+import { TwoFactorGate } from '../account/Security'
 import { SignedIn } from '../account/SignIn'
 
 type PlatformPermission = Schemas['PlatformPermissionEnum']
@@ -23,6 +25,7 @@ const LINKS: [path: string, label: string, icon: LucideIcon, needs: PlatformPerm
   ['restaurants', 'Restaurants', Store, 'platform.restaurant.view'],
   ['support', 'Support', LifeBuoy, 'platform.support.handle'],
   ['analytics', 'Analytics', ChartNoAxesCombined, 'platform.analytics.view'],
+  ['plans', 'Plans', Layers, 'platform.settings.manage'],
   ['staff', 'Platform staff', UsersRound, 'platform.staff.manage'],
   ['audit-log', 'Audit log', ScrollText, 'platform.audit.view'],
   ['settings', 'Settings', Settings, 'platform.settings.manage'],
@@ -49,6 +52,7 @@ export function PlatformLayout() {
             </main>
           )
         }
+        if (me.needs_two_factor) return <TwoFactorGate />
         const permissions = me.platform.permissions
         const links = LINKS.filter(([, , , needs]) => permissions.includes(needs)).map(
           ([path, label, icon]) => ({ to: `/platform/${path}`, label, icon }),

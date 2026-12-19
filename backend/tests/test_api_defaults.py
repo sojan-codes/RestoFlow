@@ -14,6 +14,7 @@ from apps.tenancy.public import PublicRestaurantView
 # Adding an entry here is a security decision: the endpoint is open to anyone.
 PUBLIC_ROUTES = {
     "api/v1/health/",
+    "api/v1/site-info/",
     "api/v1/auth/csrf/",
     "api/v1/auth/login/",
     "api/v1/auth/register/",

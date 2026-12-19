@@ -19,6 +19,13 @@ def password_field():
 
 class LoginSerializer(EmailSerializer):
     password = password_field()
+    code = serializers.CharField(
+        max_length=20,
+        required=False,
+        allow_blank=True,
+        write_only=True,
+        help_text="From the app, or a recovery code. Only for accounts with two-factor sign-in.",
+    )
 
 
 class ConfirmPasswordSerializer(serializers.Serializer):
@@ -62,12 +69,41 @@ class OwnPlatformAccessSerializer(serializers.Serializer):
 class CurrentUserSerializer(serializers.ModelSerializer):
     platform = OwnPlatformAccessSerializer(allow_null=True)
     restaurants = OwnRestaurantSerializer(many=True)
+    has_two_factor = serializers.BooleanField()
+    needs_two_factor = serializers.BooleanField(
+        help_text="Platform staff and owners must set it up before they can work"
+    )
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "platform", "restaurants"]
+        fields = [
+            "id",
+            "email",
+            "full_name",
+            "has_two_factor",
+            "needs_two_factor",
+            "platform",
+            "restaurants",
+        ]
         read_only_fields = fields
 
 
 class CsrfTokenSerializer(serializers.Serializer):
     csrf_token = serializers.CharField()
+
+
+class TwoFactorCodeSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=20, write_only=True)
+
+
+class TwoFactorSetupSerializer(serializers.Serializer):
+    secret = serializers.CharField(help_text="For typing it into the app by hand")
+    address = serializers.CharField(help_text="For a QR code")
+
+
+class RecoveryCodesSerializer(serializers.Serializer):
+    recovery_codes = serializers.ListField(child=serializers.CharField())
+
+
+class NewPasswordSerializer(serializers.Serializer):
+    password = password_field()

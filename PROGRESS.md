@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-19
 
-**Current phase:** Phases 1 to 8 are complete. Phase 9 (launch readiness) is next.
+**Current phase:** All nine phases are built. What is left needs something from outside: see "Not done, and why".
 
 On 2026-12-18 the project owner asked for all remaining phases to be built without waiting for approval in between.
 
@@ -153,15 +153,33 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 - Analytics for the platform: counts only, added up by the daily job, so nobody there sees into a restaurant.
 - 793 backend and 40 frontend tests.
 
-## Not built yet
+### Phase 9: launch readiness
 
-What Phase 9 lists. Redis has not been tried: development runs in one process.
+- Two-factor sign-in with any authenticator app and recovery codes. Platform staff and restaurant owners must use it in production. People can change their password while signed in.
+- A strict Content Security Policy. Every staff screen was opened under it in Chrome, from the production build, without an error.
+- Old audit records move into encrypted files that only an offline key opens. A separate database role does it, and PostgreSQL itself refuses to delete anything younger than 24 months.
+- Backup, check and restore with `scripts/backup.py`. `scripts/rehearse.py` tries the real database roles, attacks on the audit log, archiving, backup and restore in a throwaway cluster: 22 steps, all passed.
+- Files for containers, an installation guide, a scheduler, a system check that writes an email when something stops, and logs as JSON.
+- Plans that limit branches, people and features, without prices. An installation can also belong to a single restaurant.
+- **Redis was tried for the first time, and live updates broke after five quiet seconds.** The Redis library gives up on an answer after exactly as long as a message is waited for. Fixed, with a test. Afterwards an order at one server process was in the kitchen at another after 0.83 seconds.
+- Load test: 8 tables ordering while 10 staff screens and 10 visitors were busy. 480 requests without an error, 95 % of them under 0.65 seconds, on one development process.
+- Review of every screen on a computer and a phone. Phone tables now name their values, the audit log uses plain words, and each page has its own title. `axe-core` finds no breach of WCAG 2.2 AA on any of 50 pages.
+- 833 backend and 40 frontend tests.
 
-Known security limits are listed in `docs/SECURITY.md`, sections 1 and 2.
+## Not done, and why
 
-## Next task
+1. **The containers in `deploy/` have never been started.** There is no Docker on the development machine. What runs inside them is tested, but the first start may need small corrections.
+2. **No real payment provider.** eSewa and Khalti need a merchant account, and the project owner's permission for possible fees. Payments are simulated and labelled as such.
+3. **No security review by someone from outside.** It cannot come from the people who built it.
+4. **Real email has not been sent.** Development prints it.
+5. **Automatic accessibility checks find only part of the problems.** Nobody has used the site with a screen reader yet.
+6. The interface is in English only. Its texts are in the code, so Nepali needs work in every screen.
 
-Phase 9: two-factor sign-in, Content Security Policy, archiving of audit records, containers, backup and restore, monitoring, load test, single-restaurant setup, plan limits, installation guide, and a review of the whole design. See `docs/ROADMAP.md`.
+Known limits are listed in `docs/SECURITY.md`.
+
+## Next
+
+Nothing is left to build from the roadmap that does not need a decision, an account or a server. `docs/INSTALL.md` describes the first installation, and the questions at the end of this file need answers before real guests come.
 
 ## Decisions
 
@@ -207,6 +225,10 @@ Reasons are in `docs/ARCHITECTURE.md`.
 - D38: The website is made of typed sections, never of HTML.
 - D39: Money counts when it moves.
 - D40: Platform figures are added up by a job.
+- D41: Two-factor codes are checked together with the password.
+- D42: Plans are limits, not prices.
+- D43: The Content Security Policy lives in the Caddyfile only.
+- D44: Production is rehearsed, not only described.
 
 Made by the project owner on 2026-12-18:
 
@@ -230,10 +252,10 @@ Made while building step 1:
 - Windows 11, Python 3.14.6, Node 24.18.0, PostgreSQL 18.4. Docker is not installed.
 - The installed PostgreSQL service on port 5432 is not used or changed. The project runs its own cluster on port 5433.
 - Port 8000 was already taken by another program, so the backend uses 8010.
-- Redis is only present inside WSL. Development does not need it; production does. The Redis configuration has not been run yet.
+- Redis is only present inside WSL. Development does not need it; production does. It was tried with two server processes on 2026-12-19.
 
 ## Open questions
 
-1. Which tax and invoice rules must bills follow (VAT, service charge, numbering)? Needed before Phase 4, ideally from an accountant.
+1. Which tax and invoice rules must bills follow (VAT, service charge, numbering)? Needed before real guests pay, ideally from an accountant.
 2. What does the law in Nepal require for keeping audit records? Needed before launch. Other open points are in `docs/AUDIT_RETENTION.md`, section 4.
 3. How long should rejected applications be kept? They contain contact details.

@@ -7,6 +7,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied
 
 from .context import current_restaurant_id
 
@@ -14,6 +15,48 @@ from .context import current_restaurant_id
 def validate_timezone(value):
     if value not in zoneinfo.available_timezones():
         raise ValidationError("%(value)s is not a known timezone.", params={"value": value})
+
+
+class Plan(models.Model):
+    """What a restaurant may use on the shared platform. Without a plan there are no limits.
+
+    Not about money: nothing is charged here. The platform decides what each plan includes.
+    """
+
+    class Feature(models.TextChoices):
+        WEBSITE = "website"
+        FLOOR_PLANS = "floor_plans"
+        RESERVATIONS = "reservations"
+        LOYALTY = "loyalty"
+        CHAT = "chat"
+        REPORTS = "reports"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    name = models.CharField(max_length=60, unique=True)
+    max_branches = models.PositiveSmallIntegerField(null=True, blank=True)
+    max_members = models.PositiveSmallIntegerField(null=True, blank=True)
+    features = ArrayField(
+        models.CharField(max_length=20, choices=Feature.choices), default=list, blank=True
+    )
+    # Given to restaurants when they are created.
+    is_default = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["is_default"],
+                condition=models.Q(is_default=True),
+                name="plan_one_default",
+            )
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class PlanLimit(PermissionDenied):
+    default_code = "plan_limit"
+    default_detail = "Your plan does not include this. Ask the platform to change it."
 
 
 class Restaurant(models.Model):
@@ -40,6 +83,9 @@ class Restaurant(models.Model):
     cuisines = ArrayField(models.CharField(max_length=20), default=list, blank=True)
     cover_image = models.CharField(max_length=120, blank=True)
     logo = models.CharField(max_length=120, blank=True)
+    plan = models.ForeignKey(
+        Plan, on_delete=models.PROTECT, null=True, blank=True, related_name="restaurants"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -56,6 +102,24 @@ class Restaurant(models.Model):
 
     def __str__(self):
         return self.name
+
+    def features(self):
+        return sorted(Plan.Feature.values if self.plan is None else self.plan.features)
+
+    def has_feature(self, feature):
+        return self.plan is None or feature in self.plan.features
+
+    def require_feature(self, feature):
+        if not self.has_feature(feature):
+            raise PlanLimit(code="plan_limit")
+
+    def require_room(self, limit, used):
+        """`limit` is max_branches or max_members, and `used` how many there are now."""
+        most = getattr(self.plan, limit) if self.plan else None
+        if most is not None and used >= most:
+            raise PlanLimit(
+                f"Your plan allows {most}. Ask the platform to change it.", code="plan_limit"
+            )
 
 
 class TenantManager(models.Manager):

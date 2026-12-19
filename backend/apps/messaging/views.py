@@ -12,6 +12,7 @@ from apps.access.resources import audit_change, list_of
 from apps.core import live
 from apps.core.errors import validated
 from apps.core.pagination import PageQuerySerializer, newest_first
+from apps.tenancy.models import Plan
 
 from . import services
 from .models import ChatbotRule, ChatSettings, Conversation, ConversationMessage, TeamMessage
@@ -163,6 +164,7 @@ class ChatSettingsSerializer(serializers.ModelSerializer):
 
 
 class ChatSettingsView(TenantAPIView):
+    feature = Plan.Feature.CHAT
     required_permissions = {"GET": P.CONVERSATION_TAKEOVER, "PUT": P.CONVERSATION_TAKEOVER}
 
     @extend_schema(operation_id="chat_settings", responses=ChatSettingsSerializer)

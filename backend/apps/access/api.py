@@ -9,6 +9,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.views import APIView
 
 from apps.accounts.reauth import check_recent_password
+from apps.accounts.two_factor import TwoFactorRequired, is_missing
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Branch, Restaurant
 
@@ -32,6 +33,10 @@ class TenantAPIView(APIView):
     # the whole restaurant. Set this to accept it at any branch. The endpoint must then limit
     # what it shows or changes to the branches where access.has() is true.
     any_branch = False
+
+    # A Plan.Feature that the restaurant's plan must include, to change something or at all.
+    feature = None
+    feature_for_reading = False
 
     # Methods that also need the password to have been confirmed in the last few minutes.
     recent_password_for = frozenset()
@@ -58,7 +63,16 @@ class TenantAPIView(APIView):
             raise PermissionDenied("This restaurant is suspended.", code="restaurant_suspended")
         self.access = access
         self.check_permission(request, *args, **kwargs)
+        # Owners, and platform staff whom they let in, can do or see the most.
+        if (access.is_owner or access.membership is None) and is_missing(request.user):
+            raise TwoFactorRequired()
+        self.check_feature(request)
         check_recent_password(request, self.recent_password_for)
+
+    def check_feature(self, request):
+        """Some plans leave things out. What was made before can still be seen."""
+        if self.feature and (self.feature_for_reading or request.method not in ("GET", "HEAD")):
+            self.access.restaurant.require_feature(self.feature)
 
     def support_access(self, request):
         # The support app builds on this one, so it is looked up only here.

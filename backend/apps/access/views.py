@@ -57,6 +57,7 @@ class OwnAccessView(TenantAPIView):
             "is_owner": access.is_owner,
             "is_manager": access.is_manager,
             "everywhere": sorted(access.permissions_at(EVERYWHERE)),
+            "features": access.restaurant.features(),
             "branches": branches,
         }
         return Response(OwnAccessSerializer(data).data)

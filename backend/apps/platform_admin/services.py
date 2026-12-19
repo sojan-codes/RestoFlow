@@ -10,7 +10,7 @@ from apps.core.errors import Conflict
 from apps.core.live import access_changed
 from apps.discovery.tasks import refresh_listing
 from apps.tenancy.context import tenant_context
-from apps.tenancy.models import Restaurant
+from apps.tenancy.models import Plan, Restaurant
 
 from .models import PlatformSettings, PlatformStaff, PlatformStaffPermission
 
@@ -130,6 +130,53 @@ def set_restaurant_status(*, request, restaurant_id, status, action, **details):
             _tell_owners("suspended" if status == Restaurant.Status.SUSPENDED else "reinstated")
         # Outside that context, because this is a platform event.
         record(action, actor=request.user, request=request, target=restaurant, **details)
+    return restaurant
+
+
+@transaction.atomic
+def save_plan(*, request, serializer):
+    """Add or change a plan. Only one can be the plan for new restaurants."""
+    action = Action.RECORD_CHANGED if serializer.instance else Action.RECORD_ADDED
+    if serializer.validated_data.get("is_default"):
+        Plan.objects.filter(is_default=True).update(is_default=False)
+    plan = serializer.save()
+    record(action, actor=request.user, request=request, target=plan, name=plan.name)
+    return plan
+
+
+@transaction.atomic
+def remove_plan(*, request, plan_id):
+    plan = Plan.objects.select_for_update().filter(id=plan_id).first()
+    if plan is None:
+        raise NotFound()
+    if plan.restaurants.exists():
+        raise Conflict("Some restaurants are on this plan.", code="in_use")
+    record(Action.RECORD_REMOVED, actor=request.user, request=request, target=plan, name=plan.name)
+    plan.delete()
+
+
+def choose_plan(*, request, restaurant_id, plan):
+    """What was made before stays, even if the new plan allows less."""
+    with transaction.atomic():
+        with tenant_context(restaurant_id):
+            restaurant = (
+                Restaurant.objects.select_for_update(of=("self",))
+                .select_related("plan")
+                .filter(id=restaurant_id)
+                .first()
+            )
+            if restaurant is None:
+                raise NotFound()
+            before, restaurant.plan = restaurant.plan, plan
+            restaurant.save(update_fields=["plan", "updated_at"])
+        record(
+            Action.PLAN_CHANGED,
+            actor=request.user,
+            request=request,
+            target=restaurant,
+            before=before.name if before else "no plan",
+            after=plan.name if plan else "no plan",
+        )
     return restaurant
 
 

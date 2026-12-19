@@ -133,7 +133,23 @@ class TestRestaurantEventsStaySeparate:
             "SELECT cmd, qual IS NOT NULL, with_check IS NOT NULL FROM pg_policies"
             " WHERE tablename = 'audit_auditlog' ORDER BY cmd"
         )
-        assert policies == [("INSERT", False, True), ("SELECT", True, False)]
+        assert policies == [
+            ("DELETE", True, False),
+            ("INSERT", False, True),
+            ("SELECT", True, False),
+            ("SELECT", True, False),
+        ]
+        # Deleting, and reading across restaurants, only for the archiver and only what is old.
+        archiver = run(
+            "SELECT cmd, qual FROM pg_policies WHERE tablename = 'audit_auditlog'"
+            " AND policyname LIKE 'audit_archive_%%' ORDER BY cmd"
+        )
+        assert [cmd for cmd, _ in archiver] == ["DELETE", "SELECT"]
+        for _, condition in archiver:
+            assert condition == (
+                "((CURRENT_USER = 'rms_archiver'::name) AND"
+                " (created_at < (now() - '2 years'::interval)))"
+            )
         assert run(
             "SELECT relrowsecurity, relforcerowsecurity FROM pg_class"
             " WHERE relname = 'audit_auditlog'"
@@ -318,7 +334,7 @@ def test_migration_can_be_undone_and_reapplied():
         return run(
             "SELECT (SELECT count(*) FROM pg_policies WHERE tablename = 'audit_auditlog'),"
             " (SELECT count(*) FROM pg_trigger"
-            "  WHERE tgname = 'append_only' AND tgrelid = to_regclass('audit_auditlog')),"
+            "  WHERE tgname LIKE 'append_only%%' AND tgrelid = to_regclass('audit_auditlog')),"
             " (SELECT count(*) FROM pg_proc WHERE proname = 'audit_refuse_change')"
         )
 
@@ -329,7 +345,7 @@ def test_migration_can_be_undone_and_reapplied():
         )
         return {row[0] for row in rows}
 
-    assert protection() == [(2, 1, 1)]
+    assert protection() == [(4, 2, 1)]
     defaults = "ALTER DEFAULT PRIVILEGES IN SCHEMA public {} ON TABLES {} PUBLIC"
     try:
         call_command("migrate", "audit", "zero", verbosity=0)
@@ -343,4 +359,4 @@ def test_migration_can_be_undone_and_reapplied():
     finally:
         run(defaults.format("REVOKE ALL", "FROM"))
         call_command("migrate", verbosity=0)
-    assert protection() == [(2, 1, 1)]
+    assert protection() == [(4, 2, 1)]

@@ -6,6 +6,50 @@ import { formatDateTime, words } from '../lib/format'
 import { permissionLabel } from '../lib/permissions'
 import { Empty, ErrorNotice, Loading, More, Table } from './ui'
 
+/** What happened, where the name of the action alone would read like code. */
+const ACTION: Record<string, string> = {
+  'auth.registered': 'Made an account',
+  'auth.login': 'Signed in',
+  'auth.login_failed': 'Failed to sign in',
+  'auth.login_blocked': 'Sign-in blocked after too many attempts',
+  'auth.logout': 'Signed out',
+  'auth.password_reset': 'Password reset',
+  'auth.password_changed': 'Password changed',
+  'auth.confirmation_failed': 'Wrong password when asked again',
+  'auth.two_factor_on': 'Two-factor sign-in turned on',
+  'auth.two_factor_off': 'Two-factor sign-in turned off',
+  'auth.two_factor_reset': 'Two-factor sign-in reset by the operators',
+  'auth.recovery_code_used': 'Signed in with a recovery code',
+  'access.denied': 'Was refused access',
+  'record.added': 'Added',
+  'record.changed': 'Changed',
+  'record.removed': 'Removed',
+}
+export const actionLabel = (name: string) => ACTION[name] ?? words(name)
+
+/** Kinds of records whose name in the database nobody outside would understand. */
+const KIND: Record<string, string> = {
+  tablesession: 'Visit',
+  shiftreport: 'Closed day',
+  menuitem: 'Dish',
+  menucategory: 'Menu category',
+  diningtable: 'Table',
+  floorlayout: 'Floor plan',
+  site: 'Website',
+  user: 'Account',
+  membership: 'Member',
+  dataexport: 'Data export',
+  accessgrant: 'Support access',
+  loyaltyprogram: 'Loyalty program',
+  loyaltyentry: 'Loyalty points',
+  chatsettings: 'Chat',
+  chatbotrule: 'Chatbot answer',
+  billingsettings: 'Tax and receipts',
+  restaurantapplication: 'Application',
+  ownershipchange: 'Ownership',
+}
+export const kindLabel = (name: string) => KIND[name] ?? words(name)
+
 export interface AuditRow {
   id: string
   created_at: string
@@ -19,7 +63,7 @@ export interface AuditRow {
 function detail(value: unknown): string {
   if (Array.isArray(value)) return value.map(detail).join(', ') || 'none'
   if (typeof value === 'boolean') return value ? 'yes' : 'no'
-  return permissionLabel(String(value))
+  return permissionLabel(String(value)) || 'none'
 }
 
 export function AuditLog<Entry>({
@@ -56,7 +100,7 @@ export function AuditLog<Entry>({
           <option value="">Everything</option>
           {areas.map((name) => (
             <option key={name} value={name}>
-              {words(name)}
+              {actionLabel(name)}
             </option>
           ))}
         </select>
@@ -69,7 +113,7 @@ export function AuditLog<Entry>({
           {rows.map((row) => (
             <tr key={row.id}>
               <td className="whitespace-nowrap text-muted">{formatDateTime(row.created_at)}</td>
-              <td className="font-medium">{words(row.action)}</td>
+              <td className="font-medium">{actionLabel(row.action)}</td>
               <td>
                 {row.who ?? <span className="text-muted">System or visitor</span>}
                 {row.from && <span className="block text-sm text-muted">{row.from}</span>}

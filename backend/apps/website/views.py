@@ -8,6 +8,7 @@ from apps.access.permissions import Permission
 from apps.access.resources import audit_change
 from apps.core.errors import Conflict, validated
 from apps.core.images import ImageUploadSerializer, store_image
+from apps.tenancy.models import Plan
 
 from . import services
 from .models import Site, SiteImage
@@ -24,6 +25,7 @@ class SiteEditorSerializer(SiteSerializer):
 class SiteView(TenantAPIView):
     """The public page, as the owner edits it. Saving publishes it."""
 
+    feature = Plan.Feature.WEBSITE
     required_permissions = {"GET": Permission.SITE_EDIT, "PUT": Permission.SITE_EDIT}
 
     def answer(self, site):
@@ -55,6 +57,7 @@ class SiteView(TenantAPIView):
 
 
 class SiteImageListView(TenantAPIView):
+    feature = Plan.Feature.WEBSITE
     required_permissions = {"POST": Permission.SITE_EDIT}
     parser_classes = [MultiPartParser]
 

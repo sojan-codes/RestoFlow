@@ -191,7 +191,6 @@ function Ticket({
                   type="button"
                   disabled={!mayWork || item.status === 'served'}
                   aria-pressed={done}
-                  aria-label={`${item.quantity} ${item.name}: ${done ? 'not ready after all' : 'ready'}`}
                   onClick={() => run(`kitchen/items/${item.id}/${done ? 'undo' : 'ready'}`)}
                   className="flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-canvas/60"
                 >
@@ -212,6 +211,7 @@ function Ticket({
                     {item.note && (
                       <span className="block text-lg font-semibold text-warn">{item.note}</span>
                     )}
+                    <span className="sr-only">, ready</span>
                   </span>
                 </button>
               </li>

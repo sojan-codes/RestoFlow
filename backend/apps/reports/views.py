@@ -12,6 +12,7 @@ from apps.access.resources import list_of
 from apps.core.errors import validated
 from apps.platform_admin.access import PlatformAPIView
 from apps.platform_admin.permissions import PlatformPermission
+from apps.tenancy.models import Plan
 
 from . import finance, platform, staff
 
@@ -117,6 +118,8 @@ class ReportView(TenantAPIView):
     """Limited to the branches where the person holds the permission."""
 
     any_branch = True
+    feature = Plan.Feature.REPORTS
+    feature_for_reading = True
 
     def scope(self, request):
         """(branches, whether these are all of the restaurant, first, last)"""

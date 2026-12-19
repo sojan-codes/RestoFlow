@@ -5,6 +5,7 @@ import { apiGet, apiPost, apiPut, type Schemas } from '../../api/client'
 import { Field, Form, Select, fieldErrors } from '../../components/form'
 import { Button, Dialog, Empty, ErrorNotice, Loading, PageHeader } from '../../components/ui'
 import { useAction } from '../../lib/action'
+import { PicturePlaceholder } from '../../lib/brand'
 import { formatMoney } from '../../lib/format'
 import { useRestaurant } from '../../lib/restaurant'
 import { RecipeDialog } from './StockPages'
@@ -84,7 +85,7 @@ export function MenuPage() {
                 <Button
                   size="small"
                   onClick={() => setCategory(entry)}
-                  aria-label={`Rename ${entry.name}`}
+                  aria-label={`Edit ${entry.name}`}
                 >
                   Edit
                 </Button>
@@ -102,9 +103,11 @@ export function MenuPage() {
                       className="flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-canvas"
                     >
                       {dish.image ? (
-                        <img src={dish.image} alt="" className="size-12 rounded-md object-cover" />
+                        <img src={dish.image} alt="" className="size-12 shrink-0 rounded-md object-cover" />
                       ) : (
-                        <span className="size-12 rounded-md bg-canvas" aria-hidden />
+                        <span className="@container size-12 shrink-0">
+                          <PicturePlaceholder name={dish.name} className="size-full rounded-md" />
+                        </span>
                       )}
                       <span className="min-w-0 grow">
                         <span className="block font-medium">{dish.name}</span>

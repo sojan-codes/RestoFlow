@@ -142,7 +142,10 @@ class BranchListView(TenantAPIView):
     def post(self, request, restaurant_id):
         serializer = BranchSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        branch = save_or_conflict(lambda: serializer.save(restaurant=self.access.restaurant))
+        # Locked, so two requests at once cannot both be the last one allowed.
+        restaurant = Restaurant.objects.select_for_update(of=("self",)).get(id=restaurant_id)
+        restaurant.require_room("max_branches", Branch.objects.filter(is_active=True).count())
+        branch = save_or_conflict(lambda: serializer.save(restaurant=restaurant))
         audit(self, Action.RECORD_ADDED, branch, name=branch.name)
         refresh_listing.enqueue(restaurant_id=str(restaurant_id))
         return Response(BranchSerializer(branch).data, status=status.HTTP_201_CREATED)

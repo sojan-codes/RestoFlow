@@ -31,6 +31,9 @@ export function openApp(address: string, answers: Answers) {
       const path = url.replace('/api/v1', '').split('?')[0]!
       const call = `${init.method ?? 'GET'} ${path}`
       if (path === '/auth/csrf/') return Promise.resolve(reply(200, { csrf_token: 'csrf' }))
+      if (path === '/site-info/' && !answers['GET /site-info/']) {
+        return Promise.resolve(reply(200, { is_single: false, slug: null, name: null }))
+      }
       const data: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : init.body
       sent.push({ call, data })
       const answer = answers[call]
@@ -56,6 +59,8 @@ export const ME = {
   id: 'me',
   email: 'asha@example.com',
   full_name: 'Asha',
+  has_two_factor: false,
+  needs_two_factor: false,
   platform: null,
   restaurants: [
     { id: 'r1', name: 'Himal Kitchen', slug: 'himal', status: 'active', is_owner: false },
@@ -77,6 +82,7 @@ export function working(permissions: string[], more: Answers = {}): Answers {
       is_owner: false,
       is_manager: false,
       everywhere: [],
+      features: ['website', 'floor_plans', 'reservations', 'loyalty', 'chat', 'reports'],
       branches: [{ id: 'b1', name: 'Thamel', permissions }],
     },
     ...more,

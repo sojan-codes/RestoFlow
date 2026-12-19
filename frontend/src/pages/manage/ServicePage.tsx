@@ -301,7 +301,7 @@ function FreeTable({
       <p className="text-sm text-muted">{clean ? 'Free' : 'Needs cleaning'}</p>
       <div className="mt-auto flex flex-wrap gap-2 pt-3">
         {!clean && onClean && (
-          <Button size="small" onClick={onClean} aria-label={`Table ${table.label} is clean`}>
+          <Button size="small" onClick={onClean} aria-label={`Clean now: table ${table.label}`}>
             <Sparkles aria-hidden /> Clean now
           </Button>
         )}

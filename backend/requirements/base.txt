@@ -4,6 +4,7 @@ djangorestframework==3.18.3
 drf-spectacular==0.30.0
 channels[daphne]==4.3.2
 channels-redis==4.3.0
+redis==8.2.1
 psycopg[binary]==3.3.10
 django-environ==0.14.0
 django-tasks==0.12.0

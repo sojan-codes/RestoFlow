@@ -147,7 +147,7 @@ class TestNoAccessInsideRestaurants:
         assert browser.get("/auth/me/").json()["restaurants"] == []
 
     def test_restaurant_pages_show_account_details_only(self, a, as_owner):
-        fields = {"id", "name", "slug", "status", "created_at"}
+        fields = {"id", "name", "slug", "status", "plan_id", "plan", "created_at"}
         [listed] = as_owner.get("/platform/restaurants/").json()["results"]
         detail = as_owner.get(f"/platform/restaurants/{a.id}/").json()
         assert set(listed) == set(detail) == fields

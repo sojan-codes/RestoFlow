@@ -15,6 +15,7 @@ from apps.core.errors import Conflict
 from apps.notifications.services import notify
 from apps.orders.models import Customer, Order, TableSession
 from apps.tables.models import DiningTable
+from apps.tenancy.models import Plan
 
 from .models import Complaint, LoyaltyEntry, LoyaltyProgram, Reservation, Review
 
@@ -29,6 +30,7 @@ SOONEST = timedelta(minutes=30)
 
 def request_reservation(branch, *, customer, starts_at, **fields):
     """A guest asks for a table. Staff decide."""
+    branch.restaurant.require_feature(Plan.Feature.RESERVATIONS)
     now = timezone.now()
     if not now + SOONEST <= starts_at <= now + FURTHEST:
         raise ValidationError(
@@ -185,7 +187,7 @@ def earn(bill):
     Called when a bill is paid. Pretend money earns nothing.
     """
     program = LoyaltyProgram.current()
-    if not program.is_active or not bill.subtotal:
+    if not program.is_running or not bill.subtotal:
         return
     if bill.payments.filter(status="verified", is_simulated=True).exists():
         return
@@ -211,7 +213,7 @@ def earn(bill):
 def spend(bill, customer, points):
     """Use points for a bill. The bill must be locked."""
     program = LoyaltyProgram.current()
-    if not program.is_active:
+    if not program.is_running:
         raise Conflict("This restaurant has no loyalty program.", code="no_program")
     require_untouched(bill)
     # Locked, so the same points cannot pay for two bills at once.

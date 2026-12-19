@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.exceptions import NotFound
@@ -105,6 +106,8 @@ class ApplyView(APIView):
         responses={202: None},
     )
     def post(self, request):
+        if settings.SINGLE_RESTAURANT:
+            raise NotFound()
         data = validated(ApplicationFormSerializer, request.data)
         ratelimit.hit(
             "apply.address",

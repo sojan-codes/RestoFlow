@@ -39,7 +39,7 @@ export function StatusPage() {
 
   return (
     <main className="mx-auto max-w-xl px-6 py-16">
-      <h1 className="text-2xl font-semibold">Restaurant Management Platform</h1>
+      <h1 className="text-2xl font-semibold">System status</h1>
       <p className="mt-2 text-muted">
         Checks whether the parts of the platform can reach each other.
       </p>

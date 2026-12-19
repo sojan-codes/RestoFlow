@@ -58,10 +58,16 @@ class StaffListSerializer(serializers.Serializer):
 class PlatformRestaurantSerializer(serializers.ModelSerializer):
     """Account details only. Nothing about what happens inside the restaurant."""
 
+    plan_id = serializers.UUIDField(allow_null=True)
+    plan = serializers.SerializerMethodField(help_text="Its name. Empty for no limits.")
+
     class Meta:
         model = Restaurant
-        fields = ["id", "name", "slug", "status", "created_at"]
+        fields = ["id", "name", "slug", "status", "plan_id", "plan", "created_at"]
         read_only_fields = fields
+
+    def get_plan(self, restaurant) -> str | None:
+        return restaurant.plan.name if restaurant.plan else None
 
 
 class PlatformRestaurantPageSerializer(serializers.Serializer):

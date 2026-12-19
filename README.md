@@ -2,7 +2,7 @@
 
 A marketplace where people find restaurants and order food, and a multi-tenant, web-based platform for running those restaurants. Many restaurants share one installation with their data kept apart, and anyone will be able to run their own copy.
 
-The project is at an early stage. It has sign-in, platform staff, restaurant applications, branches, staff roles and permissions, ownership, data export, an audit log, menus, tables with QR codes and public pages, with each restaurant's data kept apart. Guests order from their table or for pickup, and the kitchen and waiters follow along live. Bills can be split, paid in cash or by card, and paid online with a clearly labelled simulated provider. Stock, purchases, shifts, tasks, expenses, pay and daily closing are covered too. Guests can reserve, review, collect points and chat, first with a rule-based chatbot and then with a person. See [PROGRESS.md](PROGRESS.md).
+All planned phases are built, and nothing has been deployed yet. It has sign-in, platform staff, restaurant applications, branches, staff roles and permissions, ownership, data export, an audit log, menus, tables with QR codes and public pages, with each restaurant's data kept apart. Guests order from their table or for pickup, and the kitchen and waiters follow along live. Bills can be split, paid in cash or by card, and paid online with a clearly labelled simulated provider. Stock, purchases, shifts, tasks, expenses, pay and daily closing are covered too. Guests can reserve, review, collect points and chat, first with a rule-based chatbot and then with a person. Owners draw floor plans and see them live and in 3D, put together their own page, and read reports. See [PROGRESS.md](PROGRESS.md), also for what is not done.
 
 ## Documents
 
@@ -13,6 +13,7 @@ The project is at an early stage. It has sign-in, platform staff, restaurant app
 - [Permissions](docs/PERMISSIONS.md)
 - [Security risks](docs/SECURITY.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Installation guide](docs/INSTALL.md)
 - [Production requirements](docs/DEPLOYMENT.md)
 - [Audit log retention](docs/AUDIT_RETENTION.md)
 - [Restaurant ownership](docs/OWNERSHIP.md)
@@ -117,13 +118,15 @@ npm run gen:api
 backend/config/      settings, URLs, ASGI entry point
 backend/apps/        one Django app per area (core, accounts, audit, tenancy, access,
                      platform_admin, applications, exports, menu, tables, orders,
-                     discovery, billing, inventory, workforce, notifications, engagement, messaging, support)
+                     discovery, billing, inventory, workforce, notifications, engagement, messaging, support, website, reports)
 backend/tests/       tests, including the tenant isolation attacks
 frontend/src/api/    API client and generated types
 frontend/src/pages/  one component per route: account, manage (restaurants), platform
 frontend/src/lib/    session, permissions, and how changes are sent
 frontend/src/components/  shared design
-scripts/             development helpers
+scripts/             database for development, backup, rehearsal of production, load test
+deploy/              containers, proxy and database roles for a server
+.blocks/             small tools: run all checks, photograph and check pages
 docs/                planning documents
 ```
 

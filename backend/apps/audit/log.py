@@ -14,7 +14,12 @@ class Action(StrEnum):
     LOGIN_BLOCKED = "auth.login_blocked"
     LOGOUT = "auth.logout"
     PASSWORD_RESET = "auth.password_reset"  # noqa: S105
+    PASSWORD_CHANGED = "auth.password_changed"  # noqa: S105
     REAUTH_FAILED = "auth.confirmation_failed"
+    TWO_FACTOR_ON = "auth.two_factor_on"
+    TWO_FACTOR_OFF = "auth.two_factor_off"
+    TWO_FACTOR_RESET = "auth.two_factor_reset"
+    RECOVERY_CODE_USED = "auth.recovery_code_used"
     ACCESS_DENIED = "access.denied"
     OWNER_CREATED = "platform.owner_created"
     STAFF_APPOINTED = "platform.staff_appointed"
@@ -23,6 +28,8 @@ class Action(StrEnum):
     RESTAURANT_SUSPENDED = "restaurant.suspended"
     RESTAURANT_REINSTATED = "restaurant.reinstated"
     SETTING_CHANGED = "platform.setting_changed"
+    PLAN_CHANGED = "restaurant.plan_changed"
+    AUDIT_ARCHIVED = "audit.archived"
     MEMBER_INVITED = "member.invited"
     MEMBER_JOINED = "member.joined"
     MEMBER_SUSPENDED = "member.suspended"
@@ -87,6 +94,9 @@ DETAILS = {
     Action.RECOVERY_STARTED: {"case", "methods", "replaces_owners"},
     Action.EXPORT_FAILED: {"reason"},
     Action.SETTING_CHANGED: {"setting", "before", "after"},
+    Action.PLAN_CHANGED: {"before", "after"},
+    Action.AUDIT_ARCHIVED: {"records", "through", "manifest"},
+    Action.TWO_FACTOR_RESET: {"operator"},
     Action.MEMBER_INVITED: {"roles"},
     Action.MEMBER_REMOVED: {"roles"},
     Action.MEMBER_ROLE_ADDED: {"role", "branch"},

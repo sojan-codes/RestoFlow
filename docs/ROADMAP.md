@@ -67,11 +67,13 @@ Revenue, expenses, profit, branch and period comparison, employee performance, p
 
 *Done when:* report totals match bills and payments in tests.
 
-## Phase 9: Launch readiness and independent deployment
+## Phase 9: Launch readiness and independent deployment (built, not yet deployed)
 
 Two-factor sign-in, Content Security Policy, archiving of old audit records, containers, backup and restore, monitoring, load testing, single-restaurant setup, plan limits, installation guide, external security review.
 
 Also a review of the design and usability of the whole frontend.
+
+*Still open:* starting the containers on a real server, and the external security review. Neither can be done on the development machine.
 
 *Done when:* someone new can install it from the guide, and the checklist in [SECURITY.md](SECURITY.md) section 6 is complete.
 

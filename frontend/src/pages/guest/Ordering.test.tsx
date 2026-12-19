@@ -40,6 +40,7 @@ const RESTAURANT = {
   logo: null,
   profile: { description: '', phone: '', email: '' },
   branches: [BRANCH],
+  takes_reservations: true,
   site: {
     brand_color: '#7a1f2b',
     accent_color: '#ffb31f',

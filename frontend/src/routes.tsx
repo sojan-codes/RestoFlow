@@ -147,6 +147,7 @@ export const routes: RouteObject[] = [
           { path: 'restaurants', lazy: platform('RestaurantsPage') },
           { path: 'support', lazy: platform('PlatformSupportPage') },
           { path: 'analytics', lazy: platform('AnalyticsPage') },
+          { path: 'plans', lazy: platform('PlansPage') },
           { path: 'staff', lazy: platform('PlatformStaffPage') },
           { path: 'audit-log', lazy: platform('PlatformAuditLogPage') },
           { path: 'settings', lazy: platform('PlatformSettingsPage') },

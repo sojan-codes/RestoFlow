@@ -1,7 +1,6 @@
 import type { Schemas } from '../../api/client'
-import { AuditLog } from '../../components/AuditLog'
+import { AuditLog, kindLabel } from '../../components/AuditLog'
 import { PageHeader } from '../../components/ui'
-import { words } from '../../lib/format'
 import { useRestaurant } from '../../lib/restaurant'
 
 const ACTIONS = [
@@ -53,7 +52,7 @@ export function AuditLogPage() {
         toRow={(entry) => ({
           ...entry,
           who: entry.actor,
-          about: entry.target_name ?? (entry.target_type && words(entry.target_type)),
+          about: entry.target_name ?? (entry.target_type && kindLabel(entry.target_type)),
         })}
       />
     </>

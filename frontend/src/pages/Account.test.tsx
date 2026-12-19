@@ -123,6 +123,7 @@ test('an invitation for every branch is sent as null, never left out', async () 
     is_owner: true,
     is_manager: false,
     everywhere: ['staff.manage', 'staff.view'],
+    features: [],
     branches: [{ id: 'b1', name: 'Thamel', permissions: ['staff.manage', 'staff.view'] }],
   }
   const role = { id: 'role1', name: 'Waiter', tier: 'employee', permissions: [], may_give: [] }

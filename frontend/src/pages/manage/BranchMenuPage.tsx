@@ -74,7 +74,7 @@ export function BranchMenuPage() {
                       <Button
                         size="small"
                         onClick={() => setPricing(offer)}
-                        aria-label={`Price of ${offer.name} here`}
+                        aria-label={`Price here: ${offer.name}`}
                       >
                         Price here
                       </Button>

@@ -206,6 +206,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Choose a new password. Every other device is signed out. */
+        post: operations["auth_password_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password-reset/": {
         parameters: {
             query?: never;
@@ -272,6 +289,74 @@ export interface paths {
         put?: never;
         /** @description Create the account. The password is chosen only after the email is proven. */
         post: operations["auth_register_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/begin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Every step needs the password again, so a stolen session cannot change it. */
+        post: operations["two_factor_begin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Every step needs the password again, so a stolen session cannot change it. */
+        post: operations["two_factor_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/off/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Every step needs the password again, so a stolen session cannot change it. */
+        post: operations["two_factor_off"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/recovery-codes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description New recovery codes. The old ones stop working. */
+        post: operations["recovery_codes_new"];
         delete?: never;
         options?: never;
         head?: never;
@@ -448,6 +533,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/plans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["plan_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/plans/{plan_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        put: operations["plan_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/plans/{plan_id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["plan_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/plans/add/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["plan_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/restaurants/": {
         parameters: {
             query?: never;
@@ -476,6 +629,23 @@ export interface paths {
         get: operations["platform_restaurant_detail"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/restaurants/{restaurant_id}/plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        post: operations["platform_restaurant_plan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -735,6 +905,23 @@ export interface paths {
         put?: never;
         /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
         post: operations["platform_support_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/system/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base for every endpoint under /platform/. Access is looked up on each request. */
+        get: operations["platform_system"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3932,6 +4119,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site-info/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether this is the shared platform, or the website of one restaurant. */
+        get: operations["site_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4483,6 +4687,9 @@ export interface components {
             /** Format: email */
             readonly email: string;
             readonly full_name: string;
+            has_two_factor: boolean;
+            /** @description Platform staff and owners must set it up before they can work */
+            needs_two_factor: boolean;
             platform: components["schemas"]["OwnPlatformAccess"] | null;
             restaurants: components["schemas"]["OwnRestaurant"][];
         };
@@ -4626,6 +4833,16 @@ export interface components {
          * @enum {string}
          */
         ExportStatusEnum: "requested" | "ready" | "failed" | "expired";
+        /**
+         * @description * `website` - Website
+         *     * `floor_plans` - Floor Plans
+         *     * `reservations` - Reservations
+         *     * `loyalty` - Loyalty
+         *     * `chat` - Chat
+         *     * `reports` - Reports
+         * @enum {string}
+         */
+        FeaturesEnum: "website" | "floor_plans" | "reservations" | "loyalty" | "chat" | "reports";
         Figures: {
             /**
              * Format: decimal
@@ -4928,6 +5145,8 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+            /** @description From the app, or a recovery code. Only for accounts with two-factor sign-in. */
+            code?: string;
         };
         Loyalty: {
             program: components["schemas"]["LoyaltyProgram"];
@@ -5038,6 +5257,9 @@ export interface components {
             email: string;
             /** @description The restaurant's name, typed by the person as confirmation */
             confirm_name: string;
+        };
+        NewPassword: {
+            password: string;
         };
         Notification: {
             /** Format: uuid */
@@ -5202,6 +5424,8 @@ export interface components {
             is_owner: boolean;
             is_manager: boolean;
             everywhere: string[];
+            /** @description What the restaurant's plan includes */
+            features: components["schemas"]["FeaturesEnum"][];
             branches: components["schemas"]["BranchAccess"][];
         };
         OwnComplaint: {
@@ -5434,6 +5658,28 @@ export interface components {
             /** @default  */
             note: string;
         };
+        Plan: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            max_branches: number | null;
+            max_members: number | null;
+            features: components["schemas"]["FeaturesEnum"][];
+            /** @default false */
+            is_default: boolean;
+            /** @description How many are on it */
+            readonly restaurants: number;
+        };
+        PlanChoice: {
+            /**
+             * Format: uuid
+             * @description Empty for no limits
+             */
+            plan_id: string | null;
+        };
+        PlanList: {
+            results: components["schemas"]["Plan"][];
+        };
         PlatformDay: {
             /** Format: date */
             day: string;
@@ -5476,6 +5722,10 @@ export interface components {
             readonly name: string;
             readonly slug: string;
             readonly status: components["schemas"]["RestaurantStatusEnum"];
+            /** Format: uuid */
+            plan_id: string | null;
+            /** @description Its name. Empty for no limits. */
+            readonly plan: string | null;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -5582,6 +5832,7 @@ export interface components {
             profile: components["schemas"]["PublicProfile"];
             branches: components["schemas"]["PublicBranch"][];
             site: components["schemas"]["PublicSite"];
+            readonly takes_reservations: boolean;
         };
         PublicSite: {
             brand_color: string;
@@ -5691,6 +5942,9 @@ export interface components {
             case: string;
             /** @description Whether all current owners lose their access */
             replaces_owners: boolean;
+        };
+        RecoveryCodes: {
+            recovery_codes: string[];
         };
         RecoveryList: {
             results: components["schemas"]["OwnershipChange"][];
@@ -6153,6 +6407,13 @@ export interface components {
             id: string;
             readonly url: string;
         };
+        SiteInfo: {
+            /** @description The website of one restaurant */
+            is_single: boolean;
+            /** @description Of that restaurant, once it exists */
+            slug: string | null;
+            name: string | null;
+        };
         SoldDish: {
             name: string;
             quantity: number;
@@ -6310,6 +6571,20 @@ export interface components {
         Suspend: {
             reason: string;
         };
+        SystemStatus: {
+            ok: boolean;
+            problems: string[];
+            database_megabytes?: number;
+            /** @description Empty without Redis */
+            live_events?: boolean | null;
+            jobs_waiting?: number;
+            oldest_job_minutes?: number;
+            /** @description In the last day */
+            failed_jobs?: number;
+            /** Format: date-time */
+            last_housekeeping_at?: string | null;
+            free_disk_percent?: number | null;
+        };
         TableChoice: {
             /** Format: uuid */
             table_id: string;
@@ -6418,6 +6693,15 @@ export interface components {
         };
         Tracking: {
             token: string;
+        };
+        TwoFactorCode: {
+            code: string;
+        };
+        TwoFactorSetup: {
+            /** @description For typing it into the app by hand */
+            secret: string;
+            /** @description For a QR code */
+            address: string;
         };
         UnbilledItem: {
             /** Format: uuid */
@@ -6772,6 +7056,28 @@ export interface operations {
             };
         };
     };
+    auth_password_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPassword"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     auth_password_reset: {
         parameters: {
             query?: never;
@@ -6888,6 +7194,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    two_factor_begin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetup"];
+                };
+            };
+        };
+    };
+    two_factor_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCode"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+        };
+    };
+    two_factor_off: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCode"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recovery_codes_new: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
                 };
             };
         };
@@ -7162,6 +7551,93 @@ export interface operations {
             };
         };
     };
+    plan_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanList"];
+                };
+            };
+        };
+    };
+    plan_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Plan"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+        };
+    };
+    plan_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    plan_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Plan"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+        };
+    };
     platform_restaurant_list: {
         parameters: {
             query?: {
@@ -7194,6 +7670,31 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRestaurant"];
+                };
+            };
+        };
+    };
+    platform_restaurant_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanChoice"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -7639,6 +8140,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_system: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStatus"];
                 };
             };
         };
@@ -12969,6 +13489,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimulatedCharge"];
+                };
+            };
+        };
+    };
+    site_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteInfo"];
                 };
             };
         };

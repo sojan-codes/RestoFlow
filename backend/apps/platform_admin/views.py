@@ -91,7 +91,7 @@ class RestaurantListView(PlatformAPIView):
         responses=PlatformRestaurantPageSerializer,
     )
     def get(self, request):
-        page, cursor = newest_first(Restaurant.objects.all(), request)
+        page, cursor = newest_first(Restaurant.objects.select_related("plan"), request)
         results = PlatformRestaurantSerializer(page, many=True).data
         return Response({"results": results, "next_cursor": cursor})
 

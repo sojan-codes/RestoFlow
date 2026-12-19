@@ -17,7 +17,7 @@ flowchart LR
   D -->|start payment| X
 ```
 
-Built so far: the browser app, Django, PostgreSQL and the job worker, which sends account emails. The proxy, Redis and the payment providers come in later phases.
+Everything here is built except the real payment providers (section 6). `deploy/` has the proxy and the containers.
 
 This is a modular monolith. Orders, stock, bills and payments need to change together in one database transaction, which separate services would make much harder for no present benefit.
 
@@ -124,7 +124,7 @@ Because nothing may cost money without permission (decision D25), neither is bui
 The same code runs in two modes, set by configuration:
 
 - **Platform**: public registration, approval, many restaurants.
-- **Single restaurant**: registration is closed, and a setup command creates the one restaurant and its owner.
+- **Single restaurant** (`SINGLE_RESTAURANT=true`): there are no applications and no marketplace, the start page is the restaurant's own, and `setup_restaurant` creates it. Guests can still make accounts.
 
 The single mode still uses `restaurant_id` everywhere, so there is one code path to test and a restaurant could later be moved between installations. Files are stored through Django's storage interface: local disk by default, or any S3-compatible service.
 
@@ -209,3 +209,11 @@ The single mode still uses `restaurant_id` everywhere, so there is one code path
 **D39. Money counts when it moves.** Income is verified payments less refunds, on the business day they happened, not bills that were written. So a report agrees with the till and the bank. The tax inside it is taken out before profit, as the same share that it has on each bill. Pay is taken off only for the whole restaurant, and only for people who may see salaries.
 
 **D40. Platform figures are added up by a job.** Reading across restaurants would need a hole in row-level security. Instead the daily cleanup opens one restaurant after the other and stores five sums for the whole platform. People of the platform see how it grows, and nothing about any one restaurant.
+
+**D41. Two-factor codes are checked together with the password.** The browser sends the password again with the code, instead of a half-finished session being kept on the server. So there is no state in between that could be stolen or confused, and the same limits count both.
+
+**D42. Plans are limits, not prices.** The platform decides what a plan includes, and nothing is charged (D25). Moving to a smaller plan deletes nothing: what exists can still be seen, but not changed.
+
+**D43. The Content Security Policy lives in the Caddyfile only.** The preview of the built site reads it from there, so it is tried out in a browser and cannot differ from the real one. Styles may be inline, because the drawing libraries set them. Scripts may not.
+
+**D44. Production is rehearsed, not only described.** `scripts/rehearse.py` runs the real role definitions, migrations, archiving, backup and restore in a cluster made for a minute. Tests cannot do this, because they run as one role.

@@ -3,7 +3,7 @@ from rest_framework import serializers
 from apps.core.images import image_url
 from apps.website.serializers import PublicSiteSerializer
 
-from .models import Branch, Restaurant, RestaurantProfile
+from .models import Branch, Plan, Restaurant, RestaurantProfile
 
 # A fixed list, so that guests can browse by it.
 CUISINES = [
@@ -125,6 +125,7 @@ class PublicRestaurantSerializer(serializers.ModelSerializer):
     profile = PublicProfileSerializer()
     branches = PublicBranchSerializer(many=True)
     site = PublicSiteSerializer()
+    takes_reservations = serializers.SerializerMethodField()
     cover_image = serializers.SerializerMethodField()
     logo = serializers.SerializerMethodField()
 
@@ -141,6 +142,7 @@ class PublicRestaurantSerializer(serializers.ModelSerializer):
             "profile",
             "branches",
             "site",
+            "takes_reservations",
         ]
         read_only_fields = fields
 
@@ -149,3 +151,6 @@ class PublicRestaurantSerializer(serializers.ModelSerializer):
 
     def get_logo(self, restaurant) -> str | None:
         return image_url(restaurant.logo)
+
+    def get_takes_reservations(self, restaurant) -> bool:
+        return restaurant.has_feature(Plan.Feature.RESERVATIONS)

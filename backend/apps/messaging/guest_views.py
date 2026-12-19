@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from apps.core import ratelimit
 from apps.core.errors import validated
-from apps.tenancy.models import Branch
+from apps.tenancy.models import Branch, Plan
 from apps.tenancy.public import PublicRestaurantView
 
 from . import services
@@ -57,7 +57,10 @@ class ChatBaseView(PublicRestaurantView):
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
         self.settings_row = ChatSettings.current()
-        if request.method != "GET" and not self.settings_row.is_enabled:
+        self.is_enabled = self.settings_row.is_enabled and self.restaurant.has_feature(
+            Plan.Feature.CHAT
+        )
+        if request.method != "GET" and not self.is_enabled:
             raise NotFound()
         token = request.COOKIES.get(cookie_name(self.restaurant.id))
         self.conversation = services.find(token, request.user)
@@ -66,7 +69,7 @@ class ChatBaseView(PublicRestaurantView):
         found = self.conversation
         person = found.assigned_to if found else None
         data = {
-            "is_enabled": self.settings_row.is_enabled,
+            "is_enabled": self.is_enabled,
             "welcome": self.settings_row.welcome,
             "handler": found.handler if found else None,
             "with_person": person.user.full_name.split()[0] if person else None,

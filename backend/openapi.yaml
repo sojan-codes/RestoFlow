@@ -243,6 +243,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/OwnershipChange'
           description: ''
+  /api/v1/auth/password/:
+    post:
+      operationId: auth_password_change
+      description: Choose a new password. Every other device is signed out.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPassword'
+        required: true
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/auth/password-reset/:
     post:
       operationId: auth_password_reset
@@ -342,6 +359,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+          description: ''
+  /api/v1/auth/two-factor/begin/:
+    post:
+      operationId: two_factor_begin
+      description: Every step needs the password again, so a stolen session cannot
+        change it.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TwoFactorSetup'
+          description: ''
+  /api/v1/auth/two-factor/confirm/:
+    post:
+      operationId: two_factor_confirm
+      description: Every step needs the password again, so a stolen session cannot
+        change it.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TwoFactorCode'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodes'
+          description: ''
+  /api/v1/auth/two-factor/off/:
+    post:
+      operationId: two_factor_off
+      description: Every step needs the password again, so a stolen session cannot
+        change it.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TwoFactorCode'
+        required: true
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/two-factor/recovery-codes/:
+    post:
+      operationId: recovery_codes_new
+      description: New recovery codes. The old ones stop working.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodes'
           description: ''
   /api/v1/discover/:
     get:
@@ -723,6 +811,92 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuditLogPage'
           description: ''
+  /api/v1/platform/plans/:
+    get:
+      operationId: plan_list
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanList'
+          description: ''
+  /api/v1/platform/plans/{plan_id}/:
+    put:
+      operationId: plan_change
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Plan'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+  /api/v1/platform/plans/{plan_id}/remove/:
+    post:
+      operationId: plan_remove
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/plans/add/:
+    post:
+      operationId: plan_add
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Plan'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
   /api/v1/platform/restaurants/:
     get:
       operationId: platform_restaurant_list
@@ -766,6 +940,35 @@ paths:
         required: true
       tags:
       - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformRestaurant'
+          description: ''
+  /api/v1/platform/restaurants/{restaurant_id}/plan/:
+    post:
+      operationId: platform_restaurant_plan
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      parameters:
+      - in: path
+        name: restaurant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanChoice'
+        required: true
       security:
       - session: []
       responses:
@@ -1282,6 +1485,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/platform/system/:
+    get:
+      operationId: platform_system
+      description: Base for every endpoint under /platform/. Access is looked up on
+        each request.
+      tags:
+      - v1
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStatus'
           description: ''
   /api/v1/public/:
     get:
@@ -8393,6 +8612,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/SimulatedCharge'
           description: ''
+  /api/v1/site-info/:
+    get:
+      operationId: site_info
+      description: Whether this is the shared platform, or the website of one restaurant.
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteInfo'
+          description: ''
 components:
   schemas:
     AcceptInvitation:
@@ -9786,6 +10020,11 @@ components:
         full_name:
           type: string
           readOnly: true
+        has_two_factor:
+          type: boolean
+        needs_two_factor:
+          type: boolean
+          description: Platform staff and owners must set it up before they can work
         platform:
           allOf:
           - $ref: '#/components/schemas/OwnPlatformAccess'
@@ -9797,7 +10036,9 @@ components:
       required:
       - email
       - full_name
+      - has_two_factor
       - id
+      - needs_two_factor
       - platform
       - restaurants
     DayFigures:
@@ -10152,6 +10393,22 @@ components:
         * `ready` - Ready
         * `failed` - Failed
         * `expired` - Expired
+    FeaturesEnum:
+      enum:
+      - website
+      - floor_plans
+      - reservations
+      - loyalty
+      - chat
+      - reports
+      type: string
+      description: |-
+        * `website` - Website
+        * `floor_plans` - Floor Plans
+        * `reservations` - Reservations
+        * `loyalty` - Loyalty
+        * `chat` - Chat
+        * `reports` - Reports
     Figures:
       type: object
       properties:
@@ -10947,6 +11204,12 @@ components:
           type: string
           writeOnly: true
           maxLength: 128
+        code:
+          type: string
+          writeOnly: true
+          description: From the app, or a recovery code. Only for accounts with two-factor
+            sign-in.
+          maxLength: 20
       required:
       - email
       - password
@@ -11236,6 +11499,15 @@ components:
       required:
       - confirm_name
       - email
+    NewPassword:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 128
+      required:
+      - password
     Notification:
       type: object
       properties:
@@ -11654,6 +11926,11 @@ components:
           type: array
           items:
             type: string
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+          description: What the restaurant's plan includes
         branches:
           type: array
           items:
@@ -11661,6 +11938,7 @@ components:
       required:
       - branches
       - everywhere
+      - features
       - is_manager
       - is_owner
     OwnComplaint:
@@ -12250,6 +12528,63 @@ components:
           type: string
           default: ''
           maxLength: 300
+    Plan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        max_branches:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          nullable: true
+        max_members:
+          type: integer
+          maximum: 10000
+          minimum: 1
+          nullable: true
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+        is_default:
+          type: boolean
+          default: false
+        restaurants:
+          type: integer
+          readOnly: true
+          description: How many are on it
+      required:
+      - features
+      - id
+      - max_branches
+      - max_members
+      - name
+      - restaurants
+    PlanChoice:
+      type: object
+      properties:
+        plan_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Empty for no limits
+      required:
+      - plan_id
+    PlanList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Plan'
+      required:
+      - results
     PlatformDay:
       type: object
       properties:
@@ -12348,6 +12683,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/RestaurantStatusEnum'
           readOnly: true
+        plan_id:
+          type: string
+          format: uuid
+          nullable: true
+        plan:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Its name. Empty for no limits.
         created_at:
           type: string
           format: date-time
@@ -12356,6 +12700,8 @@ components:
       - created_at
       - id
       - name
+      - plan
+      - plan_id
       - slug
       - status
     PlatformRestaurantPage:
@@ -12642,6 +12988,9 @@ components:
             $ref: '#/components/schemas/PublicBranch'
         site:
           $ref: '#/components/schemas/PublicSite'
+        takes_reservations:
+          type: boolean
+          readOnly: true
       required:
       - branches
       - city
@@ -12653,6 +13002,7 @@ components:
       - profile
       - site
       - slug
+      - takes_reservations
     PublicSite:
       type: object
       properties:
@@ -12928,6 +13278,15 @@ components:
       - email
       - methods
       - replaces_owners
+    RecoveryCodes:
+      type: object
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+      required:
+      - recovery_codes
     RecoveryList:
       type: object
       properties:
@@ -14073,6 +14432,23 @@ components:
       required:
       - id
       - url
+    SiteInfo:
+      type: object
+      properties:
+        is_single:
+          type: boolean
+          description: The website of one restaurant
+        slug:
+          type: string
+          nullable: true
+          description: Of that restaurant, once it exists
+        name:
+          type: string
+          nullable: true
+      required:
+      - is_single
+      - name
+      - slug
     SoldDish:
       type: object
       properties:
@@ -14447,6 +14823,38 @@ components:
           maxLength: 500
       required:
       - reason
+    SystemStatus:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        problems:
+          type: array
+          items:
+            type: string
+        database_megabytes:
+          type: integer
+        live_events:
+          type: boolean
+          nullable: true
+          description: Empty without Redis
+        jobs_waiting:
+          type: integer
+        oldest_job_minutes:
+          type: integer
+        failed_jobs:
+          type: integer
+          description: In the last day
+        last_housekeeping_at:
+          type: string
+          format: date-time
+          nullable: true
+        free_disk_percent:
+          type: integer
+          nullable: true
+      required:
+      - ok
+      - problems
     TableChoice:
       type: object
       properties:
@@ -14722,6 +15130,27 @@ components:
           maxLength: 500
       required:
       - token
+    TwoFactorCode:
+      type: object
+      properties:
+        code:
+          type: string
+          writeOnly: true
+          maxLength: 20
+      required:
+      - code
+    TwoFactorSetup:
+      type: object
+      properties:
+        secret:
+          type: string
+          description: For typing it into the app by hand
+        address:
+          type: string
+          description: For a QR code
+      required:
+      - address
+      - secret
     UnbilledItem:
       type: object
       properties:

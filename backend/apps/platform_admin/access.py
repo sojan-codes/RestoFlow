@@ -6,6 +6,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.views import APIView
 
 from apps.accounts.reauth import check_recent_password
+from apps.accounts.two_factor import TwoFactorRequired, is_missing
 
 from .models import PlatformStaff
 from .permissions import PlatformPermission, effective_permissions
@@ -41,4 +42,6 @@ class PlatformAPIView(APIView):
         if access is None or self.required_permission not in access.permissions:
             raise PermissionDenied()
         self.access = access
+        if is_missing(request.user):
+            raise TwoFactorRequired()
         check_recent_password(request, self.recent_password_for)

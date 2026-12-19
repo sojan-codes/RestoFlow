@@ -137,6 +137,7 @@ def invite_member(*, request, email, assignments):
     current = Membership.objects.exclude(status=Status.REMOVED)
     if current.filter(user__email=email).exists() or current.filter(invited_email=email).exists():
         raise Conflict("This person is already a member or invited.", code="already_member")
+    change.actor.restaurant.require_room("max_members", current.count())
     member = Membership.objects.create(
         restaurant=change.actor.restaurant, invited_email=email, status=Status.INVITED
     )

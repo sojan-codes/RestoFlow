@@ -270,7 +270,7 @@ function Preview({ draft }: { draft: Draft }) {
         <p className="flex items-center gap-1.5 border-b border-line bg-canvas px-4 py-2.5 text-sm text-muted">
           <Eye className="size-4" aria-hidden /> How guests will see it
         </p>
-        <div className="max-h-[80dvh] overflow-y-auto" tabIndex={0} aria-label="Preview, scrollable">
+        <div className="max-h-[80dvh] overflow-y-auto" tabIndex={0} role="region" aria-label="Preview, scrollable">
           <ErrorNotice error={page.error} />
           {page.data && (
             <div inert className="bg-canvas [zoom:0.62]">

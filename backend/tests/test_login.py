@@ -49,6 +49,8 @@ class TestSigningIn:
             "id": str(user.id),
             "email": "asha@example.com",
             "full_name": "asha",
+            "has_two_factor": False,
+            "needs_two_factor": False,
             "platform": None,
             "restaurants": [],
         }

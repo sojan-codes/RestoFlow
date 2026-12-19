@@ -24,6 +24,7 @@ from apps.core import ratelimit
 from apps.core.errors import ErrorSerializer
 from apps.platform_admin.access import resolve_platform_access
 
+from . import two_factor
 from .login_limits import LoginLimit, forget_account
 from .models import User
 from .reauth import confirm_password
@@ -41,6 +42,7 @@ from .tasks import (
     send_password_changed_email,
     send_password_reset_email,
     send_registration_email,
+    send_two_factor_email,
 )
 from .tokens import read_registration_token, read_reset_token
 
@@ -68,6 +70,12 @@ class AccountView(APIView):
 def current_user(user):
     user.restaurants = own_memberships(user)
     user.platform = resolve_platform_access(user)
+    user.has_two_factor = two_factor.is_on(user)
+    user.needs_two_factor = (
+        settings.REQUIRE_TWO_FACTOR
+        and not user.has_two_factor
+        and bool(user.platform or any(member.is_owner for member in user.restaurants))
+    )
     return CurrentUserSerializer(user).data
 
 
@@ -108,14 +116,30 @@ class LoginView(AccountView):
             raise AuthenticationFailed(
                 "The email or password is not correct.", code="invalid_credentials"
             )
+        second = self.second_factor(request, user, data)
         with transaction.atomic():
             login(request, user)  # Also replaces the session ID and CSRF token.
             # A fixed end time: using the session does not extend it.
             request.session.set_expiry(timedelta(seconds=settings.SESSION_COOKIE_AGE))
             record(Action.LOGIN, actor=user, request=request, target=user)
+            if second == "recovery":
+                record(Action.RECOVERY_CODE_USED, actor=user, request=request, target=user)
+                send_two_factor_email.enqueue(email=user.email, what="recovery")
         response = Response(current_user(user))
         limit.succeeded(response)
         return response
+
+    def second_factor(self, request, user, data):
+        """Ask for the code, once the password is known to be right. Wrong codes count as well."""
+        if not two_factor.is_on(user):
+            return None
+        if not data.get("code"):
+            raise AuthenticationFailed("Enter the code from your app.", code="code_required")
+        second = two_factor.check(user, data["code"])
+        if second is None:
+            self.record_failure(Action.LOGIN_FAILED, data["email"])
+            raise AuthenticationFailed("This code is not right, or too old.", code="invalid_code")
+        return second
 
     def record_failure(self, action, email, **details):
         # Nobody is proven to be the actor. The address typed is not stored, because people

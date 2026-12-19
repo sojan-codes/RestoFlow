@@ -1,9 +1,10 @@
 import { LogIn, Menu, Search, Store, UserRound, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 
 import { Logo, PLATFORM } from '../lib/brand'
 import { startPage, useMe, useSignOut } from '../lib/session'
+import { useSiteInfo } from '../lib/site'
 import { ButtonLink } from './ui'
 
 const LINKS = [
@@ -11,6 +12,9 @@ const LINKS = [
   ['/restaurants?pickup=true', 'Pickup'],
   ['/my-orders', 'My orders'],
 ] as const
+
+/** Pages that make no sense where there is only one restaurant. */
+const MARKET = ['/', '/restaurants', '/partner', '/apply', '/application']
 
 /** The public website: for hungry people first. Owners find their way in the corner. */
 export function CustomerLayout() {
@@ -21,6 +25,17 @@ export function CustomerLayout() {
   const me = useMe()
   const signOut = useSignOut()
   const works = me.data && (me.data.platform || me.data.restaurants.length > 0)
+
+  const site = useSiteInfo().data
+  const single = !!site?.is_single
+  const home = single && site.slug ? `/r/${site.slug}` : '/'
+  const links = single
+    ? ([[home, 'Menu'], ['/my-orders', 'My orders']] as const)
+    : LINKS
+  if (single && site.slug && MARKET.includes(pathname)) return <Navigate to={home} replace />
+  const brand = single ? (
+    <span className="font-display text-xl font-extrabold tracking-tight">{site.name}</span>
+  ) : null
 
   const account = me.data ? (
     <>
@@ -49,11 +64,11 @@ export function CustomerLayout() {
       </a>
       <header className="no-print sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
-          <Link to="/" aria-label={`${PLATFORM}, start page`}>
-            <Logo />
+          <Link to={home} aria-label={`${(single && site.name) || PLATFORM}, start page`}>
+            {brand ?? <Logo />}
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-            {LINKS.map(([to, label]) => (
+            {links.map(([to, label]) => (
               <NavLink
                 key={to}
                 to={to}
@@ -65,22 +80,26 @@ export function CustomerLayout() {
             ))}
           </nav>
           <div className="ml-auto hidden items-center gap-2 md:flex">
-            <Link
-              to="/partner"
-              className="rounded-md px-3 py-2 text-sm font-medium text-muted hover:text-ink"
-            >
-              For restaurants
-            </Link>
+            {!single && (
+              <Link
+                to="/partner"
+                className="rounded-md px-3 py-2 text-sm font-medium text-muted hover:text-ink"
+              >
+                For restaurants
+              </Link>
+            )}
             {account}
           </div>
           <div className="ml-auto flex gap-1 md:hidden">
-            <Link
-              to="/restaurants"
-              aria-label="Search"
-              className="grid size-11 place-items-center rounded-full hover:bg-canvas"
-            >
-              <Search className="size-5" aria-hidden />
-            </Link>
+            {!single && (
+              <Link
+                to="/restaurants"
+                aria-label="Search"
+                className="grid size-11 place-items-center rounded-full hover:bg-canvas"
+              >
+                <Search className="size-5" aria-hidden />
+              </Link>
+            )}
             <button
               type="button"
               aria-label="Menu"
@@ -102,7 +121,7 @@ export function CustomerLayout() {
             id="site-menu"
             className="animate-fade space-y-1 border-t border-line px-4 py-4 md:hidden"
           >
-            {[...LINKS, ['/partner', 'For restaurants'] as const].map(([to, label]) => (
+            {[...links, ...(single ? [] : [['/partner', 'For restaurants'] as const])].map(([to, label]) => (
               <Link
                 key={to}
                 to={to}
@@ -121,19 +140,23 @@ export function CustomerLayout() {
       <footer className="no-print mt-20 bg-deep text-white/75">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[2fr_1fr_1fr_1fr]">
           <div className="text-white">
-            <Logo light />
+            {brand ?? <Logo light />}
             <p className="mt-3 max-w-xs text-white/70">
-              Find good food nearby, see the real menu, and order from your table or on the way.
+              {single
+                ? 'See the menu, reserve a table, and order from your table or on the way.'
+                : 'Find good food nearby, see the real menu, and order from your table or on the way.'}
             </p>
           </div>
-          <FooterLinks
-            title="Discover"
-            links={[
-              ['/restaurants', 'All restaurants'],
-              ['/restaurants?open_now=true', 'Open now'],
-              ['/restaurants?pickup=true', 'Order for pickup'],
-            ]}
-          />
+          {!single && (
+            <FooterLinks
+              title="Discover"
+              links={[
+                ['/restaurants', 'All restaurants'],
+                ['/restaurants?open_now=true', 'Open now'],
+                ['/restaurants?pickup=true', 'Order for pickup'],
+              ]}
+            />
+          )}
           <FooterLinks
             title="Your account"
             links={[
@@ -143,10 +166,14 @@ export function CustomerLayout() {
             ]}
           />
           <FooterLinks
-            title="For restaurants"
+            title={single ? 'For the team' : 'For restaurants'}
             links={[
-              ['/partner', `Work with ${PLATFORM}`],
-              ['/apply', 'Register your restaurant'],
+              ...(single
+                ? []
+                : ([
+                    ['/partner', `Work with ${PLATFORM}`],
+                    ['/apply', 'Register your restaurant'],
+                  ] as const)),
               ['/login', 'Staff sign-in'],
             ]}
           />

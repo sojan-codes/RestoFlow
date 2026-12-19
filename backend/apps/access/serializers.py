@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from apps.accounts.serializers import EmailSerializer
-from apps.tenancy.models import Branch
+from apps.tenancy.models import Branch, Plan
 
 from .models import Membership, PermissionOverride, Role
 from .permissions import Permission
@@ -160,6 +160,10 @@ class OwnAccessSerializer(serializers.Serializer):
     is_owner = serializers.BooleanField()
     is_manager = serializers.BooleanField()
     everywhere = serializers.ListField(child=serializers.CharField())
+    features = serializers.ListField(
+        child=serializers.ChoiceField(choices=Plan.Feature.choices),
+        help_text="What the restaurant's plan includes",
+    )
     branches = BranchAccessSerializer(many=True)
 
 

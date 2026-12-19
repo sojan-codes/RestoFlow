@@ -86,6 +86,18 @@ Registration and reset requests always answer 202, whether or not the email has 
 
 Links in emails open the frontend pages `/application`, `/register/confirm`, `/reset-password`, `/join`, `/ownership/confirm` and `/ownership/accept`, with the token after `#token=`.
 
+### Security of one's own account (Phase 9)
+
+Each needs a recent password.
+
+| Method and path | Purpose |
+|---|---|
+| `POST /auth/password/` **(exists)** | A new password. Signs out every other device. |
+| `POST /auth/two-factor/begin/`, `.../confirm/` **(exist)** | A secret for the app, then a first code. Answers with ten recovery codes, once. |
+| `POST /auth/two-factor/off/`, `.../recovery-codes/` **(exist)** | Switch it off with a code; make new recovery codes |
+
+`POST /auth/login/` answers 401 with the code `code_required` when the password is right and a second factor is on. Send the same again with `code`. Owners and platform staff without one get 403 with `two_factor_required` until they set it up. What a plan leaves out answers 403 with `plan_limit`.
+
 ### Platform (Phase 1)
 
 | Method and path | Purpose |
@@ -102,6 +114,9 @@ Links in emails open the frontend pages `/application`, `/register/confirm`, `/r
 | `POST /platform/staff/{id}/remove/` **(exists)** | Remove from staff. Owner only. |
 | `GET /platform/audit-log/` **(exists)** | Platform events, newest first. Filter by `action`, `actor_id` or `target_id`. Needs `platform.audit.view`. |
 | `GET`, `PUT /platform/settings/` **(exist)** | How long audit records are kept. Owner only. |
+| `GET /platform/plans/`, `POST .../add/`, `PUT .../{id}/`, `POST .../{id}/remove/` **(exist)** | What restaurants may use. Changing needs `platform.settings.manage`. |
+| `POST /platform/restaurants/{id}/plan/` **(exists)** | Put a restaurant on a plan, or on none |
+| `GET /platform/system/` **(exists)** | Whether the worker, Redis, the daily cleanup and the disk are well. Needs `platform.settings.manage`. |
 | `GET /platform/analytics/` **(exists)** | Counts of the whole platform up to yesterday. Needs `platform.analytics.view`. |
 | `GET`, `POST /platform/support/` **(exist)** | Tickets of every restaurant; open one after a call. Needs `platform.support.handle`. |
 | `/platform/support/{restaurant}/{ticket}/`, with `reply/`, `close/`, `access/`, `access/{id}/end/` **(exist)** | One ticket; ask the owners for access, and give it back |

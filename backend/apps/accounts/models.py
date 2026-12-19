@@ -55,3 +55,31 @@ class User(AbstractBaseUser):
     def save(self, *args, **kwargs):
         self.email = self.email.strip().lower()
         super().save(*args, **kwargs)
+
+
+class TwoFactor(models.Model):
+    """A second proof at sign-in: a code from an app on the person's phone. See two_factor.py."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="two_factor")
+    secret = models.CharField(max_length=300)  # Encrypted with a key made from SECRET_KEY.
+    confirmed_at = models.DateTimeField(null=True)  # Counts only once a first code was right.
+    last_step = models.BigIntegerField(default=0)  # So that no code works twice.
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Two-factor of {self.user_id}"
+
+
+class RecoveryCode(models.Model):
+    """Works once instead of the app, for a lost phone. Deleted when used."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="recovery_codes")
+    code_hash = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "code_hash"], name="recovery_code_once")
+        ]
+
+    def __str__(self):
+        return f"Recovery code of {self.user_id}"

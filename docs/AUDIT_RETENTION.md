@@ -1,7 +1,6 @@
 # Audit log: retention and archival
 
-**Built:** the retention setting, its two-year minimum, and data minimization.
-**Designed only:** archival. Nothing is moved or deleted automatically today, and nothing will need to be until the first records are two years old.
+**Built:** the retention setting, its two-year minimum, data minimization, and archiving. Archiving has to be started by a person or a scheduler of yours, and has nothing to do until the first records are two years old.
 
 ## 1. Policy
 
@@ -32,45 +31,61 @@ Not kept:
 
 Reasons typed by platform staff for a suspension are stored as written. The screens for this should remind people not to include personal details.
 
-## 3. Archival design
+## 3. Archiving
 
 ### Goals
 
 - Old records leave the main database but can still be found when needed.
 - The application can never do this itself, even if it is taken over.
-- Nothing is deleted until a verified copy exists elsewhere.
+- Nothing is deleted until a checked copy exists.
 - Any change to an archive can be detected.
 
-### Roles
+### Who can do it
 
-A third database role, `rms_archiver`, is used only by the archival job, on a separate machine or account from the web server. It can read and delete **only records older than the retention period**:
+Only the database role `rms_archiver`, which the web application does not have. It can read and delete **only records older than 24 months**. That limit is in PostgreSQL itself, in two policies and a trigger, so a wrong setting or a changed command cannot get around it. The application's role keeps `SELECT` and `INSERT`.
 
-- a policy `TO rms_archiver` for `SELECT` and `DELETE`, with a condition on `created_at`;
-- the append-only trigger makes an exception only for that role, only for `DELETE`, and never below the 24-month minimum, whatever the setting says.
+### Once, before the first archive
 
-The web application's role keeps `SELECT` and `INSERT`, as now.
+On the Platform Owner's own computer, not on the server:
 
-### Monthly job
+```
+python manage.py make_archive_key --folder keys
+```
 
-1. **Select** one full month that is past the retention period. Skip anything under a legal hold.
-2. **Export** it to compressed files, one for platform events and one for each restaurant. Separate files mean one restaurant's history can be provided or erased without opening another's.
-3. **Reduce** personal data further: remove IP addresses, unless an investigation needs them.
-4. **Encrypt** with a public key. The private key is kept offline by the Platform Owner, so the server can write archives but not read them.
-5. **Describe** the files in a manifest: period, number of records, SHA-256 of each file, and the hash of the previous manifest. This chain reveals a changed, missing or reordered archive. Sign the manifest.
-6. **Store** the files off-site, in storage that refuses changes for a set time.
-7. **Verify** by downloading them again and comparing hashes and record counts.
-8. **Delete** exactly those records from the main log, in one transaction, and check the number deleted against the manifest. If it differs, undo everything.
-9. **Record** the event in the audit log: period, number of records and manifest hash.
+Put `archive-public.pem` on the server. Keep `archive-private.pem` and its password offline, in two places. Without them no archive can be read, by anyone.
 
-If any step fails, the records stay where they are and the job runs again later.
+### Every month
+
+```
+DATABASE_URL=postgres://rms_archiver:...@host/rms python manage.py archive_audit --folder archive --public-key archive-public.pem
+```
+
+For each whole month that is past the retention period, it:
+
+1. checks that the earlier archive is complete and unchanged;
+2. writes one file for platform events and one for each restaurant, without IP addresses. Separate files mean one restaurant's history can be provided or erased without opening another's;
+3. encrypts each file with a key of its own, which only the private key can open, so the server can write archives but not read them;
+4. writes a manifest with the number of records and the SHA-256 of each file, and the hash of the manifest before it. This chain reveals a changed, missing or reordered archive;
+5. reads the files again and compares them;
+6. deletes exactly those records in one transaction. If the number differs, nothing is deleted;
+7. records the event, with the manifest's hash, in the audit log itself.
+
+If any step fails, the records stay where they are, and the next run starts that month again. **Then copy the folder off the server**, to storage that refuses changes for a set time. The command does not do this, because where it goes is still to be decided.
 
 ### Reading an archive
 
-This needs the Platform Owner's offline key and a written reason, and is itself recorded. A restaurant owner may ask for their own restaurant's archive.
+On the computer with the private key. A restaurant owner may ask for their own restaurant's archive.
+
+```
+python manage.py read_archive --folder archive                     # checks every file, needs no key
+python manage.py read_archive --folder archive --file 2026-01-platform.audit --private-key archive-private.pem
+```
+
+Reading happens outside the platform, so write down who read what and why.
 
 ### Deleting an archive
 
-Archives are deleted when the legal period ends, unless under a legal hold. Each deletion is recorded.
+Archives are deleted when the legal period ends, unless there is a legal hold. Delete the file, and keep its manifest.
 
 ## 4. Still to decide
 
@@ -79,4 +94,4 @@ Archives are deleted when the legal period ends, unless under a legal hold. Each
 3. Who holds the private key, and who can replace it if it is lost.
 4. How to handle a request to erase personal data that appears in the log.
 
-The job should be built in Phase 9, before launch. That leaves at least two years before it first has work to do.
+There is no legal hold in the software. Until there is, do not run the command while one applies.

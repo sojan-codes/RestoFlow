@@ -52,11 +52,23 @@ import {
   type PermissionName,
 } from '../../lib/restaurant'
 import type { Me } from '../../lib/session'
+import { TwoFactorGate } from '../account/Security'
 import { SignedIn } from '../account/SignIn'
 
 export function ManageLayout() {
   const { restaurantId = '' } = useParams()
-  return <SignedIn>{(me) => <Restaurant key={restaurantId} me={me} id={restaurantId} />}</SignedIn>
+  return (
+    <SignedIn>
+      {(me) => {
+        const place = me.restaurants.find((entry) => entry.id === restaurantId)
+        // Owners need it, and platform support whom they let in. The API insists as well.
+        if (me.needs_two_factor && (place?.is_owner || (!place && me.platform))) {
+          return <TwoFactorGate />
+        }
+        return <Restaurant key={restaurantId} me={me} id={restaurantId} />
+      }}
+    </SignedIn>
+  )
 }
 
 function Restaurant({ me, id }: { me: Me; id: string }) {
@@ -231,12 +243,25 @@ const MENU: { title?: string; atBranch?: boolean; entries: Entry[] }[] = [
   },
 ]
 
+/** What a plan of the platform can leave out. See Plan.Feature in the backend. */
+const FEATURE: Record<string, Access['features'][number]> = {
+  reports: 'reports',
+  reservations: 'reservations',
+  messages: 'chat',
+  chatbot: 'chat',
+  loyalty: 'loyalty',
+  'floor-plan': 'floor_plans',
+  website: 'website',
+}
+
 function ManageShell() {
   const { me, id, restaurant, access, branch, setBranch } = useRestaurant()
 
   const isMember = useIsMember()
 
   function visible(atBranch: boolean | undefined, path: string, need: Need) {
+    const feature = FEATURE[path]
+    if (feature && !access.features.includes(feature)) return false
     if (need === 'staff') return isMember && !!branch
     if (need === 'member') return !atBranch || !!branch
     if (atBranch || path === 'tables' || path === 'floor-plan') return !!branch && can(access, need, branch.id)

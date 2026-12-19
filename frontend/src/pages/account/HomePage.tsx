@@ -55,8 +55,8 @@ export function HomePage() {
             </ul>
           )}
           <p className="mt-8">
-            <Link to="/forgot-password" className="text-brand underline">
-              Change my password
+            <Link to="/account" className="text-brand underline">
+              Password and security
             </Link>
           </p>
         </main>

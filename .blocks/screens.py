@@ -7,7 +7,7 @@
 #
 # [returns]
 # keys = ["ok", "pictures", "problems"]
-# doc = "problems lists up to 12 console errors, failed requests and pages wider than the screen; pictures is the number taken; sheets has one overview image per width"
+# doc = "problems lists up to 12 console errors, failed requests, pages wider than the screen and breaches of WCAG 2.2 AA that axe-core finds; pictures is the number taken; sheets has one overview image per width"
 #
 # [params]
 # pages = { type = "str", required = true, help = "Comma-separated paths; a dot is the start page, ~/stock is the page of the person's first restaurant" }
@@ -18,7 +18,7 @@
 # logins = { type = "str", default = ".local/demo-logins.txt", help = "File written by manage.py seed_demo" }
 #
 # [stamp]
-# verified = "6e489db71252"
+# verified = "b2637b59976c"
 # ///
 """Take pictures of pages of the running development app, and notice what is wrong with them."""
 import argparse
@@ -31,6 +31,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PYTHON = ROOT / "backend" / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+AXE = ROOT / "frontend" / "node_modules" / "axe-core" / "axe.min.js"
+AXE_RUN = """async () => {
+  const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+  const found = await axe.run(document, { runOnly: tags, resultTypes: ['violations'] })
+  return found.violations.map((v) => ({
+    id: v.id, count: v.nodes.length, example: v.nodes.at(-1).html.slice(0, 90),
+  }))
+}"""
 HEIGHTS = {True: 844, False: 900}  # A phone, and a computer.
 COLUMNS = {True: 5, False: 3}
 IGNORED = re.compile(r"React DevTools|\[vite\]|WebSocket connection .* closed before|status of 401")
@@ -67,7 +75,7 @@ def photograph(browser, args, width, folder):
 
     def note(kind, text):
         if not IGNORED.search(text):
-            problems.append(f"{width} {where['path']} {kind}: {text[:140]}")
+            problems.append((f"{width} {where['path']}", f"{kind}: {text[:140]}"))
 
     page.on("console", lambda m: note("console", m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: note("crash", str(e)))
@@ -77,12 +85,15 @@ def photograph(browser, args, width, folder):
         if r.status >= 500
         else None,
     )
+    axe = AXE.read_text(encoding="utf-8") if AXE.exists() else ""
+    context.add_init_script(axe)
     for path in [p for p in args.pages.split(",") if p]:
         where["path"] = path
         address = f"/manage/{restaurant}{path[1:]}" if path[0] == "~" else f"/{path.lstrip('./')}"
         page.goto(args.base + address, wait_until="networkidle")
         # A page is ready once nothing on it says that it is still loading.
-        page.wait_for_function("!document.querySelector('[role=status] svg.animate-spin')")
+        # Not with wait_for_function, which needs eval and so fails under a strict policy.
+        page.locator("[role=status] svg.animate-spin").first.wait_for(state="detached")
         # Pictures further down load only when they come into view.
         page.evaluate(
             "async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) {"
@@ -92,6 +103,8 @@ def photograph(browser, args, width, folder):
         wide = page.evaluate("document.documentElement.scrollWidth - innerWidth")
         if wide > 0:
             note("wide", f"{wide} px wider than the screen")
+        for rule in page.evaluate(AXE_RUN) if axe else []:
+            note("access", f"{rule['id']} {rule['example']}")
         name = re.sub(r"[^a-z0-9]+", "-", path.lower()).strip("-") or "start"
         file = folder / f"{width}-{name}.png"
         page.screenshot(path=str(file), full_page=True)
@@ -154,8 +167,15 @@ def main():
             browser.close()
     except Error as exc:
         raise ValueError(str(exc).splitlines()[0]) from None
-    unique = list(dict.fromkeys(problems))
-    return {"ok": not unique, "pictures": count, "problems": unique[:12], "sheets": sheets}
+    places = {}
+    for place, problem in problems:
+        places.setdefault(problem, []).append(place)
+    # The same problem on many pages is one line, so that it does not hide the others.
+    told = [
+        f"{problem} (at {found[0]}{f' and {len(found) - 1} more' if found[1:] else ''})"
+        for problem, found in places.items()
+    ]
+    return {"ok": not told, "pictures": count, "problems": told[:12], "sheets": sheets}
 
 
 if __name__ == "__main__":

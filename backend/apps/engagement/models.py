@@ -5,7 +5,7 @@ from apps.billing.models import Bill
 from apps.orders.models import Customer, TableSession
 from apps.tables.models import DiningTable
 from apps.tenancy.context import current_restaurant_id
-from apps.tenancy.models import BranchModel, TenantModel
+from apps.tenancy.models import BranchModel, Plan, TenantModel
 
 
 def member_link(**options):
@@ -122,6 +122,10 @@ class LoyaltyProgram(TenantModel):
     @classmethod
     def current(cls):
         return cls.objects.get_or_create(restaurant_id=current_restaurant_id())[0]
+
+    @property
+    def is_running(self):
+        return self.is_active and self.restaurant.has_feature(Plan.Feature.LOYALTY)
 
 
 class LoyaltyEntry(TenantModel):

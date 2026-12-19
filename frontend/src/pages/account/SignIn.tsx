@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 
-import { apiPost } from '../../api/client'
+import { ApiError, apiPost } from '../../api/client'
 import { Field, Form, fieldErrors } from '../../components/form'
 import { PublicPage } from '../../components/PublicPage'
 import { Button, ErrorNotice, Loading } from '../../components/ui'
@@ -10,17 +10,23 @@ import { safeNext, startPage, useMe, type Me } from '../../lib/session'
 
 export function SignInForm({ onDone }: { onDone?: (me: Me) => void }) {
   const client = useQueryClient()
+  const [asksCode, setAsksCode] = useState(false)
   const signIn = useMutation({
     mutationFn: (values: Record<string, string>) => apiPost<Me>('/auth/login/', values),
     onSuccess: (me) => {
       client.setQueryData(['me'], me)
       onDone?.(me)
     },
+    onError: (error) => {
+      // The password was right. The fields stay filled in while the code is typed.
+      if (error instanceof ApiError && error.code === 'code_required') setAsksCode(true)
+    },
   })
   const errors = fieldErrors(signIn.error)
+  const first = signIn.error instanceof ApiError && signIn.error.code === 'code_required'
   return (
     <>
-      <Form onSubmit={signIn.mutate} error={signIn.error}>
+      <Form onSubmit={signIn.mutate} error={first ? null : signIn.error}>
         <Field
           name="email"
           label="Email"
@@ -37,6 +43,17 @@ export function SignInForm({ onDone }: { onDone?: (me: Me) => void }) {
           maxLength={128}
           errors={errors}
         />
+        {asksCode && (
+          <Field
+            name="code"
+            label="Code from your authenticator app"
+            autoComplete="one-time-code"
+            maxLength={20}
+            autoFocus
+            hint="No phone at hand? Use one of your recovery codes."
+            errors={errors}
+          />
+        )}
         <Button type="submit" variant="primary" busy={signIn.isPending} className="w-full">
           Sign in
         </Button>

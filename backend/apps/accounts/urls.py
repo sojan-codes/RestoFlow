@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import account_views, views
 
 urlpatterns = [
     path("auth/csrf/", views.CsrfView.as_view()),
@@ -12,4 +12,9 @@ urlpatterns = [
     path("auth/register/confirm/", views.RegisterConfirmView.as_view()),
     path("auth/password-reset/", views.PasswordResetView.as_view()),
     path("auth/password-reset/confirm/", views.PasswordResetConfirmView.as_view()),
+    path("auth/password/", account_views.PasswordChangeView.as_view()),
+    path("auth/two-factor/begin/", account_views.TwoFactorBeginView.as_view()),
+    path("auth/two-factor/confirm/", account_views.TwoFactorConfirmView.as_view()),
+    path("auth/two-factor/off/", account_views.TwoFactorOffView.as_view()),
+    path("auth/two-factor/recovery-codes/", account_views.RecoveryCodesView.as_view()),
 ]

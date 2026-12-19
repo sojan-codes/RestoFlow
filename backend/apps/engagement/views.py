@@ -16,6 +16,7 @@ from apps.core.errors import Conflict, validated
 from apps.core.pagination import PageQuerySerializer, newest_first
 from apps.discovery.tasks import refresh_listing
 from apps.orders.models import Customer
+from apps.tenancy.models import Plan
 from apps.workforce.views import ColleagueField, PeriodSerializer
 
 from . import services
@@ -81,6 +82,7 @@ class ReservationStepSerializer(serializers.Serializer):
 
 
 class ReservationListView(BranchAPIView):
+    feature = Plan.Feature.RESERVATIONS
     required_permissions = {"GET": P.RESERVATION_MANAGE, "POST": P.RESERVATION_MANAGE}
 
     @extend_schema(
@@ -356,6 +358,8 @@ class PointsAdjustSerializer(serializers.Serializer):
 
 
 class LoyaltyBaseView(TenantAPIView):
+    feature = Plan.Feature.LOYALTY
+
     def answer(self):
         totals = (
             LoyaltyEntry.objects.values("customer_id", "customer__user__full_name")

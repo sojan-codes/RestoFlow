@@ -11,6 +11,7 @@ from apps.access.resources import audit, audit_change, list_of, save_or_conflict
 from apps.audit.log import Action
 from apps.core import live
 from apps.core.errors import Conflict, validated
+from apps.tenancy.models import Plan
 
 from .models import DiningTable, Floor, FloorLayout
 
@@ -95,6 +96,8 @@ class LayoutChangeSerializer(LayoutInputSerializer):
 
 
 class LayoutView(BranchAPIView):
+    feature = Plan.Feature.FLOOR_PLANS
+
     def layouts(self):
         return FloorLayout.objects.filter(branch=self.branch)
 

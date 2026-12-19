@@ -2,7 +2,7 @@ import { ChevronsUpDown, LogOut, Menu, UserRound, X, type LucideIcon } from 'luc
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 
-import { Logo } from '../lib/brand'
+import { Logo, PLATFORM } from '../lib/brand'
 import { useSignOut, type Me } from '../lib/session'
 
 export interface NavGroup {
@@ -44,7 +44,7 @@ export function Shell({
       </a>
       <div className="no-print z-30 bg-deep text-white max-lg:sticky max-lg:top-0 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
         <div className="flex h-16 items-center justify-between gap-3 px-4">
-          <Link to="/home" aria-label="My workplaces">
+          <Link to="/home" aria-label={`${PLATFORM}, my workplaces`}>
             <Logo light />
           </Link>
           <span className="flex items-center">

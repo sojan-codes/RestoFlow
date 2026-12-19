@@ -7,10 +7,18 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ButtonHTMLAttributes,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { Link, type LinkProps } from 'react-router'
 
 import { ApiError } from '../api/client'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 export type Tone = 'neutral' | 'good' | 'bad' | 'warn' | 'info' | 'brand'
 
@@ -153,6 +161,7 @@ export function PageHeader({
   intro?: ReactNode
   actions?: ReactNode
 }) {
+  usePageTitle(title)
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="max-w-2xl">
@@ -264,10 +273,20 @@ export function Empty({
 }
 
 export function Table({ head, children }: { head: ReactNode[]; children: ReactNode }) {
+  // On a phone the head is not there, so each value says its own name. See .stacked in index.css.
+  const names = Object.fromEntries(
+    head.flatMap((cell, index) => {
+      const named = index > 0 && typeof cell === 'string' && cell
+      return [
+        [`--head-${index + 1}`, named ? JSON.stringify(cell) : 'none'],
+        [`--indent-${index + 1}`, named ? '7rem' : '0rem'],
+      ]
+    }),
+  )
   return (
     <div className="overflow-x-auto rounded-lg border border-line bg-surface shadow-card">
       {/* On a phone each row becomes a block, so nothing is hidden off the screen. */}
-      <table className="w-full text-left max-sm:block">
+      <table className="stacked w-full text-left max-sm:block" style={names as CSSProperties}>
         <thead className="border-b border-line bg-canvas/60 text-sm text-muted max-sm:sr-only">
           <tr>
             {head.map((cell, index) => (

@@ -11,9 +11,9 @@ class PlatformSettings(models.Model):
     MAX_RETENTION_MONTHS = 120
 
     id = models.SmallIntegerField(primary_key=True, default=1, editable=False)
-    # How long audit records stay in the main log. Nothing is archived automatically yet;
-    # docs/AUDIT_RETENTION.md has the design.
+    # How long audit records stay in the main log. See docs/AUDIT_RETENTION.md.
     audit_retention_months = models.PositiveSmallIntegerField(default=MIN_RETENTION_MONTHS)
+    last_housekeeping_at = models.DateTimeField(null=True)  # See system.py.
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

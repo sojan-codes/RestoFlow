@@ -1,7 +1,7 @@
 import uuid
 
 from apps.tenancy.context import tenant_context
-from apps.tenancy.models import Branch, Restaurant
+from apps.tenancy.models import Branch, Plan, Restaurant
 
 from .models import Membership, Role, RolePermission
 from .permissions import create_default_roles
@@ -12,7 +12,8 @@ def create_restaurant(*, name, slug, owner=None, branch_name="Main branch"):
 
     Without an owner, nobody can enter it until ownership.invite_first_owner() is accepted.
     """
-    restaurant = Restaurant(id=uuid.uuid7(), name=name, slug=slug)
+    plan = Plan.objects.filter(is_default=True).first()
+    restaurant = Restaurant(id=uuid.uuid7(), name=name, slug=slug, plan=plan)
     with tenant_context(restaurant.id):
         restaurant.save(force_insert=True)
         Branch.objects.create(restaurant=restaurant, name=branch_name)
