@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { randomId } from './random'
 
 /**
  * Floor plans. The 2D editor, the live view and the 3D view all read the same saved layout, and
@@ -51,7 +52,7 @@ export const isTable = (thing: Thing) => thing.kind.endsWith('_table')
 /** Things that say what they are on the plan. */
 export const isNamed = (thing: Thing) => ['text', 'toilet', 'kitchen', 'stairs'].includes(thing.kind)
 
-export const newId = () => crypto.randomUUID().slice(0, 18)
+export const newId = () => randomId().slice(0, 18)
 export const snap = (value: number) => Math.round(value / GRID) * GRID
 const between = (value: number, least: number, most: number) =>
   Math.min(Math.max(value, least), most)

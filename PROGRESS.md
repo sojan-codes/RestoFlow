@@ -8,7 +8,7 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 
 ## Start here
 
-**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 843 backend tests, 40 frontend tests, 21 browser tests, 31 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
+**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 851 backend tests, 42 frontend tests, 21 browser tests, 31 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
 
 **To start working again**, from the project folder:
 

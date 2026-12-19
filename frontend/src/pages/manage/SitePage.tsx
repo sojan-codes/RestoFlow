@@ -26,6 +26,7 @@ import { apiGet, apiPost, apiPut, type Schemas } from '../../api/client'
 import { fieldErrors } from '../../components/form'
 import { Badge, Button, Card, ErrorNotice, Loading, PageHeader } from '../../components/ui'
 import { useAction } from '../../lib/action'
+import { randomId } from '../../lib/random'
 import { useRestaurant } from '../../lib/restaurant'
 import { Themed, type Theme } from '../../lib/theme'
 import { RestaurantView, usePublicRestaurant } from '../guest/RestaurantPages'
@@ -116,7 +117,7 @@ function Editor({ site }: { site: Site }) {
   }
   function add(kind: Kind) {
     const section: Section = {
-      id: crypto.randomUUID().slice(0, 18),
+      id: randomId().slice(0, 18),
       kind,
       is_visible: true,
       title: '',

@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 
 import { ApiError, apiGet, type Schemas } from '../api/client'
 import { useLive, type LiveEvent } from './live'
+import { randomId } from './random'
 
 export type Visit = Schemas['GuestSession']
 export type Order = Schemas['Order']
@@ -65,7 +66,7 @@ export function useStoreVisit(slug: string) {
 
 /** A random value that makes a repeated request harmless. */
 export function newKey() {
-  return crypto.randomUUID()
+  return randomId()
 }
 
 export const STEPS = [

@@ -81,6 +81,8 @@ npm --prefix frontend run dev
 
 The second one runs background jobs. In development, emails are not sent: they appear in that terminal, including registration and password reset links. To really send them, set `EMAIL_URL` and `DEFAULT_FROM_EMAIL` in `backend/.env`, as [.env.example](backend/.env.example) shows, and restart that program. For Gmail, `backend/.venv/Scripts/python scripts/set_gmail.py` asks for the App Password and writes both.
 
+To scan QR codes with a phone in the same Wi-Fi, set `FRONTEND_URL` in `backend/.env` to this computer's address there, for example `http://192.168.1.20:5173`, and restart all three. Only use that in a network you trust. Codes that were printed or shown before keep the old address.
+
 Open http://localhost:5173. On http://localhost:5173/status, both rows should say "Working".
 
 ## Checks

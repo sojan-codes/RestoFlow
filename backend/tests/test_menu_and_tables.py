@@ -251,6 +251,11 @@ class TestTables:
         assert public(a, f"tables/{old}/").status_code == 404
         assert public(a, f"tables/{token_of(a)}/").status_code == 200
 
+    def test_the_code_holds_the_address_from_the_settings(self, a, owner, table, settings):
+        settings.FRONTEND_URL = "http://192.168.1.20:5173"
+        url = owner.get(at(a.main, f"tables/{table['id']}/qr/")).json()["url"]
+        assert url.startswith(f"http://192.168.1.20:5173/r/{a.restaurant.slug}/t/")
+
     def test_codes_of_removed_tables_and_closed_branches_stop_working(self, a, owner, table):
         owner.get(at(a.main, f"tables/{table['id']}/qr/"))
         token = token_of(a)
