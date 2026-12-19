@@ -79,7 +79,7 @@ backend/.venv/Scripts/python backend/manage.py db_worker
 npm --prefix frontend run dev
 ```
 
-The second one runs background jobs. In development, emails are not sent: they appear in that terminal, including registration and password reset links.
+The second one runs background jobs. In development, emails are not sent: they appear in that terminal, including registration and password reset links. To really send them, set `EMAIL_URL` and `DEFAULT_FROM_EMAIL` in `backend/.env`, as [.env.example](backend/.env.example) shows, and restart that program.
 
 Open http://localhost:5173. On http://localhost:5173/status, both rows should say "Working".
 

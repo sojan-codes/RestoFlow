@@ -50,6 +50,7 @@ class Site:
             "DJANGO_SETTINGS_MODULE": "config.settings.dev",
             "DATABASE_URL": urlunsplit(urlsplit(self.server)._replace(path=f"/{DATABASE}")),
             "REDIS_URL": "",
+            "EMAIL_URL": "",  # Never real emails, whatever backend/.env says.
             "FRONTEND_URL": self.address,
             "PUBLIC_FILES_ROOT": str(folder / "public"),
             "PRIVATE_FILES_ROOT": str(folder / "private"),

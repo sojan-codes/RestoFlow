@@ -361,6 +361,8 @@ class TestProductionSettings:
         values = {k: v for k, v in (self.GOOD | changes).items() if v is not None}
         env = {k: v for k, v in os.environ.items() if k not in self.GOOD} | values
         code = (
+            # Or a value in backend/.env would stand in for the one that is missing.
+            "import environ; environ.Env.read_env = lambda *a, **k: None;"
             "import config.settings.prod as s;"
             "print(s.SESSION_COOKIE_NAME, s.SESSION_COOKIE_SECURE,"
             "s.CSRF_COOKIE_SECURE, s.SESSION_COOKIE_HTTPONLY, s.EMAIL_USE_TLS, s.DEBUG)"

@@ -8,7 +8,7 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 
 ## Start here
 
-**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 839 backend tests, 40 frontend tests, 21 browser tests, 31 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
+**State.** Everything on the roadmap that can be built on this machine is built, and committed on `main`. Nothing is published: there is no Git remote. At the last commit all checks passed: 843 backend tests, 40 frontend tests, 21 browser tests, 31 with `--production`, lint, types, build, and the 22 steps of `scripts/rehearse.py`.
 
 **To start working again**, from the project folder:
 
@@ -209,7 +209,7 @@ On 2026-12-18 the project owner asked for all remaining phases to be built witho
 1. **The containers in `deploy/` have never been started.** There is no Docker on the development machine. What runs inside them is tested together, but `compose.yaml` and the image builds are not, so the first start may need small corrections.
 2. **No real payment provider.** eSewa and Khalti need a merchant account, and the project owner's permission for possible fees. Payments are simulated and labelled as such.
 3. **No security review by someone from outside.** It cannot come from the people who built it.
-4. **Real email has not been sent.** Development prints it, and the tests receive it themselves.
+4. **Real email has not been sent.** Development prints it unless `EMAIL_URL` is set in `backend/.env`, and the tests receive it themselves.
 5. **Automatic accessibility checks find only part of the problems.** Nobody has used the site with a screen reader yet.
 6. The interface is in English only. Its texts are in the code, so Nepali needs work in every screen.
 
